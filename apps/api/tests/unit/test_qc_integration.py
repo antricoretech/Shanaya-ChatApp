@@ -1,0 +1,127 @@
+"""Unit tests for Cloud API inference (Groq), QC-Chat knowledge retrieval, and PixVerse/mock image gen."""
+
+from pathlib import Path
+from uuid import uuid4
+import pytest
+
+from shanaya_api.core.settings import Settings
+from shanaya_api.inference.image_gen import detect_image_intent, generate_chat_image, select_aspect_ratio
+from shanaya_api.inference.openai_compatible import OpenAICompatibleAdapter
+from shanaya_api.knowledge.qc_knowledge import retrieve_qc_context
+from shanaya_api.knowledge.taxonomy import KnowledgeLanguage
+from types import SimpleNamespace
+from shanaya_api.persona.language import Language, Script, resolve_language
+
+
+def _base_settings(**overrides):
+    defaults = {
+        "db_user": "app",
+        "db_name": "shanaya",
+        "db_password": "secret",
+        "redis_password": "secret",
+    }
+    defaults.update(overrides)
+    return Settings(**defaults)
+
+
+def test_cloud_api_settings_allows_groq_https_and_requires_key():
+    with pytest.raises(ValueError, match="SHANAYA_LLM_API_KEY"):
+        _base_settings(
+            llm_provider="cloud_api",
+            llm_enabled=True,
+            llm_base_url="https://api.groq.com/openai/v1",
+            llm_model="qwen/qwen3.8-27b",
+        )
+
+    s = _base_settings(
+        llm_provider="cloud_api",
+        llm_enabled=True,
+        llm_base_url="https://api.groq.com/openai/v1",
+        llm_model="qwen/qwen3.8-27b",
+        llm_api_key="gsk_test_key",
+        image_provider_mode="pixverse",
+    )
+    assert s.llm_provider == "cloud_api"
+    assert s.llm_base_url == "https://api.groq.com/openai/v1"
+    assert s.image_provider_mode == "pixverse"
+
+    adapter = OpenAICompatibleAdapter(s)
+    assert adapter.is_cloud is True
+    assert adapter.profile is not None
+    assert adapter.profile.model_key == "qwen/qwen3.8-27b"
+    assert adapter.profile.native_metadata is False
+
+
+def test_qc_knowledge_retrieval_returns_reference_and_scene():
+    ctx = retrieve_qc_context("Tell me about consent and bodily autonomy in an intimate rooftop scene")
+    assert "Reference Notes:" in ctx or "Scene Atmosphere:" in ctx
+
+
+def test_detect_image_intent_english_and_hinglish():
+    wants, prompt = detect_image_intent("Hey Shanaya, ek cute selfie pic bhejo na")
+    assert wants is True
+    assert "Indian woman" in prompt
+
+    wants2, _ = detect_image_intent("How was your day today?")
+    assert wants2 is False
+
+
+def test_select_aspect_ratio_adapts_to_request():
+    assert select_aspect_ratio("Send me a full pic in a black saree") == "9:16"
+    assert select_aspect_ratio("Full body mirror selfie please") == "9:16"
+    assert select_aspect_ratio("Send a wide landscape photo at the beach") == "16:9"
+    assert select_aspect_ratio("Give me a square profile pic") == "1:1"
+    assert select_aspect_ratio("Make it 4:5 portrait") == "4:5"
+    assert select_aspect_ratio("Send me a cute selfie") == "3:4"
+
+
+def test_resolve_expanded_languages():
+    def msg(text):
+        return (SimpleNamespace(role="user", content=text),)
+    assert resolve_language(msg("मी ठीक आहे, तुम्ही कसे आहात?")).language == Language.MARATHI
+    assert resolve_language(msg("ਮੈਂ ਠੀਕ ਹਾਂ, ਤੁਸੀਂ ਕਿਵੇਂ ਹੋ?")).language == Language.PUNJABI
+    assert resolve_language(msg("Hola, ¿cómo estás esta noche?")).language == Language.SPANISH
+    assert resolve_language(msg("Bonjour, comment ça va ce soir?")).language == Language.FRENCH
+    for code in ("mr", "pa", "bn", "ta", "te", "ur", "es", "fr", "de", "pt", "ar"):
+        assert KnowledgeLanguage(code).value == code
+
+
+@pytest.mark.asyncio
+async def test_generate_chat_image_mock_persists_file(tmp_path):
+    s = _base_settings(
+        image_provider_mode="mock",
+        media_storage_dir=tmp_path,
+    )
+    conv_id = uuid4()
+    result = await generate_chat_image("candid portrait in warm lighting", s, conv_id)
+    assert result is not None
+    assert result["model_used"] == "mock"
+    assert result["url"].startswith(f"/api/v1/conversations/{conv_id}/generated-images/")
+    saved = tmp_path / "generated" / str(conv_id) / result["filename"]
+    assert saved.is_file()
+
+
+def test_follow_up_image_intent_uses_previous_context():
+    prev = "tumhe ek red dress me dekhna chahata hu standing in bedroom"
+    wants, prompt = detect_image_intent("pic bhejo na", context_text=prev)
+    assert wants is True
+    assert "red dress" in prompt
+    assert "standing in bedroom" in prompt
+    assert select_aspect_ratio(f"{prev} pic bhejo na") == "9:16"
+
+
+def test_canonical_shanaya_mehra_profile_in_prompt():
+    from shanaya_api.generations.runner import _build_cloud_system_prompt
+    prompt = _build_cloud_system_prompt("playful", "hinglish", False)
+    for expected in (
+        "Shanaya Mehra",
+        "22",
+        "14 November",
+        "Indiranagar, Bengaluru",
+        "Pune",
+        "Mindfulness counselor",
+        "pottery",
+        "herbal tea",
+        "IST",
+    ):
+        assert expected in prompt

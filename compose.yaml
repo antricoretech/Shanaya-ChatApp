@@ -1,0 +1,60 @@
+name: shanaya-local
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${SHANAYA_POSTGRES_PASSWORD:?Generate the local environment file first}
+      SHANAYA_DB_USER: ${SHANAYA_DB_USER:?Database user required}
+      SHANAYA_DB_NAME: ${SHANAYA_DB_NAME:?Database name required}
+      SHANAYA_DB_PASSWORD: ${SHANAYA_DB_PASSWORD:?Database password required}
+    ports:
+      - "127.0.0.1:${SHANAYA_DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./apps/api/docker/postgres/init-app.sh:/docker-entrypoint-initdb.d/10-shanaya.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$SHANAYA_DB_USER\" -d \"$$SHANAYA_DB_NAME\""]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    stop_grace_period: 10s
+
+  redis:
+    image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
+    environment:
+      REDISCLI_AUTH: ${SHANAYA_REDIS_PASSWORD:?Redis password required}
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        umask 077
+        printf 'bind 0.0.0.0\nprotected-mode yes\nsave ""\nappendonly no\nrequirepass "%s"\n' "$$REDISCLI_AUTH" > /tmp/shanaya-redis.conf
+        exec redis-server /tmp/shanaya-redis.conf
+    ports:
+      - "127.0.0.1:${SHANAYA_REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+      MP_QUIET: "true"
+      MP_MAX_AGE: 1d
+    ports:
+      - "127.0.0.1:${SHANAYA_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${SHANAYA_MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+volumes:
+  postgres_data:

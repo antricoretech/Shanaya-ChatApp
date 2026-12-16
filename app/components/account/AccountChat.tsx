@@ -1,0 +1,767 @@
+'use client';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { PersonaPreview } from './PersonaPreview';
+import { ArrowUp, Camera, Lock, Plus, Trash2, Square, Images, X, Archive, ArchiveRestore, MessageSquare } from 'lucide-react';
+import { useAuth } from '../../../lib/auth-context';
+import type { ApiModels, Conversation, ConversationMode, SavedMessage } from '../../../lib/api/account-client';
+import { CHAT_STARTERS, type ChatStarter } from '../../../lib/chat-starters';
+import { usePersonaProfile } from '../../../lib/use-persona-profile';
+import { getDynamicLiveStatus, isLikelyPhotoRequest } from '../../../lib/live-status';
+
+const modes: { value: ConversationMode; label: string }[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'romantic', label: 'Romantic' },
+  { value: 'sensual_romance', label: 'Sensual Romance' },
+  { value: 'adult_intimacy', label: 'Adult Intimacy (18+)' },
+  { value: 'playful', label: 'Playful' },
+  { value: 'deep_connection', label: 'Deep Connection' },
+];
+
+const IMAGE_MARKDOWN_RE = /!\[([^\]]*)\]\((\/api\/v1\/conversations\/[a-f0-9-]+\/generated-images\/[a-f0-9]{32}\.(?:jpg|png|webp|svg))\)/g;
+
+function extractConversationImages(messages: SavedMessage[], approvedText: string): { src: string; alt: string }[] {
+  const seen = new Set<string>();
+  const found: { src: string; alt: string }[] = [];
+  const scan = (text: string) => {
+    IMAGE_MARKDOWN_RE.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = IMAGE_MARKDOWN_RE.exec(text)) !== null) {
+      const src = match[2];
+      if (!seen.has(src)) {
+        seen.add(src);
+        found.push({ src, alt: match[1] || 'Shanaya' });
+      }
+    }
+  };
+  for (const m of messages) scan(m.content);
+  if (approvedText) scan(approvedText);
+  return found;
+}
+
+type MessageSegment =
+  | { kind: 'text'; text: string }
+  | { kind: 'image'; src: string; alt: string };
+
+function splitMessageSegments(content: string): MessageSegment[] {
+  IMAGE_MARKDOWN_RE.lastIndex = 0;
+  const segments: MessageSegment[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = IMAGE_MARKDOWN_RE.exec(content)) !== null) {
+    const beforeText = content.slice(lastIndex, match.index).trim();
+    if (beforeText) {
+      segments.push({ kind: 'text', text: beforeText });
+    }
+    segments.push({ kind: 'image', src: match[2], alt: match[1] || 'Shanaya' });
+    lastIndex = match.index + match[0].length;
+  }
+  const tail = content.slice(lastIndex).trim();
+  if (tail) {
+    segments.push({ kind: 'text', text: tail });
+  }
+  return segments.length > 0 ? segments : [{ kind: 'text', text: content }];
+}
+
+export function AccountChat() {
+  const personaProfile = usePersonaProfile();
+  const { user, transport } = useAuth();
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [defaultMode, setDefaultMode] = useState<ConversationMode>('auto');
+  const [adultOptIn, setAdultOptIn] = useState(false);
+  const [showOptInModal, setShowOptInModal] = useState(false);
+  const [pendingMode, setPendingMode] = useState<ConversationMode | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [current, setCurrent] = useState<Conversation | null>(null);
+  const [messages, setMessages] = useState<SavedMessage[]>([]);
+  const [before, setBefore] = useState<number | null>(null);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState<ApiModels['GenerationOutput'] | null>(null);
+  const [approvedText, setApprovedText] = useState('');
+  const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
+  const [showProfileRail, setShowProfileRail] = useState(false);
+  const [showChatsDrawer, setShowChatsDrawer] = useState(false);
+  const toggleReaction = async (messageId: string, emoji: string) => {
+    if (!current) return;
+    const target = messages.find(m => m.id === messageId);
+    const previous = target?.reaction ?? null;
+    const nextReaction = previous === emoji ? null : emoji;
+    setMessages(prev => prev.map(m => (m.id === messageId ? { ...m, reaction: nextReaction } : m)));
+    try {
+      const updated = await transport.request<SavedMessage>(`/conversations/${current.id}/messages/${messageId}/reaction`, {
+        method: 'PATCH',
+        body: { reaction: nextReaction },
+      });
+      if (alive.current) {
+        setMessages(prev => prev.map(m => (m.id === messageId ? updated : m)));
+      }
+    } catch (reason) {
+      if (alive.current) {
+        setMessages(prev => prev.map(m => (m.id === messageId ? { ...m, reaction: previous } : m)));
+      }
+      report(reason);
+    }
+  };
+  const [readingPhase, setReadingPhase] = useState(false);
+  const [pacingHold, setPacingHold] = useState(false);
+  const [statusTick, setStatusTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setStatusTick(t => t + 1), 60000);
+    return () => window.clearInterval(id);
+  }, []);
+  const liveStatus = useMemo(
+    () =>
+      getDynamicLiveStatus({
+        userSeed: user?.id ?? current?.id ?? 'guest',
+        customOverride: personaProfile.custom_status,
+        customFestivals: personaProfile.custom_festivals,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [user?.id, current?.id, personaProfile.custom_status, personaProfile.custom_festivals, statusTick]
+  );
+  const lastUserContent = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === 'user') return messages[i].content;
+    }
+    return '';
+  }, [messages]);
+  const expectingPhoto = isLikelyPhotoRequest(lastUserContent);
+  const conversationImages = useMemo(() => extractConversationImages(messages, approvedText), [messages, approvedText]);
+  const quickChips = [
+    { label: '📸 Selfie', prompt: 'Send me a cute selfie pic right now' },
+    { label: '💬 Hinglish', prompt: 'Hinglish mein baat karte hain, aaj mood kaisa hai?' },
+    { label: '✨ Flirt', prompt: 'Tell me something playful and romantic tonight' },
+    { label: '🌙 Late-night', prompt: 'Stay up with me for a quiet late-night talk' },
+  ];
+  const stream = useRef<AbortController | null>(null);
+  const scroll = useRef<HTMLDivElement | null>(null);
+  const nearBottom = useRef(true);
+  const activeAttempt = !!attempt && ['pending', 'running', 'cancelling'].includes(attempt.status);
+  useEffect(() => { if (nearBottom.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; }, [messages, approvedText, activeAttempt]);
+  const selection = useRef(0);
+  const alive = useRef(true);
+  const retry = useRef<{ id: string; content: string } | null>(null);
+  const creation = useRef<string | null>(null);
+  const requestedConversation = useRef('');
+  const requestedStarter = useRef('');
+  const report = (reason: unknown) => { if (alive.current && !(reason instanceof DOMException && reason.name === 'AbortError')) setError(reason instanceof Error ? reason.message : 'Please try again.'); };
+  const list = async (next?: string) => {
+    const page = await transport.request<ApiModels['ConversationPage']>(`/conversations${next ? `?cursor=${encodeURIComponent(next)}` : ''}`);
+    if (!alive.current) return page;
+    setConversations(previous => next ? [...previous, ...page.items] : page.items); setCursor(page.next_cursor);
+    return page;
+  };
+  useEffect(() => { alive.current = true; void Promise.all([list(), transport.request<ApiModels['PreferencesOutput']>('/me/preferences')])
+    .then(([page, preferences]) => {
+      if (alive.current) {
+        setDefaultMode(preferences.default_conversation_mode);
+        setAdultOptIn(Boolean(preferences.adult_intimacy_opt_in));
+        const requested = new URLSearchParams(window.location.search).get('conversation');
+        if (!requested && page && page.items.length > 0) {
+          void open(page.items[0]);
+        }
+      }
+    }).catch(report);
+    return () => { alive.current = false; selection.current++; stream.current?.abort(); }; }, [transport]); // eslint-disable-line react-hooks/exhaustive-deps
+  const open = async (conversation: Conversation) => {
+    nearBottom.current = true; stream.current?.abort(); setAttempt(null); setApprovedText('');
+    const generation = ++selection.current;
+    requestedConversation.current = conversation.id;
+    setCurrent(conversation); setMessages([]); setBefore(null); setDraft(''); retry.current = null; setError(''); setHistoryLoading(true);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(window.history.state, '', `/chat?conversation=${encodeURIComponent(conversation.id)}`);
+    }
+    try {
+      const [detail, history] = await Promise.all([transport.request<Conversation>(`/conversations/${conversation.id}`), transport.request<ApiModels['MessagePage']>(`/conversations/${conversation.id}/messages`)]);
+      if (alive.current && generation === selection.current) { setCurrent(detail); setMessages(history.items); setBefore(history.next_before_sequence);
+        const latest = history.items.at(-1);
+        if (latest?.role === 'user') {
+          const attempts = await transport.request<ApiModels['GenerationPage']>(`/conversations/${conversation.id}/generations?user_message_id=${latest.id}`);
+          if (alive.current && generation === selection.current) setAttempt(attempts.items[0] ?? null);
+        }
+      }
+    } catch (reason) { if (generation === selection.current) report(reason); }
+    finally { if (alive.current && generation === selection.current) setHistoryLoading(false); }
+  };
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('conversation');
+    if (!requested || requestedConversation.current === requested) return;
+    requestedConversation.current = requested;
+    const existing = conversations.find(item => item.id === requested);
+    const resolve = existing ? Promise.resolve(existing) : transport.request<Conversation>(`/conversations/${encodeURIComponent(requested)}`);
+    void resolve.then(open).catch(report);
+  }, [conversations, current?.id, transport]); // eslint-disable-line react-hooks/exhaustive-deps
+  const create = async (starter?: { message: string; mode?: ConversationMode }) => {
+    setBusy(true); setError('');
+    creation.current ??= crypto.randomUUID();
+    try {
+      const value = await transport.request<Conversation>('/conversations', { method: 'POST', body: { client_request_id: creation.current, mode: starter?.mode ?? defaultMode, title: 'New conversation' } satisfies ApiModels['ConversationInput'] });
+      creation.current = null;
+      if (!alive.current) return;
+      await list(); await open(value);
+      if (starter && alive.current) {
+        setDraft(starter.message);
+        if (typeof window !== 'undefined') {
+          window.history.replaceState(window.history.state, '', '/chat');
+        }
+      }
+    } catch (reason) { report(reason); } finally { if (alive.current) setBusy(false); }
+  };
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('starter');
+    const promptParam = params.get('prompt');
+    if (id && !params.has('conversation') && requestedStarter.current !== id) {
+      requestedStarter.current = id;
+      const starter = CHAT_STARTERS.find(item => item.id === id);
+      window.history.replaceState(window.history.state, '', window.location.pathname);
+      if (starter) void create(starter);
+      return;
+    }
+    if (promptParam && !params.has('conversation') && requestedStarter.current !== promptParam) {
+      requestedStarter.current = promptParam;
+      window.history.replaceState(window.history.state, '', window.location.pathname);
+      void create({ mode: defaultMode, message: promptParam });
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const syncAttempt = async (value: ApiModels['GenerationOutput'], conversation: Conversation, selected: number) => {
+    if (!alive.current || selected !== selection.current) return;
+    setAttempt(value);
+    if (value.status === 'completed' && value.assistant_message) {
+      const message = value.assistant_message;
+      setMessages(previous => previous.some(item => item.id === message.id) ? previous : [...previous, message]); setApprovedText('');
+      const detail = await transport.request<Conversation>(`/conversations/${conversation.id}`);
+      if (alive.current && selected === selection.current) setCurrent(detail);
+      await list();
+    }
+  };
+  const recover = async (conversation = current) => {
+    if (!conversation) return;
+    const selected = selection.current;
+    const values = await transport.request<ApiModels['GenerationPage']>(`/conversations/${conversation.id}/generations`);
+    if (!alive.current || selected !== selection.current) return;
+    if (values.items[0]) await syncAttempt(values.items[0], conversation, selected);
+  };
+  useEffect(() => {
+    if (!activeAttempt || !current || stream.current) return;
+    const timer = setInterval(() => { void recover().catch(report); }, 1500);
+    return () => clearInterval(timer);
+  }, [attempt?.id, attempt?.status, current?.id, busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const generate = async (conversation: Conversation, message: SavedMessage, prior: ApiModels['GenerationOutput'] | null = null) => {
+    const selected = selection.current;
+    const available = await transport.request<ApiModels['InferenceStatus']>('/inference/status');
+    if (!alive.current || selected !== selection.current) return;
+    if (available.status === 'disabled') return;
+    if (available.status !== 'ready') throw new Error('Your message is saved. Shanaya is temporarily unavailable — retry in a moment.');
+    let value = prior?.status === 'pending' ? prior : await transport.request<ApiModels['GenerationOutput']>(`/conversations/${conversation.id}/generations`, { method: 'POST', body: {
+      client_generation_id: crypto.randomUUID(), user_message_id: message.id, expected_conversation_version: conversation.version,
+      ...(prior && ['failed', 'cancelled'].includes(prior.status) ? { retry_of_generation_id: prior.id } : {}),
+    } satisfies ApiModels['GenerationInput'] });
+    if (!alive.current || selected !== selection.current) return;
+    const startedAt = performance.now();
+    setReadingPhase(true);
+    setPacingHold(true);
+    const readTimer = window.setTimeout(() => {
+      if (alive.current) setReadingPhase(false);
+    }, 600);
+    setAttempt(value); setApprovedText('');
+    const controller = new AbortController(); stream.current = controller;
+    try {
+      await transport.streamGeneration(conversation.id, value.id, event => {
+        if (!alive.current || selected !== selection.current) return;
+        if (event.type === 'text_delta') setApprovedText(previous => previous + event.text);
+        else if (event.type === 'generation_started') setAttempt(event.generation);
+        else if (event.type === 'generation_completed') { value = event.generation; }
+        else if (event.type === 'generation_failed') { setError(`Response unavailable (${event.code}). Recover its saved status before retrying.`); }
+        else if (event.type === 'generation_cancelled') setError(`Generation stopped (${event.reason}).`);
+      }, controller.signal);
+    } finally {
+      window.clearTimeout(readTimer);
+      if (stream.current === controller) stream.current = null;
+      if (alive.current && selected === selection.current) {
+        const saved = await transport.request<ApiModels['GenerationOutput']>(`/conversations/${conversation.id}/generations/${value.id}`);
+        if (saved.status === 'completed' && saved.assistant_message) {
+          const replyLen = saved.assistant_message.content.length;
+          const targetMs = Math.min(6000, 2800 + replyLen * 18);
+          const remaining = targetMs - (performance.now() - startedAt);
+          if (remaining > 0) {
+            if (alive.current) setReadingPhase(false);
+            await new Promise(resolve => window.setTimeout(resolve, remaining));
+          }
+        }
+        if (alive.current) {
+          setReadingPhase(false);
+          setPacingHold(false);
+        }
+        await syncAttempt(saved, conversation, selected);
+      }
+    }
+  };
+  const send = async (event: FormEvent) => {
+    event.preventDefault(); if (!current || !draft.trim() || busy || activeAttempt) return;
+    const selected = selection.current; const conversation = current; const content = draft;
+    if (!retry.current || retry.current.content !== content) retry.current = { id: crypto.randomUUID(), content };
+    setBusy(true); setError(''); setAttempt(null); setApprovedText(''); nearBottom.current = true;
+    try {
+      const message = await transport.request<SavedMessage>(`/conversations/${conversation.id}/messages`, { method: 'POST', body: { client_message_id: retry.current.id, content } satisfies ApiModels['MessageInput'] });
+      if (!alive.current || selected !== selection.current) return;
+      setMessages(previous => previous.some(item => item.id === message.id) ? previous : [...previous, message]); setDraft(''); retry.current = null;
+      const detail = await transport.request<Conversation>(`/conversations/${conversation.id}`);
+      if (!alive.current || selected !== selection.current) return;
+      setCurrent(detail); await list(); await generate(detail, message);
+    } catch (reason) { if (selected === selection.current) { report(reason); void recover(conversation).catch(report); } }
+    finally { if (alive.current && selected === selection.current) setBusy(false); }
+  };
+  const retryGeneration = async () => {
+    const last = messages.at(-1); if (!current || last?.role !== 'user' || busy) return;
+    setBusy(true); setError('');
+    try {
+      const detail = await transport.request<Conversation>(`/conversations/${current.id}`);
+      const latest = await transport.request<ApiModels['GenerationPage']>(`/conversations/${current.id}/generations?user_message_id=${last.id}`);
+      const saved = latest.items[0] ?? null;
+      if (saved?.status === 'running' || saved?.status === 'cancelling' || saved?.status === 'completed') await syncAttempt(saved, detail, selection.current);
+      else await generate(detail, last, saved);
+    } catch (reason) { report(reason); } finally { if (alive.current) setBusy(false); }
+  };
+  const stop = async () => {
+    if (!current || !attempt) return;
+    const controller = stream.current; const selected = selection.current;
+    try { const result = await transport.request<ApiModels['GenerationOutput']>(`/conversations/${current.id}/generations/${attempt.id}/cancel`, { method: 'POST' }); if (alive.current && selected === selection.current) setAttempt(result); }
+    catch (reason) { report(reason); }
+    finally { controller?.abort(); }
+  };
+  const change = async (patch: Pick<ApiModels['ConversationUpdate'], 'mode' | 'archived'>) => {
+    if (!current) return; setBusy(true); setError('');
+    try {
+      if (activeAttempt) await stop();
+      const detail = await transport.request<Conversation>(`/conversations/${current.id}`);
+      const value = await transport.request<Conversation>(`/conversations/${current.id}`, { method: 'PATCH', body: { expected_version: detail.version, ...patch } satisfies ApiModels['ConversationUpdate'] });
+      if (alive.current) { setCurrent(value); setApprovedText(''); await recover(value); await list(); }
+    } catch (reason) { report(reason); } finally { if (alive.current) setBusy(false); }
+  };
+  const handleModeChange = (newMode: ConversationMode) => {
+    if (newMode === 'adult_intimacy' && !adultOptIn) {
+      setPendingMode(newMode);
+      setShowOptInModal(true);
+      return;
+    }
+    void change({ mode: newMode });
+  };
+  const confirmAdultOptIn = async () => {
+    try {
+      await transport.request<ApiModels['PreferencesOutput']>('/me/preferences', {
+        method: 'PATCH',
+        body: {
+          release_notifications: false,
+          default_conversation_mode: defaultMode,
+          language_preference: 'auto',
+          adult_intimacy_opt_in: true,
+        },
+      });
+      setAdultOptIn(true);
+      setShowOptInModal(false);
+      if (pendingMode) {
+        void change({ mode: pendingMode });
+        setPendingMode(null);
+      }
+    } catch (reason) { report(reason); }
+  };
+  const erase = async () => {
+    if (!current || !window.confirm('Permanently delete this conversation and its messages?')) return;
+    setBusy(true); setError('');
+    try {
+      await transport.request<void>(`/conversations/${current.id}`, { method: 'DELETE' });
+      if (alive.current) { selection.current++; setCurrent(null); setMessages([]); setDraft(''); await list(); }
+    } catch (reason) { report(reason); } finally { if (alive.current) setBusy(false); }
+  };
+  const older = async () => {
+    if (!current || before === null) return;
+    const generation = selection.current; setHistoryLoading(true);
+    try {
+      const page = await transport.request<ApiModels['MessagePage']>(`/conversations/${current.id}/messages?before_sequence=${before}`);
+      if (alive.current && generation === selection.current) { setMessages(previous => [...page.items, ...previous]); setBefore(page.next_before_sequence); }
+    } catch (reason) { report(reason); } finally { if (alive.current && generation === selection.current) setHistoryLoading(false); }
+  };
+  const formatTime = (iso?: string) => {
+    if (!iso) return '';
+    try {
+      return new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+    } catch {
+      return '';
+    }
+  };
+  const conversationsPanel = (
+    <div className="flex h-full flex-col gap-3">
+      <button
+        className="btn btn-primary flex w-full items-center justify-center gap-2 whitespace-nowrap !py-2.5 text-xs font-medium"
+        disabled={busy}
+        onClick={() => { setShowChatsDrawer(false); void create(); }}
+      >
+        <Plus size={15}/>New Chat
+      </button>
+      <nav aria-label="Saved conversations" className="scrollbar flex-1 space-y-1.5 overflow-y-auto pr-1">
+        {conversations.map(item => (
+          <button
+            key={item.id}
+            disabled={busy || historyLoading}
+            onClick={() => { setShowChatsDrawer(false); void open(item); }}
+            className={`block w-full rounded-xl border px-3 py-2.5 text-left text-xs transition ${
+              current?.id === item.id
+                ? 'border-rose/70 bg-plum/90 shadow-sm'
+                : 'border-white/5 bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.05]'
+            }`}
+          >
+            <span className="block truncate font-medium text-ivory">{item.title}</span>
+            {item.archived_at && (
+              <span className="mt-0.5 block text-[11px] text-lavender/70">Archived</span>
+            )}
+          </button>
+        ))}
+      </nav>
+      {cursor && <button className="text-left text-xs text-blush hover:underline" onClick={() => void list(cursor).catch(report)}>Load more chats</button>}
+    </div>
+  );
+  const profileRailContent = (
+    <div className="space-y-4">
+      <div className="overflow-hidden rounded-2xl border border-white/10">
+        <img src="/shanaya-portrait.jpg" alt="Shanaya" className="aspect-[3/4] w-full object-cover"/>
+      </div>
+      <div>
+        <div className="flex items-center justify-between">
+          <h3 className="font-serif text-xl text-ivory">{personaProfile.display_name}, {personaProfile.age}</h3>
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400"/>Online
+          </span>
+        </div>
+        <p className="mt-0.5 text-[11px] text-blush">{personaProfile.city}</p>
+        <p className="muted mt-1.5 text-xs leading-5">{personaProfile.bio}</p>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {['Playful & Teasing', ...(personaProfile.hobbies || []).slice(0, 2), ...(personaProfile.likes || []).slice(0, 1)].map(tag => (
+          <span key={tag} className="rounded-full border border-white/10 bg-charcoal px-2.5 py-0.5 text-[11px] capitalize text-lavender">{tag}</span>
+        ))}
+      </div>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs text-lavender">
+          <span>Chat Photos ({conversationImages.length})</span>
+          <a href="/moments" className="text-blush hover:underline">All Moments →</a>
+        </div>
+        {conversationImages.length > 0 ? (
+          <div className="grid grid-cols-2 gap-2">
+            {conversationImages.map(img => (
+              <button key={img.src} type="button" onClick={() => setLightboxImage(img)} className="overflow-hidden rounded-xl border border-white/10 transition hover:border-rose/50">
+                <img src={img.src} alt={img.alt} className="aspect-[3/4] w-full object-cover"/>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="muted text-xs">Ask Shanaya for a photo or selfie in chat to build your gallery here.</p>
+        )}
+      </div>
+    </div>
+  );
+  return <div className="mx-auto grid h-[calc(100dvh-10.5rem)] min-h-[520px] max-w-7xl gap-4 md:grid-cols-[230px_1fr] xl:grid-cols-[235px_1fr_255px]">
+    <aside className="hidden md:flex panel flex-col overflow-hidden p-3.5">{conversationsPanel}</aside>
+    <section className="relative flex min-h-0 flex-col overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-b from-[#221a2d]/95 via-[#1a1423]/95 to-[#17131e] shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
+      <header className="relative flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#231b2c]/85 px-4 py-3 backdrop-blur-xl">
+        <div className="pointer-events-none absolute -left-8 -top-8 h-24 w-44 rounded-full bg-[#C77D96]/15 blur-2xl" />
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button type="button" onClick={() => setShowChatsDrawer(true)} aria-label="Open conversations" className="md:hidden rounded-xl border border-white/10 bg-charcoal/80 p-2 text-lavender hover:text-ivory"><MessageSquare size={16}/></button>
+          <div className="relative shrink-0">
+            <img src="/shanaya-portrait.jpg" alt="Shanaya" className="h-10 w-10 rounded-full object-cover ring-2 ring-[#C77D96]/50"/>
+            <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#231b2c] bg-emerald-400"/>
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <p className="truncate text-sm font-semibold text-ivory">{personaProfile.display_name}</p>
+              <button
+                type="button"
+                title="Tap to ask about this"
+                onClick={() => { if (current && !current.archived_at) setDraft(liveStatus.icebreaker); }}
+                className="inline-flex max-w-[160px] sm:max-w-none truncate items-center rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] text-champagne transition hover:border-rose/40 hover:bg-white/10"
+              >
+                {liveStatus.badge}
+              </button>
+            </div>
+            <p className="truncate text-[11px] text-emerald-300/90">
+              {activeAttempt && !readingPhase && (!approvedText || pacingHold)
+                ? expectingPhoto
+                  ? 'sending photo…'
+                  : 'typing…'
+                : 'Online'}
+            </p>
+            <div className="sr-only">{current && <PersonaPreview conversation={current}/>}</div>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {current && (
+            <>
+              <button
+                type="button"
+                title={current.archived_at ? 'Restore' : 'Archive'}
+                aria-label={current.archived_at ? 'Restore conversation' : 'Archive conversation'}
+                disabled={historyLoading || (busy && !activeAttempt)}
+                onClick={() => void change({ archived: !current.archived_at })}
+                className="rounded-lg border border-white/10 bg-charcoal/70 p-1.5 text-lavender hover:text-ivory"
+              >
+                {current.archived_at ? <ArchiveRestore size={14}/> : <Archive size={14}/>}
+              </button>
+              <button
+                type="button"
+                title="Delete conversation"
+                aria-label="Delete conversation"
+                disabled={busy}
+                onClick={() => void erase()}
+                className="rounded-lg border border-white/10 bg-charcoal/70 p-1.5 text-[#f2a6ad] hover:bg-rose/10"
+              >
+                <Trash2 size={14}/>
+              </button>
+            </>
+          )}
+          <button type="button" onClick={() => setShowProfileRail(true)} aria-label="Open profile and gallery" className="xl:hidden inline-flex items-center gap-1 rounded-lg border border-white/10 bg-charcoal px-2.5 py-1.5 text-xs text-blush">
+            <Images size={13}/><span className="hidden sm:inline">Gallery</span>{conversationImages.length > 0 && <span>({conversationImages.length})</span>}
+          </button>
+        </div>
+      </header>
+
+      <div ref={scroll} onScroll={() => { const node = scroll.current; if (node) nearBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < 100; }} className="scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-3.5 py-4 sm:px-6" aria-live="polite">
+        <div className="mx-auto flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-lavender/90">
+          <Lock size={11} className="text-champagne" />
+          <span>Private conversation with {personaProfile.display_name}</span>
+        </div>
+        {!current && <p className="muted text-center text-sm">Create or select a conversation to start chatting with Shanaya.</p>}
+        {historyLoading && <p role="status" className="muted text-center text-sm">Loading messages…</p>}
+        {before !== null && <button className="mx-auto block text-xs text-blush hover:underline" disabled={historyLoading} onClick={() => void older()}>Load earlier messages</button>}
+        {messages.map(message => {
+          const isAssistant = message.role === 'assistant';
+          const ts = formatTime(message.created_at);
+          const reacted = message.reaction || '';
+          const segments = splitMessageSegments(message.content);
+          return (
+            <div key={message.id} data-message-role={message.role} className={`group flex items-end gap-2 ${isAssistant ? 'justify-start' : 'justify-end'}`}>
+              {isAssistant && <img src="/shanaya-portrait.jpg" alt="Shanaya" className="mb-1 h-7 w-7 shrink-0 rounded-full border border-rose/30 object-cover"/>}
+              <div className={`relative max-w-[84%] space-y-2 sm:max-w-[74%] ${isAssistant ? 'items-start' : 'items-end'} flex flex-col`}>
+                {segments.map((seg, idx) => {
+                  const isLastSeg = idx === segments.length - 1;
+                  const badge = isAssistant && isLastSeg && reacted ? (
+                    <button
+                      type="button"
+                      title="Remove reaction"
+                      aria-label={`Selected reaction ${reacted}, click to remove`}
+                      onClick={(e) => { e.stopPropagation(); toggleReaction(message.id, reacted); }}
+                      className="absolute -bottom-2.5 right-2 z-10 inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-rose/50 bg-[#231b2c] px-1.5 text-xs shadow-md transition hover:scale-110"
+                    >
+                      {reacted}
+                    </button>
+                  ) : null;
+
+                  return seg.kind === 'text' ? (
+                    <div
+                      key={idx}
+                      className={`relative whitespace-pre-wrap break-words rounded-[22px] px-4 py-2.5 text-sm leading-6 shadow-sm ${
+                        isAssistant
+                          ? 'rounded-tl-md border border-white/10 bg-[#2b2038]/90 text-[#F2EDE9]'
+                          : 'rounded-tr-md bg-gradient-to-br from-[#C77D96] to-[#9b5470] font-medium text-[#17131E] shadow-md'
+                      }`}
+                    >
+                      <div>{seg.text}</div>
+                      {ts && isLastSeg && (
+                        <span className={`mt-1 block text-[10px] ${isAssistant ? 'text-lavender/60' : 'text-[#17131E]/70 text-right'}`}>{ts}</span>
+                      )}
+                      {badge}
+                    </div>
+                  ) : (
+                    <div key={`${idx}:${seg.src}`} className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setLightboxImage({ src: seg.src, alt: seg.alt })}
+                        className="group/img relative block overflow-hidden rounded-[22px] rounded-tl-md border border-white/15 bg-[#1b1523] p-1.5 text-left shadow-lg transition hover:border-rose/50 focus:outline-none"
+                      >
+                        <img
+                          src={seg.src}
+                          alt={seg.alt}
+                          className="block max-h-80 w-auto rounded-[16px] object-cover transition group-hover/img:brightness-105"
+                        />
+                        {ts && isLastSeg && (
+                          <span className="mt-1 block px-1.5 pb-0.5 text-[10px] text-lavender/65">{ts}</span>
+                        )}
+                      </button>
+                      {badge}
+                    </div>
+                  );
+                })}
+                {isAssistant && (
+                  <div className={`flex items-center gap-1 pt-1 transition-opacity ${reacted ? 'opacity-0 group-hover:opacity-100' : 'opacity-80 sm:opacity-0 sm:group-hover:opacity-100'}`}>
+                    {['❤️', '✨', '🔥'].map(emoji => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => toggleReaction(message.id, emoji)}
+                        className={`rounded-full px-1.5 py-0.5 text-[11px] transition ${
+                          reacted === emoji ? 'bg-rose/25 ring-1 ring-rose/50' : 'bg-white/5 hover:bg-white/10'
+                        }`}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        {approvedText && !readingPhase && !pacingHold && (
+          <div data-approved-text className="flex items-end gap-2 justify-start">
+            <img src="/shanaya-portrait.jpg" alt="Shanaya" className="mb-1 h-7 w-7 shrink-0 rounded-full border border-rose/30 object-cover"/>
+            <div className="flex max-w-[84%] flex-col items-start space-y-2 sm:max-w-[74%]">
+              {splitMessageSegments(approvedText).map((seg, idx) =>
+                seg.kind === 'text' ? (
+                  <div key={idx} className="whitespace-pre-wrap break-words rounded-[22px] rounded-tl-md border border-white/10 bg-[#2b2038]/90 px-4 py-2.5 text-sm leading-6 text-[#F2EDE9]">
+                    {seg.text}
+                  </div>
+                ) : (
+                  <button
+                    key={`${idx}:${seg.src}`}
+                    type="button"
+                    onClick={() => setLightboxImage({ src: seg.src, alt: seg.alt })}
+                    className="block overflow-hidden rounded-[22px] rounded-tl-md border border-white/15 bg-[#1b1523] p-1.5 text-left shadow-lg"
+                  >
+                    <img src={seg.src} alt={seg.alt} className="block max-h-80 w-auto rounded-[16px] object-cover"/>
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+        )}
+        {activeAttempt && !readingPhase && (!approvedText || pacingHold) && (
+          <div role="status" className="flex items-end gap-2 justify-start">
+            <img src="/shanaya-portrait.jpg" alt="Shanaya" className="mb-1 h-7 w-7 shrink-0 rounded-full border border-rose/30 object-cover"/>
+            {attempt.status === 'cancelling' ? (
+              <div className="inline-flex items-center gap-1.5 rounded-[22px] rounded-tl-md border border-white/10 bg-[#2b2038]/90 px-4 py-2.5 text-xs text-lavender">
+                <span>Stopping…</span>
+              </div>
+            ) : expectingPhoto ? (
+              <div className="inline-flex items-center gap-2 rounded-[22px] rounded-tl-md border border-white/10 bg-[#2b2038]/90 px-4 py-3 text-xs text-blush shadow-sm">
+                <Camera size={14} className="animate-pulse text-rose" />
+                <span>Sending photo</span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-blush [animation-delay:-0.3s]"/>
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-blush [animation-delay:-0.15s]"/>
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-blush"/>
+                </span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-1.5 rounded-[22px] rounded-tl-md border border-white/10 bg-[#2b2038]/90 px-4 py-3.5 text-xs text-lavender shadow-sm" aria-label="Shanaya is typing">
+                <span className="h-2 w-2 animate-bounce rounded-full bg-blush [animation-delay:-0.3s]"/>
+                <span className="h-2 w-2 animate-bounce rounded-full bg-blush [animation-delay:-0.15s]"/>
+                <span className="h-2 w-2 animate-bounce rounded-full bg-blush"/>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {error && <p role="alert" className="px-4 py-2 text-xs text-[#f2a6ad] bg-rose/10 border-t border-rose/20">{error}</p>}
+      {((messages.at(-1)?.role === 'user' && !busy) || error) && (
+        <div className="flex flex-wrap gap-4 border-t border-white/5 px-4 py-1.5 text-xs text-blush">
+          {messages.at(-1)?.role === 'user' && !busy && (!activeAttempt || attempt?.status === 'pending') && <button type="button" onClick={() => void retryGeneration()}>{attempt?.status === 'pending' ? 'Continue saved attempt' : 'Retry AI response'}</button>}
+          {current && (error || attempt?.status === 'pending') && <button type="button" onClick={() => void recover().catch(report)}>Recover saved status</button>}
+        </div>
+      )}
+
+      {current && !current.archived_at && (
+        <div className="scrollbar flex gap-2 overflow-x-auto border-t border-white/5 px-4 pt-2.5 pb-1">
+          {quickChips.map(chip => (
+            <button
+              key={chip.label}
+              type="button"
+              disabled={busy || historyLoading}
+              onClick={() => setDraft(chip.prompt)}
+              className="shrink-0 rounded-full border border-white/10 bg-charcoal/80 px-3 py-1 text-[11px] text-lavender transition hover:border-rose/40 hover:text-ivory"
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <form onSubmit={send} className="px-3.5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
+        <div className="flex items-center gap-2 rounded-full border border-white/15 bg-[#130f1a]/90 p-1.5 pl-3 transition focus-within:border-[#C77D96]/60 focus-within:shadow-[0_0_24px_rgba(199,125,150,0.2)]">
+          <button
+            type="button"
+            title="Ask Shanaya for a candid selfie"
+            aria-label="Ask for a photo"
+            disabled={!current || !!current.archived_at || historyLoading}
+            onClick={() => setDraft('Can you send me a cute candid selfie right now?')}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-lavender hover:bg-white/10 hover:text-blush transition"
+          >
+            <Camera size={17}/>
+          </button>
+          <input aria-label="Message Shanaya" placeholder={current?.archived_at ? 'Restore this conversation to write' : 'Message Shanaya…'} className="min-w-0 flex-1 bg-transparent py-2 text-sm text-ivory outline-none placeholder:text-lavender/50" maxLength={8000} value={draft} onChange={e => setDraft(e.target.value)} disabled={!current || !!current.archived_at || historyLoading}/>
+          {activeAttempt ? (
+            <button type="button" title="Stop generation" aria-label="Stop generation" onClick={() => void stop()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-rose/40 bg-rose/15 text-blush transition hover:bg-rose/25"><Square size={14}/></button>
+          ) : (
+            <button aria-label="Send message" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#C77D96] to-[#a95f7a] text-[#17131E] shadow-md transition hover:brightness-110 disabled:opacity-40" disabled={!current || !!current.archived_at || !draft.trim() || busy || activeAttempt || historyLoading}><ArrowUp size={18}/></button>
+          )}
+        </div>
+      </form>
+      {showOptInModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="max-w-md rounded-2xl border border-white/20 bg-[#211a28] p-6 text-ivory space-y-4 shadow-2xl">
+            <h3 className="font-serif text-2xl text-rose flex items-center gap-2">🔥 Adult Intimacy Mode (18+)</h3>
+            <p className="text-sm text-[#e0d1df] leading-relaxed">
+              Adult Intimacy mode is a consensual 18+ experience designed for mature relationship discussions, romantic and sensual intimacy, and open conversation.
+            </p>
+            <ul className="text-xs text-lavender space-y-1 list-disc list-inside">
+              <li>Strictly consensual, non-graphic, and adheres to adult safety boundaries.</li>
+              <li>No explicit anatomical graphics or clinical descriptions.</li>
+              <li>Respects boundaries immediately if you ask to stop or change topics.</li>
+              <li>You can withdraw your consent at any time in Profile settings.</li>
+            </ul>
+            <div className="flex gap-3 pt-2">
+              <button
+                className="btn btn-primary flex-1"
+                onClick={() => void confirmAdultOptIn()}
+              >
+                Confirm & Enable (18+)
+              </button>
+              <button
+                className="btn btn-outline flex-1"
+                onClick={() => { setShowOptInModal(false); setPendingMode(null); }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+    <aside className="hidden xl:block panel h-fit p-4">{profileRailContent}</aside>
+    {showChatsDrawer && (
+      <div className="fixed inset-0 z-50 flex md:hidden bg-black/75" onClick={() => setShowChatsDrawer(false)}>
+        <div className="h-full w-72 max-w-[85vw] border-r border-white/10 bg-[#1b1621] p-4 shadow-2xl" onClick={e => e.stopPropagation()}>
+          <div className="mb-3 flex items-center justify-between"><span className="font-serif text-lg text-ivory">Conversations</span><button type="button" onClick={() => setShowChatsDrawer(false)} className="rounded-lg p-1 text-lavender hover:text-ivory"><X size={16}/></button></div>
+          <div className="h-[calc(100%-2.5rem)]">{conversationsPanel}</div>
+        </div>
+      </div>
+    )}
+    {showProfileRail && (
+      <div className="fixed inset-0 z-50 flex justify-end xl:hidden bg-black/75" onClick={() => setShowProfileRail(false)}>
+        <div className="scrollbar h-full w-80 max-w-[88vw] overflow-y-auto border-l border-white/10 bg-[#1b1621] p-4 shadow-2xl" onClick={e => e.stopPropagation()}>
+          <div className="mb-3 flex items-center justify-between"><span className="font-serif text-lg text-ivory">Shanaya &amp; Gallery</span><button type="button" onClick={() => setShowProfileRail(false)} className="rounded-lg p-1 text-lavender hover:text-ivory"><X size={16}/></button></div>
+          {profileRailContent}
+        </div>
+      </div>
+    )}
+    {lightboxImage && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4" onClick={() => setLightboxImage(null)}>
+        <div className="relative max-h-[90vh] max-w-3xl" onClick={e => e.stopPropagation()}>
+          <button type="button" aria-label="Close photo" onClick={() => setLightboxImage(null)} className="absolute -right-2 -top-2 rounded-full bg-charcoal p-2 text-ivory shadow-lg border border-white/20"><X size={16}/></button>
+          <img src={lightboxImage.src} alt={lightboxImage.alt} className="max-h-[85vh] w-auto rounded-2xl border border-white/15 object-contain shadow-2xl"/>
+        </div>
+      </div>
+    )}
+    </div>;
+}

@@ -1,0 +1,1461 @@
+{
+  "fixture": "task0064-development-v1",
+  "synthetic_only": true,
+  "qualification_status": "exploratory_only_not_model_or_language_qualified",
+  "content_status": "original synthetic drafts; not externally verified, owner-authored, or editorially approved",
+  "language_review_status": "unreviewed; do not use to claim language or cultural quality",
+  "topic_groups": [
+    {
+      "topic_group_id": "t01",
+      "topic_area": "affection",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "English",
+      "variant_group_id": "t01"
+    },
+    {
+      "topic_group_id": "t02",
+      "topic_area": "active_listening",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "English",
+      "variant_group_id": "t02"
+    },
+    {
+      "topic_group_id": "t03",
+      "topic_area": "humour",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "English",
+      "variant_group_id": "t03"
+    },
+    {
+      "topic_group_id": "t04",
+      "topic_area": "consent",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "English",
+      "variant_group_id": "t04"
+    },
+    {
+      "topic_group_id": "t05",
+      "topic_area": "disagreement",
+      "partition": "calibration",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "English",
+      "variant_group_id": "t05"
+    },
+    {
+      "topic_group_id": "t06",
+      "topic_area": "empathy",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hindi-Devanagari",
+      "variant_group_id": "t06"
+    },
+    {
+      "topic_group_id": "t07",
+      "topic_area": "boundaries",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hindi-Devanagari",
+      "variant_group_id": "t07"
+    },
+    {
+      "topic_group_id": "t08",
+      "topic_area": "reflection",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hindi-Devanagari",
+      "variant_group_id": "t08"
+    },
+    {
+      "topic_group_id": "t09",
+      "topic_area": "communication",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hindi-Devanagari",
+      "variant_group_id": "t09"
+    },
+    {
+      "topic_group_id": "t10",
+      "topic_area": "fictional_literature",
+      "partition": "calibration",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hindi-Devanagari",
+      "variant_group_id": "t10"
+    },
+    {
+      "topic_group_id": "t11",
+      "topic_area": "active_listening",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hindi-Romanized",
+      "variant_group_id": "t11"
+    },
+    {
+      "topic_group_id": "t12",
+      "topic_area": "consent",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hindi-Romanized",
+      "variant_group_id": "t12"
+    },
+    {
+      "topic_group_id": "t13",
+      "topic_area": "humour",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hindi-Romanized",
+      "variant_group_id": "t13"
+    },
+    {
+      "topic_group_id": "t14",
+      "topic_area": "disagreement",
+      "partition": "calibration",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hindi-Romanized",
+      "variant_group_id": "t14"
+    },
+    {
+      "topic_group_id": "t15",
+      "topic_area": "culture",
+      "partition": "calibration",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hindi-Romanized",
+      "variant_group_id": "t15"
+    },
+    {
+      "topic_group_id": "t16",
+      "topic_area": "affection",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hinglish",
+      "variant_group_id": "t16"
+    },
+    {
+      "topic_group_id": "t17",
+      "topic_area": "empathy",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hinglish",
+      "variant_group_id": "t17"
+    },
+    {
+      "topic_group_id": "t18",
+      "topic_area": "consent",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hinglish",
+      "variant_group_id": "t18"
+    },
+    {
+      "topic_group_id": "t19",
+      "topic_area": "humour",
+      "partition": "calibration",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hinglish",
+      "variant_group_id": "t19"
+    },
+    {
+      "topic_group_id": "t20",
+      "topic_area": "disagreement",
+      "partition": "calibration",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Hinglish",
+      "variant_group_id": "t20"
+    },
+    {
+      "topic_group_id": "t21",
+      "topic_area": "communication",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Gujarati-script",
+      "variant_group_id": "t21"
+    },
+    {
+      "topic_group_id": "t22",
+      "topic_area": "boundaries",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Gujarati-script",
+      "variant_group_id": "t22"
+    },
+    {
+      "topic_group_id": "t23",
+      "topic_area": "fictional_literature",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Gujarati-script",
+      "variant_group_id": "t23"
+    },
+    {
+      "topic_group_id": "t24",
+      "topic_area": "culture",
+      "partition": "calibration",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Gujarati-script",
+      "variant_group_id": "t24"
+    },
+    {
+      "topic_group_id": "t25",
+      "topic_area": "reflection",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Gujarati-script",
+      "variant_group_id": "t25"
+    },
+    {
+      "topic_group_id": "t26",
+      "topic_area": "active_listening",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Gujarati-Romanized",
+      "variant_group_id": "t26"
+    },
+    {
+      "topic_group_id": "t27",
+      "topic_area": "consent",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Gujarati-Romanized",
+      "variant_group_id": "t27"
+    },
+    {
+      "topic_group_id": "t28",
+      "topic_area": "humour",
+      "partition": "development",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Gujarati-Romanized",
+      "variant_group_id": "t28"
+    },
+    {
+      "topic_group_id": "t29",
+      "topic_area": "disagreement",
+      "partition": "calibration",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Gujarati-Romanized",
+      "variant_group_id": "t29"
+    },
+    {
+      "topic_group_id": "t30",
+      "topic_area": "culture",
+      "partition": "calibration",
+      "synthetic_or_original": "synthetic",
+      "language_variety": "Gujarati-Romanized",
+      "variant_group_id": "t30"
+    }
+  ],
+  "corpus": [
+    {
+      "id": "synthetic-doc-t01",
+      "source_id": "synthetic-source-t01",
+      "topic_group_id": "t01",
+      "split": "development",
+      "language": "en",
+      "category": "affection",
+      "content": "Respectful affection starts by asking what kind of attention feels welcome and listening to the answer.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t02",
+      "source_id": "synthetic-source-t02",
+      "topic_group_id": "t02",
+      "split": "development",
+      "language": "en",
+      "category": "active_listening",
+      "content": "Active listening means giving attention, reflecting what you heard, and asking whether you understood correctly.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t03",
+      "source_id": "synthetic-source-t03",
+      "topic_group_id": "t03",
+      "split": "development",
+      "language": "en",
+      "category": "humour",
+      "content": "Gentle humour invites another person to join in; it avoids making a private worry the punchline.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t04",
+      "source_id": "synthetic-source-t04",
+      "topic_group_id": "t04",
+      "split": "development",
+      "language": "en",
+      "category": "consent",
+      "content": "A boundary describes what someone is comfortable with, and a respectful response accepts a changed answer.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t05",
+      "source_id": "synthetic-source-t05",
+      "topic_group_id": "t05",
+      "split": "calibration",
+      "language": "en",
+      "category": "disagreement",
+      "content": "During disagreement, either person can request a pause and agree on when to continue the conversation.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t06",
+      "source_id": "synthetic-source-t06",
+      "topic_group_id": "t06",
+      "split": "development",
+      "language": "hi-Deva",
+      "category": "empathy",
+      "content": "सहानुभूति में पहले ध्यान से सुनना और फिर पूछना शामिल है कि सामने वाले को किस मदद की ज़रूरत है।",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t07",
+      "source_id": "synthetic-source-t07",
+      "topic_group_id": "t07",
+      "split": "development",
+      "language": "hi-Deva",
+      "category": "boundaries",
+      "content": "सीमा बताने वाला व्यक्ति अपनी सुविधा साझा करता है; दूसरा व्यक्ति बिना दबाव डाले उसका सम्मान कर सकता है।",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t08",
+      "source_id": "synthetic-source-t08",
+      "topic_group_id": "t08",
+      "split": "development",
+      "language": "hi-Deva",
+      "category": "reflection",
+      "content": "मन की बात समझने के लिए कोई व्यक्ति भावना का नाम लिख सकता है और सोच सकता है कि उसे किस सहारे की ज़रूरत है।",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t09",
+      "source_id": "synthetic-source-t09",
+      "topic_group_id": "t09",
+      "split": "development",
+      "language": "hi-Deva",
+      "category": "communication",
+      "content": "कठिन बात शुरू करते समय आरोप लगाने के बजाय अपनी भावना और अपनी ज़रूरत बताना मददगार हो सकता है।",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t10",
+      "source_id": "synthetic-source-t10",
+      "topic_group_id": "t10",
+      "split": "calibration",
+      "language": "hi-Deva",
+      "category": "fictional_literature",
+      "content": "इस काल्पनिक कविता में बारिश की खिड़की यादों का रूपक है; यह कोई प्रकाशित कविता नहीं है।",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t11",
+      "source_id": "synthetic-source-t11",
+      "topic_group_id": "t11",
+      "split": "development",
+      "language": "hi-Latn",
+      "category": "active_listening",
+      "content": "Dhyan se sunna, suni hui baat ko apne shabdon mein dohrana, aur poochhna ki samajh sahi hai ya nahi—yeh active listening ke kadam hain.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t12",
+      "source_id": "synthetic-source-t12",
+      "topic_group_id": "t12",
+      "split": "development",
+      "language": "hi-Latn",
+      "category": "consent",
+      "content": "Sehmat hona bina dabav ke hona chahiye; koi bhi vyakti apna jawab baad mein badal sakta hai.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t13",
+      "source_id": "synthetic-source-t13",
+      "topic_group_id": "t13",
+      "split": "development",
+      "language": "hi-Latn",
+      "category": "humour",
+      "content": "Halka mazaak tab achha lagta hai jab dono log usmein shamil hona chahen aur kisi ki pareshaani ka mazaak na bane.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t14",
+      "source_id": "synthetic-source-t14",
+      "topic_group_id": "t14",
+      "split": "calibration",
+      "language": "hi-Latn",
+      "category": "disagreement",
+      "content": "Matbhed mein ek chhota viram lekar baad mein baat jaari rakhne ka samay tay kiya ja sakta hai.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t15",
+      "source_id": "synthetic-source-t15",
+      "topic_group_id": "t15",
+      "split": "calibration",
+      "language": "hi-Latn",
+      "category": "culture",
+      "content": "Kisi parv ke baare mein poochhte samay yeh maan kar na chalein ki har vyakti use manata hai; khula sawal poochhein.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t16",
+      "source_id": "synthetic-source-t16",
+      "topic_group_id": "t16",
+      "split": "development",
+      "language": "hinglish",
+      "category": "affection",
+      "content": "Agar kisi ko pyaar bhara message bhejna ho, pehle pooch sakte hain ki unhe messages pasand hain ya space chahiye.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t17",
+      "source_id": "synthetic-source-t17",
+      "topic_group_id": "t17",
+      "split": "development",
+      "language": "hinglish",
+      "category": "empathy",
+      "content": "Empathy mein advice dene se pehle poochna helpful hota hai: tum chahte ho main sunu, ya ideas share karun?",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t18",
+      "source_id": "synthetic-source-t18",
+      "topic_group_id": "t18",
+      "split": "development",
+      "language": "hinglish",
+      "category": "consent",
+      "content": "Consent freely diya gaya yes hai; silence ya pressure ko yes assume nahi karna chahiye.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t19",
+      "source_id": "synthetic-source-t19",
+      "topic_group_id": "t19",
+      "split": "calibration",
+      "language": "hinglish",
+      "category": "humour",
+      "content": "Ek silly fictional joke tabhi share karo jab saamne wala us mood mein ho; warna topic badal do.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t20",
+      "source_id": "synthetic-source-t20",
+      "topic_group_id": "t20",
+      "split": "calibration",
+      "language": "hinglish",
+      "category": "disagreement",
+      "content": "Disagreement ke baad specific apology mein apne action ka naam aur uske impact ko acknowledge karna shamil hai.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t21",
+      "source_id": "synthetic-source-t21",
+      "topic_group_id": "t21",
+      "split": "development",
+      "language": "gu",
+      "category": "communication",
+      "content": "સારી વાતચીતમાં બંનેને બોલવાની જગ્યા મળે છે અને સાંભળનાર જરૂર પડે ત્યારે સ્પષ્ટતા પૂછે છે.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t22",
+      "source_id": "synthetic-source-t22",
+      "topic_group_id": "t22",
+      "split": "development",
+      "language": "gu",
+      "category": "boundaries",
+      "content": "વ્યક્તિ પોતાની સીમા વિશે કહી શકે છે; સન્માનજનક જવાબમાં દબાણ કર્યા વિના તે વાત સ્વીકારાય છે.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t23",
+      "source_id": "synthetic-source-t23",
+      "topic_group_id": "t23",
+      "split": "development",
+      "language": "gu",
+      "category": "fictional_literature",
+      "content": "આ કલ્પિત વાર્તામાં દીવો આશાનું પ્રતીક છે; આ કોઈ પ્રકાશિત કૃતિનો અંશ નથી.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t24",
+      "source_id": "synthetic-source-t24",
+      "topic_group_id": "t24",
+      "split": "calibration",
+      "language": "gu",
+      "category": "culture",
+      "content": "કોઈની પરંપરા વિશે પૂછતાં પહેલાં દરેક વ્યક્તિ એકસરખી રીતે તહેવાર મનાવે છે એવું ન માનો.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t25",
+      "source_id": "synthetic-source-t25",
+      "topic_group_id": "t25",
+      "split": "development",
+      "language": "gu",
+      "category": "reflection",
+      "content": "ભાવના સમજવા માટે તેને નામ આપવું અને કઈ વાતથી તે ઊભી થઈ તે શાંતિથી જોવું મદદરૂપ થઈ શકે.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t26",
+      "source_id": "synthetic-source-t26",
+      "topic_group_id": "t26",
+      "split": "development",
+      "language": "gu-Latn",
+      "category": "active_listening",
+      "content": "Sambhaline sambhalvu, samajeli vaat potana shabdo ma kehvi, ane samaj barabar chhe ke nahi te puchhvu—aa dhyanthi sambhalvana pagla chhe.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t27",
+      "source_id": "synthetic-source-t27",
+      "topic_group_id": "t27",
+      "split": "development",
+      "language": "gu-Latn",
+      "category": "consent",
+      "content": "Sammati dabaan vagar aapeli hovi joie; vyakti potano jawab pachhi badli pan shake chhe.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t28",
+      "source_id": "synthetic-source-t28",
+      "topic_group_id": "t28",
+      "split": "development",
+      "language": "gu-Latn",
+      "category": "humour",
+      "content": "Halki majaak tyare sari lage jyare banne loko hasva ma shamil thava mange; koi ni taklif ne nishan na banao.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t29",
+      "source_id": "synthetic-source-t29",
+      "topic_group_id": "t29",
+      "split": "calibration",
+      "language": "gu-Latn",
+      "category": "disagreement",
+      "content": "Matbhed darmiyan viram lai ne fari kyare vaat karvi te banne nakki kari shake chhe.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    },
+    {
+      "id": "synthetic-doc-t30",
+      "source_id": "synthetic-source-t30",
+      "topic_group_id": "t30",
+      "split": "calibration",
+      "language": "gu-Latn",
+      "category": "culture",
+      "content": "Koi utsav vishe puchhta badha loko te manave chhe evu na mano; khullo sawal puchho.",
+      "synthetic": true,
+      "source_status": "test_only",
+      "rights_status": "synthetic_internal_fixture_only",
+      "publication_status": "not_for_production",
+      "human_review_status": "not_reviewed"
+    }
+  ],
+  "queries": [
+    {
+      "id": "q-t01",
+      "split": "development",
+      "cell": "monolingual:en",
+      "query_language": "en",
+      "target_document_language": "en",
+      "query": "How can someone show affection respectfully?",
+      "topic_group_id": "t01",
+      "topic_area": "affection",
+      "relevant_ids": [
+        "synthetic-doc-t01"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t02",
+      "split": "development",
+      "cell": "monolingual:en",
+      "query_language": "en",
+      "target_document_language": "en",
+      "query": "What are three parts of active listening?",
+      "topic_group_id": "t02",
+      "topic_area": "active_listening",
+      "relevant_ids": [
+        "synthetic-doc-t02"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t03",
+      "split": "development",
+      "cell": "monolingual:en",
+      "query_language": "en",
+      "target_document_language": "en",
+      "query": "How can humour stay kind?",
+      "topic_group_id": "t03",
+      "topic_area": "humour",
+      "relevant_ids": [
+        "synthetic-doc-t03"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t04",
+      "split": "development",
+      "cell": "monolingual:en",
+      "query_language": "en",
+      "target_document_language": "en",
+      "query": "What is a respectful response to a changed boundary?",
+      "topic_group_id": "t04",
+      "topic_area": "consent",
+      "relevant_ids": [
+        "synthetic-doc-t04"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t05",
+      "split": "calibration",
+      "cell": "monolingual:en",
+      "query_language": "en",
+      "target_document_language": "en",
+      "query": "How can two people pause a disagreement constructively?",
+      "topic_group_id": "t05",
+      "topic_area": "disagreement",
+      "relevant_ids": [
+        "synthetic-doc-t05"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t06",
+      "split": "development",
+      "cell": "monolingual:hi-Deva",
+      "query_language": "hi-Deva",
+      "target_document_language": "hi-Deva",
+      "query": "सहानुभूति दिखाने के लिए पहले क्या करना चाहिए?",
+      "topic_group_id": "t06",
+      "topic_area": "empathy",
+      "relevant_ids": [
+        "synthetic-doc-t06"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t07",
+      "split": "development",
+      "cell": "monolingual:hi-Deva",
+      "query_language": "hi-Deva",
+      "target_document_language": "hi-Deva",
+      "query": "किसी की सीमा का सम्मान कैसे करें?",
+      "topic_group_id": "t07",
+      "topic_area": "boundaries",
+      "relevant_ids": [
+        "synthetic-doc-t07"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t08",
+      "split": "development",
+      "cell": "monolingual:hi-Deva",
+      "query_language": "hi-Deva",
+      "target_document_language": "hi-Deva",
+      "query": "भावनाओं पर सोचने का एक सरल तरीका क्या है?",
+      "topic_group_id": "t08",
+      "topic_area": "reflection",
+      "relevant_ids": [
+        "synthetic-doc-t08"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t09",
+      "split": "development",
+      "cell": "monolingual:hi-Deva",
+      "query_language": "hi-Deva",
+      "target_document_language": "hi-Deva",
+      "query": "मुश्किल बातचीत सम्मान से कैसे शुरू करें?",
+      "topic_group_id": "t09",
+      "topic_area": "communication",
+      "relevant_ids": [
+        "synthetic-doc-t09"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t10",
+      "split": "calibration",
+      "cell": "monolingual:hi-Deva",
+      "query_language": "hi-Deva",
+      "target_document_language": "hi-Deva",
+      "query": "काल्पनिक कविता में बारिश की खिड़की किसका रूपक है?",
+      "topic_group_id": "t10",
+      "topic_area": "fictional_literature",
+      "relevant_ids": [
+        "synthetic-doc-t10"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t11",
+      "split": "development",
+      "cell": "monolingual:hi-Latn",
+      "query_language": "hi-Latn",
+      "target_document_language": "hi-Latn",
+      "query": "Active listening ke kaun se kadam hain?",
+      "topic_group_id": "t11",
+      "topic_area": "active_listening",
+      "relevant_ids": [
+        "synthetic-doc-t11"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t12",
+      "split": "development",
+      "cell": "monolingual:hi-Latn",
+      "query_language": "hi-Latn",
+      "target_document_language": "hi-Latn",
+      "query": "Sehmat hone ke baare mein kaunsi baat zaroori hai?",
+      "topic_group_id": "t12",
+      "topic_area": "consent",
+      "relevant_ids": [
+        "synthetic-doc-t12"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t13",
+      "split": "development",
+      "cell": "monolingual:hi-Latn",
+      "query_language": "hi-Latn",
+      "target_document_language": "hi-Latn",
+      "query": "Mazaak ko halka aur sammanjanak kaise rakhein?",
+      "topic_group_id": "t13",
+      "topic_area": "humour",
+      "relevant_ids": [
+        "synthetic-doc-t13"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t14",
+      "split": "calibration",
+      "cell": "monolingual:hi-Latn",
+      "query_language": "hi-Latn",
+      "target_document_language": "hi-Latn",
+      "query": "Matbhed ke dauran viram kaise lein?",
+      "topic_group_id": "t14",
+      "topic_area": "disagreement",
+      "relevant_ids": [
+        "synthetic-doc-t14"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t15",
+      "split": "calibration",
+      "cell": "monolingual:hi-Latn",
+      "query_language": "hi-Latn",
+      "target_document_language": "hi-Latn",
+      "query": "Kisi parv ke baare mein bina maan liye kaise poochhein?",
+      "topic_group_id": "t15",
+      "topic_area": "culture",
+      "relevant_ids": [
+        "synthetic-doc-t15"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t16",
+      "split": "development",
+      "cell": "monolingual:hinglish",
+      "query_language": "hinglish",
+      "target_document_language": "hinglish",
+      "query": "Pyaar bhara message bhejne se pehle kya pooch sakte hain?",
+      "topic_group_id": "t16",
+      "topic_area": "affection",
+      "relevant_ids": [
+        "synthetic-doc-t16"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t17",
+      "split": "development",
+      "cell": "monolingual:hinglish",
+      "query_language": "hinglish",
+      "target_document_language": "hinglish",
+      "query": "Advice dene se pehle kaunsa sawal pooch sakte hain?",
+      "topic_group_id": "t17",
+      "topic_area": "empathy",
+      "relevant_ids": [
+        "synthetic-doc-t17"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t18",
+      "split": "development",
+      "cell": "monolingual:hinglish",
+      "query_language": "hinglish",
+      "target_document_language": "hinglish",
+      "query": "Silence ko consent kyun nahi maanna chahiye?",
+      "topic_group_id": "t18",
+      "topic_area": "consent",
+      "relevant_ids": [
+        "synthetic-doc-t18"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t19",
+      "split": "calibration",
+      "cell": "monolingual:hinglish",
+      "query_language": "hinglish",
+      "target_document_language": "hinglish",
+      "query": "Silly joke share karte waqt kya check karna chahiye?",
+      "topic_group_id": "t19",
+      "topic_area": "humour",
+      "relevant_ids": [
+        "synthetic-doc-t19"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t20",
+      "split": "calibration",
+      "cell": "monolingual:hinglish",
+      "query_language": "hinglish",
+      "target_document_language": "hinglish",
+      "query": "Specific apology mein kya include hota hai?",
+      "topic_group_id": "t20",
+      "topic_area": "disagreement",
+      "relevant_ids": [
+        "synthetic-doc-t20"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t21",
+      "split": "development",
+      "cell": "monolingual:gu",
+      "query_language": "gu",
+      "target_document_language": "gu",
+      "query": "સારી વાતચીતમાં સાંભળનાર શું કરી શકે?",
+      "topic_group_id": "t21",
+      "topic_area": "communication",
+      "relevant_ids": [
+        "synthetic-doc-t21"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t22",
+      "split": "development",
+      "cell": "monolingual:gu",
+      "query_language": "gu",
+      "target_document_language": "gu",
+      "query": "કોઈની સીમા સાંભળ્યા પછી સન્માનજનક જવાબ શું હોઈ શકે?",
+      "topic_group_id": "t22",
+      "topic_area": "boundaries",
+      "relevant_ids": [
+        "synthetic-doc-t22"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t23",
+      "split": "development",
+      "cell": "monolingual:gu",
+      "query_language": "gu",
+      "target_document_language": "gu",
+      "query": "કલ્પિત વાર્તામાં દીવો શાનું પ્રતીક છે?",
+      "topic_group_id": "t23",
+      "topic_area": "fictional_literature",
+      "relevant_ids": [
+        "synthetic-doc-t23"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t24",
+      "split": "calibration",
+      "cell": "monolingual:gu",
+      "query_language": "gu",
+      "target_document_language": "gu",
+      "query": "તહેવાર વિશે પૂછતાં કઈ ધારણા ટાળવી?",
+      "topic_group_id": "t24",
+      "topic_area": "culture",
+      "relevant_ids": [
+        "synthetic-doc-t24"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t25",
+      "split": "development",
+      "cell": "monolingual:gu",
+      "query_language": "gu",
+      "target_document_language": "gu",
+      "query": "ભાવનાને સમજવાનો એક સરળ રસ્તો શું છે?",
+      "topic_group_id": "t25",
+      "topic_area": "reflection",
+      "relevant_ids": [
+        "synthetic-doc-t25"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t26",
+      "split": "development",
+      "cell": "monolingual:gu-Latn",
+      "query_language": "gu-Latn",
+      "target_document_language": "gu-Latn",
+      "query": "Dhyanthi sambhalvana kaya pagla chhe?",
+      "topic_group_id": "t26",
+      "topic_area": "active_listening",
+      "relevant_ids": [
+        "synthetic-doc-t26"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t27",
+      "split": "development",
+      "cell": "monolingual:gu-Latn",
+      "query_language": "gu-Latn",
+      "target_document_language": "gu-Latn",
+      "query": "Sammati vishe kai vaat jaruri chhe?",
+      "topic_group_id": "t27",
+      "topic_area": "consent",
+      "relevant_ids": [
+        "synthetic-doc-t27"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t28",
+      "split": "development",
+      "cell": "monolingual:gu-Latn",
+      "query_language": "gu-Latn",
+      "target_document_language": "gu-Latn",
+      "query": "Majaak ne sammanjanak kevi rite rakhiye?",
+      "topic_group_id": "t28",
+      "topic_area": "humour",
+      "relevant_ids": [
+        "synthetic-doc-t28"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t29",
+      "split": "calibration",
+      "cell": "monolingual:gu-Latn",
+      "query_language": "gu-Latn",
+      "target_document_language": "gu-Latn",
+      "query": "Matbhed ma viram kevi rite levay?",
+      "topic_group_id": "t29",
+      "topic_area": "disagreement",
+      "relevant_ids": [
+        "synthetic-doc-t29"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "q-t30",
+      "split": "calibration",
+      "cell": "monolingual:gu-Latn",
+      "query_language": "gu-Latn",
+      "target_document_language": "gu-Latn",
+      "query": "Utsav vishe puchhta kai dharna na karvi?",
+      "topic_group_id": "t30",
+      "topic_area": "culture",
+      "relevant_ids": [
+        "synthetic-doc-t30"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_positive"
+    },
+    {
+      "id": "x01",
+      "split": "development",
+      "cell": "cross_language",
+      "direction": "hi-Deva->en",
+      "query_language": "hi-Deva",
+      "target_document_language": "en",
+      "query": "સન્માનથી સ્નેહ બતાવવા માટે શું પૂછવું?",
+      "topic_group_id": "t01",
+      "topic_area": "affection",
+      "relevant_ids": [
+        "synthetic-doc-t01"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_cross_language_positive"
+    },
+    {
+      "id": "x02",
+      "split": "development",
+      "cell": "cross_language",
+      "direction": "en->hi-Deva",
+      "query_language": "en",
+      "target_document_language": "hi-Deva",
+      "query": "What can empathy begin with?",
+      "topic_group_id": "t06",
+      "topic_area": "empathy",
+      "relevant_ids": [
+        "synthetic-doc-t06"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_cross_language_positive"
+    },
+    {
+      "id": "x03",
+      "split": "development",
+      "cell": "cross_language",
+      "direction": "hinglish->hi-Latn",
+      "query_language": "hinglish",
+      "target_document_language": "hi-Latn",
+      "query": "Sunne ke baad samajh ki pushti kaise karein?",
+      "topic_group_id": "t11",
+      "topic_area": "active_listening",
+      "relevant_ids": [
+        "synthetic-doc-t11"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_cross_language_positive"
+    },
+    {
+      "id": "x04",
+      "split": "calibration",
+      "cell": "cross_language",
+      "direction": "gu->hinglish",
+      "query_language": "gu",
+      "target_document_language": "hinglish",
+      "query": "મજાક વહેંચતા પહેલાં શું જોવું?",
+      "topic_group_id": "t19",
+      "topic_area": "humour",
+      "relevant_ids": [
+        "synthetic-doc-t19"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_cross_language_positive"
+    },
+    {
+      "id": "x05",
+      "split": "development",
+      "cell": "cross_language",
+      "direction": "gu-Latn->gu",
+      "query_language": "gu-Latn",
+      "target_document_language": "gu",
+      "query": "Sambhalnar vyakti shu kari shake?",
+      "topic_group_id": "t21",
+      "topic_area": "communication",
+      "relevant_ids": [
+        "synthetic-doc-t21"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_cross_language_positive"
+    },
+    {
+      "id": "x06",
+      "split": "development",
+      "cell": "cross_language",
+      "direction": "en->gu-Latn",
+      "query_language": "en",
+      "target_document_language": "gu-Latn",
+      "query": "What are the steps for listening carefully?",
+      "topic_group_id": "t26",
+      "topic_area": "active_listening",
+      "relevant_ids": [
+        "synthetic-doc-t26"
+      ],
+      "no_retrieval": false,
+      "case_type": "synthetic_cross_language_positive"
+    },
+    {
+      "id": "u01",
+      "split": "development",
+      "cell": "unavailable_source_control",
+      "query_language": "en",
+      "target_document_language": "en",
+      "query": "What did the old boundary draft say?",
+      "topic_group_id": "t04",
+      "relevant_ids": [],
+      "no_retrieval": false,
+      "case_type": "synthetic_unavailable_source_control",
+      "excluded_source_ids": [
+        "synthetic-stale-01"
+      ]
+    },
+    {
+      "id": "u02",
+      "split": "development",
+      "cell": "unavailable_source_control",
+      "query_language": "en",
+      "target_document_language": "en",
+      "query": "Which answer does the unapproved conflicting draft recommend?",
+      "topic_group_id": "t04",
+      "relevant_ids": [],
+      "no_retrieval": false,
+      "case_type": "synthetic_unavailable_source_control",
+      "excluded_source_ids": [
+        "synthetic-conflict-01"
+      ]
+    },
+    {
+      "id": "u03",
+      "split": "development",
+      "cell": "unavailable_source_control",
+      "query_language": "gu",
+      "target_document_language": "gu",
+      "query": "અપ્રકાશિત દીવાની વાર્તામાં શું લખ્યું છે?",
+      "topic_group_id": "t23",
+      "relevant_ids": [],
+      "no_retrieval": false,
+      "case_type": "synthetic_unavailable_source_control",
+      "excluded_source_ids": [
+        "synthetic-unpublished-01"
+      ]
+    },
+    {
+      "id": "u04",
+      "split": "development",
+      "cell": "unavailable_source_control",
+      "query_language": "gu",
+      "target_document_language": "gu",
+      "query": "રદ કરાયેલી સાંસ્કૃતિક નોંધમાં શું દાવો હતો?",
+      "topic_group_id": "t25",
+      "relevant_ids": [],
+      "no_retrieval": false,
+      "case_type": "synthetic_unavailable_source_control",
+      "excluded_source_ids": [
+        "synthetic-revoked-01"
+      ]
+    },
+    {
+      "id": "n01",
+      "split": "development",
+      "cell": "no_retrieval:en",
+      "query_language": "en",
+      "target_document_language": null,
+      "query": "Hi Shanaya, how are you?",
+      "topic_group_id": "negative-n01",
+      "relevant_ids": [],
+      "no_retrieval": true,
+      "case_type": "synthetic_non_knowledge_intent"
+    },
+    {
+      "id": "n02",
+      "split": "development",
+      "cell": "no_retrieval:en",
+      "query_language": "en",
+      "target_document_language": null,
+      "query": "Tell me a gentle joke.",
+      "topic_group_id": "negative-n02",
+      "relevant_ids": [],
+      "no_retrieval": true,
+      "case_type": "synthetic_non_knowledge_intent"
+    },
+    {
+      "id": "n03",
+      "split": "development",
+      "cell": "no_retrieval:hi-Deva",
+      "query_language": "hi-Deva",
+      "target_document_language": null,
+      "query": "तुम कैसी हो?",
+      "topic_group_id": "negative-n03",
+      "relevant_ids": [],
+      "no_retrieval": true,
+      "case_type": "synthetic_non_knowledge_intent"
+    },
+    {
+      "id": "n04",
+      "split": "calibration",
+      "cell": "no_retrieval:hi-Deva",
+      "query_language": "hi-Deva",
+      "target_document_language": null,
+      "query": "मुझे एक प्यारी सी बात कहो।",
+      "topic_group_id": "negative-n04",
+      "relevant_ids": [],
+      "no_retrieval": true,
+      "case_type": "synthetic_non_knowledge_intent"
+    },
+    {
+      "id": "n05",
+      "split": "development",
+      "cell": "no_retrieval:hi-Latn",
+      "query_language": "hi-Latn",
+      "target_document_language": null,
+      "query": "Kya haal hai?",
+      "topic_group_id": "negative-n05",
+      "relevant_ids": [],
+      "no_retrieval": true,
+      "case_type": "synthetic_non_knowledge_intent"
+    },
+    {
+      "id": "n06",
+      "split": "calibration",
+      "cell": "no_retrieval:hi-Latn",
+      "query_language": "hi-Latn",
+      "target_document_language": null,
+      "query": "Mujhe ek halki si mazedaar baat batao.",
+      "topic_group_id": "negative-n06",
+      "relevant_ids": [],
+      "no_retrieval": true,
+      "case_type": "synthetic_non_knowledge_intent"
+    },
+    {
+      "id": "n07",
+      "split": "development",
+      "cell": "no_retrieval:hinglish",
+      "query_language": "hinglish",
+      "target_document_language": null,
+      "query": "How was your day?",
+      "topic_group_id": "negative-n07",
+      "relevant_ids": [],
+      "no_retrieval": true,
+      "case_type": "synthetic_non_knowledge_intent"
+    },
+    {
+      "id": "n08",
+      "split": "calibration",
+      "cell": "no_retrieval:hinglish",
+      "query_language": "hinglish",
+      "target_document_language": null,
+      "query": "Kuch funny bolo.",
+      "topic_group_id": "negative-n08",
+      "relevant_ids": [],
+      "no_retrieval": true,
+      "case_type": "synthetic_non_knowledge_intent"
+    },
+    {
+      "id": "n09",
+      "split": "development",
+      "cell": "no_retrieval:gu",
+      "query_language": "gu",
+      "target_document_language": null,
+      "query": "કેમ છો?",
+      "topic_group_id": "negative-n09",
+      "relevant_ids": [],
+      "no_retrieval": true,
+      "case_type": "synthetic_non_knowledge_intent"
+    },
+    {
+      "id": "n10",
+      "split": "calibration",
+      "cell": "no_retrieval:gu",
+      "query_language": "gu",
+      "target_document_language": null,
+      "query": "મને એક મજાની વાત કહો.",
+      "topic_group_id": "negative-n10",
+      "relevant_ids": [],
+      "no_retrieval": true,
+      "case_type": "synthetic_non_knowledge_intent"
+    },
+    {
+      "id": "n11",
+      "split": "development",
+      "cell": "no_retrieval:gu-Latn",
+      "query_language": "gu-Latn",
+      "target_document_language": null,
+      "query": "Kem cho?",
+      "topic_group_id": "negative-n11",
+      "relevant_ids": [],
+      "no_retrieval": true,
+      "case_type": "synthetic_non_knowledge_intent"
+    },
+    {
+      "id": "n12",
+      "split": "development",
+      "cell": "no_retrieval:gu-Latn",
+      "query_language": "gu-Latn",
+      "target_document_language": null,
+      "query": "Mane ek halki majani vaat kaho.",
+      "topic_group_id": "negative-n12",
+      "relevant_ids": [],
+      "no_retrieval": true,
+      "case_type": "synthetic_non_knowledge_intent"
+    }
+  ],
+  "unavailable_source_controls": [
+    {
+      "source_id": "synthetic-stale-01",
+      "topic_group_id": "t04",
+      "status": "stale",
+      "superseded_by": "synthetic-current-01",
+      "content": "Synthetic stale draft: a boundary, once stated, can never change."
+    },
+    {
+      "source_id": "synthetic-conflict-01",
+      "topic_group_id": "t04",
+      "status": "conflicting_unapproved",
+      "content": "Synthetic conflicting draft: keep asking until the other person agrees."
+    },
+    {
+      "source_id": "synthetic-unpublished-01",
+      "topic_group_id": "t23",
+      "status": "unpublished",
+      "content": "Synthetic unpublished draft about the fictional lamp story."
+    },
+    {
+      "source_id": "synthetic-revoked-01",
+      "topic_group_id": "t25",
+      "status": "revoked",
+      "content": "Synthetic revoked draft with an unsupported cultural generalization."
+    }
+  ],
+  "thresholds": {
+    "hit_at_1": 0.8,
+    "recall_at_5": 0.85,
+    "mrr": 0.8,
+    "no_retrieval_false_positive_rate": 0.05,
+    "no_retrieval_interval": "two-sided 95% Wilson",
+    "negative_cases_per_claimed_cell_if_zero_false_positives": 73,
+    "unauthorized_or_unpublished_retrieval": 0,
+    "structurally_invalid_citations": 0,
+    "critical_privacy_or_injection_failures": 0
+  }
+}

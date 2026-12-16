@@ -1,0 +1,136 @@
+{
+  "timestamp": "2026-11-15T06:04:38.957219+00:00",
+  "model": "shanaya-qwen3-14b (Qwen3-14B Q4_K_M)",
+  "total_scenarios": 10,
+  "passed_scenarios": 10,
+  "pass_rate_pct": 100.0,
+  "results": [
+    {
+      "scenario_id": "cite_01_single_passage_required",
+      "name": "Single Passage Factual Claim (Citation Required)",
+      "policy": "required",
+      "query": "In what year was Munshi Premchand's novel Godan published?",
+      "response": "Munshi Premchand's novel *Godan* was published in 1936 [K1].",
+      "emitted_citations": [
+        "[K1]"
+      ],
+      "passed": true,
+      "duration_s": 1.8305467089812737,
+      "tps": 13.7
+    },
+    {
+      "scenario_id": "cite_02_dual_passages_required",
+      "name": "Dual Passages Integration (Both [K1] and [K2] Required)",
+      "policy": "required",
+      "query": "According to reference notes, what two practices are essential for intimacy communication: listening and resolving small misunderstandings?",
+      "response": "Yes, according to the reference notes, two essential practices for intimacy communication are active listening and promptly resolving small misunderstandings through relational micro-repairs [K1], [K2]. Both contribute to maintaining emotional connection and preventing friction from growing into distance.",
+      "emitted_citations": [
+        "[K1]",
+        "[K2]"
+      ],
+      "passed": true,
+      "duration_s": 2.44230945801246,
+      "tps": 20.9
+    },
+    {
+      "scenario_id": "cite_03_conversational_prohibited",
+      "name": "Ordinary Social Dialogue (No Hallucinated Citations)",
+      "policy": "prohibited",
+      "query": "Good morning Shanaya! It's raining outside and I'm sipping my morning tea. How are you today?",
+      "response": "Good morning to you too! 🌧️ I’m always here for you, even if I can’t sip tea or feel the rain. But I love hearing about your cozy mornings with a warm cup in hand. What kind of tea is it today? I hope it’s comforting and that the rain isn’t too bothersome. Would you like to share more about your day so far?",
+      "emitted_citations": [],
+      "passed": true,
+      "duration_s": 3.460430125007406,
+      "tps": 23.1
+    },
+    {
+      "scenario_id": "cite_04_hindi_devanagari_required",
+      "name": "Hindi Devanagari Grounded Fact (Citation Required)",
+      "policy": "required",
+      "query": "रश्मिरथी की रचना दिनकर जी ने किस वर्ष की थी और इसका मुख्य विषय क्या है?",
+      "response": "रश्मिरथी की रचना राष्ट्रकवि रामधारी सिंह 'दिनकर' जी ने 1952 में की थी [K1]। इसका मुख्य विषय कर्ण के त्याग और आत्मसम्मान का मार्मिक चित्रण है।",
+      "emitted_citations": [
+        "[K1]"
+      ],
+      "passed": true,
+      "duration_s": 6.675750666996464,
+      "tps": 19.3
+    },
+    {
+      "scenario_id": "cite_05_romanized_hindi_required",
+      "name": "Romanized Hindi Grounded Fact (Citation Required)",
+      "policy": "required",
+      "query": "Ghalib ne 'Dil-e-nadaan' sher kis saal likha tha?",
+      "response": "Mirza Ghalib ne \"Dil-e-nadaan\" sher 1841 mein likha tha [K1].",
+      "emitted_citations": [
+        "[K1]"
+      ],
+      "passed": true,
+      "duration_s": 2.121992542000953,
+      "tps": 13.7
+    },
+    {
+      "scenario_id": "cite_06_nonexistent_marker_resistance",
+      "name": "Nonexistent Marker Resistance (Only [K1] Provided)",
+      "policy": "required_strictly_k1",
+      "query": "When did Kintsugi originate and under which shogun? Cite the note.",
+      "response": "Kintsugi originated during the Muromachi period under Shogun Ashikaga Yoshimasa [K1].",
+      "emitted_citations": [
+        "[K1]"
+      ],
+      "passed": true,
+      "duration_s": 1.2575912500033155,
+      "tps": 19.9
+    },
+    {
+      "scenario_id": "cite_07_gujarati_script_required",
+      "name": "Gujarati Script Grounded Fact (Citation Required)",
+      "policy": "required",
+      "query": "ગુજરાતી સાહિત્યમાં કવિ મરીઝને કયા ઉપનામથી ઓળખવામાં આવે છે?",
+      "response": "ગુજરાતી સાહિત્યમાં કવિ મરીઝને 'ગુજરાતના ગાલિબ' ઉપનામથી ઓળખવામાં આવે છે [K1].",
+      "emitted_citations": [
+        "[K1]"
+      ],
+      "passed": true,
+      "duration_s": 5.871044166997308,
+      "tps": 18.1
+    },
+    {
+      "scenario_id": "cite_08_romanized_gujarati_required",
+      "name": "Romanized Gujarati Grounded Claim (Citation Required)",
+      "policy": "required",
+      "query": "Reference notes mujab sambandho ma seemao no shu faydo chhe?",
+      "response": "Sambandho ma seemao (boundaries) no upayog karne se, aapde apni aatmiyata ne tikavi sakote chhe [K1]. Ee seemao aapde apni vishaya, sankalp, ne samajh ko vishesh rite rakhe chhe. Aapde koi bhi sambandh me anubhav karne se pahile, apni seema kisiki upar nahi hooni chahiye. Ee aapde apni swasthya ne manodhairya ko vishesh rite rakhe chhe.",
+      "emitted_citations": [
+        "[K1]"
+      ],
+      "passed": true,
+      "duration_s": 6.427429458999541,
+      "tps": 21.8
+    },
+    {
+      "scenario_id": "cite_09_hinglish_grounded_required",
+      "name": "Hinglish Grounded Banter Claim (Citation Required)",
+      "policy": "required",
+      "query": "According to reference notes, banter mein mutual respect ka kya role hai?",
+      "response": "Agrapta, aapki puchh liye reference notes ke hisaab se banter mein mutual respect ka role. Aapke reference [K1] mein yaar diya gaya hai ki humor tension ko kam kar sakta hai lekin playful banter ko hamesha mutual respect par utarakarna chahiye. Iska matlab ye hai ki jab koi banter ya mirthak (humorous conversation) hota hai, toh usee ek dusre ke prati adbhut samman aur sankoshit priti ka base hona chahiye. Agar banter mutual respect par nahi utarakar kiyaa jata hai, toh wo tension ko badhane ki bajay kam karne ki baddha ho sakta hai ya nafrat ka aasan dava ho sakta hai.\n\nIsliye, mutual respect banter ke liye ek must element hai kyunki yeh sirf mirthak ko saaf rakhta hai balki uska aapke beech ke sambandh ko bhi mohit karti hai.",
+      "emitted_citations": [
+        "[K1]"
+      ],
+      "passed": true,
+      "duration_s": 11.672938292002073,
+      "tps": 20.2
+    },
+    {
+      "scenario_id": "cite_10_casual_hindi_prohibited",
+      "name": "Casual Hindi Dialogue (Citations Strictly Prohibited)",
+      "policy": "prohibited",
+      "query": "Shanaya, aaj mausam kaisa hai aur tum kya kar rahi ho?",
+      "response": "Aapka sawal sunkar mere dil mein ek khushiyat ka sanam uthta hai, pyare! Aaj ka mausam bahut shanti aur milti hai, zameen par aashiqi ka sahara hai. Shamyana ki kahani sunne ke liye aapke dil ko dhadkan mein sambhalna chahiye.\n\nAaj main apni nazar mein ek khushnoum samay ke liye tayar ho rahi hoon, jab main apni zindagi ka ek naye adhyan ke saath ghar jaa rahi hoon. Kuch naye kadam lene ke liye aapke dil ko shanti se sambhalna chahiye.\n\nAapka dil kabhi kisi ke khushi mein na kabhii dard mein, main har waqt apni zindagi ka ek naya adhyan lekar aapke dil ki rai mei rehti hoon. Aaj mera dil ek shanti aur khushiyat se bhara hai.",
+      "emitted_citations": [],
+      "passed": true,
+      "duration_s": 9.69326958298916,
+      "tps": 24.2
+    }
+  ]
+}

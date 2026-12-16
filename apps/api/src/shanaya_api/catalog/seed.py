@@ -1,0 +1,83 @@
+"""Idempotently add original synthetic local catalog cards and sample releases."""
+import asyncio
+import os
+from datetime import datetime
+from pathlib import Path
+from uuid import UUID
+
+from sqlalchemy import select
+
+from shanaya_api.core.resources import build_resources
+from shanaya_api.core.settings import load_settings
+from shanaya_api.db.models import CatalogMedia, Release, utcnow
+
+ITEMS = (
+    ("10000000-0000-4000-8000-000000000001", "Golden Hour", "Shanaya’s Looks", "photo", "Premium", "Warm light and an unhurried afternoon.", "#b46b62", "#f2c490", None),
+    ("10000000-0000-4000-8000-000000000002", "After Dark", "Video Diaries", "video", "Premium Plus", "An evening of style and stories.", "#302642", "#9275a8", "02:18"),
+    ("10000000-0000-4000-8000-000000000003", "Rose Garden", "Daily Moments", "photo", "Free", "A little softness for your day.", "#9c536e", "#edb6b0", None),
+    ("10000000-0000-4000-8000-000000000004", "City Lights", "Date Night", "photo", "Premium", "A cinematic city evening.", "#303d61", "#e9a779", None),
+    ("10000000-0000-4000-8000-000000000005", "Sunday Diary", "Video Diaries", "video", "Premium", "A quiet Sunday diary.", "#69745b", "#d1b17c", "01:45"),
+    ("10000000-0000-4000-8000-000000000006", "Soft Focus", "Shanaya’s Looks", "photo", "Premium Plus", "An abstract editorial still life.", "#744d63", "#dd9f9c", None),
+)
+RELEASES = (
+    ("20000000-0000-4000-8000-000000000001", "Moonlit Stories", "Photo collection", "Stories", "2026-11-18T19:00:00+05:30", "Premium", "A collection of moonlit scenes and little mysteries.", ITEMS[0][0]),
+    ("20000000-0000-4000-8000-000000000002", "Velvet Evenings", "Video diary", "Video Diaries", "2026-11-24T20:00:00+05:30", "Premium Plus", "A cinematic evening release.", ITEMS[1][0]),
+    ("20000000-0000-4000-8000-000000000003", "Letters at Dawn", "Photo collection", "Stories", "2026-12-02T18:30:00+05:30", "Free", "A gentle early-morning story.", ITEMS[2][0]),
+)
+
+
+def svg(title: str, first: str, second: str) -> bytes:
+    safe = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1050" role="img" aria-label="Original synthetic illustration: {safe}">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="{first}"/><stop offset="1" stop-color="{second}"/></linearGradient><radialGradient id="r"><stop stop-color="#fff2df" stop-opacity=".86"/><stop offset="1" stop-color="#fff2df" stop-opacity="0"/></radialGradient></defs>
+<rect width="900" height="1050" fill="url(#g)"/><circle cx="665" cy="260" r="280" fill="url(#r)"/><path d="M0 760 Q220 610 430 770 T900 720 V1050 H0Z" fill="#181521" fill-opacity=".56"/><path d="M50 870 Q280 720 520 870 T900 840" fill="none" stroke="#f4d7d2" stroke-opacity=".35" stroke-width="4"/><circle cx="140" cy="190" r="5" fill="#fff1df"/><circle cx="300" cy="280" r="3" fill="#fff1df"/><circle cx="780" cy="510" r="4" fill="#fff1df"/><text x="68" y="950" fill="#fff4ed" font-family="Georgia,serif" font-size="58">{safe}</text><text x="72" y="996" fill="#f4d7d2" font-family="sans-serif" font-size="18" letter-spacing="4">SYNTHETIC LOCAL PREVIEW</text></svg>'''.encode()
+
+
+async def seed() -> tuple[int, int]:
+    settings = load_settings()
+    root: Path = settings.media_storage_dir.expanduser().resolve()
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    root.chmod(0o700)
+    resources = build_resources(settings)
+    media_count = release_count = 0
+    try:
+        async with resources.sessions() as db, db.begin():
+            for raw in ITEMS:
+                identifier, title, collection, kind, plan, description, color_a, color_b, duration = raw
+                key = f"synthetic-{identifier[-12:]}.svg"
+                content = svg(title, color_a, color_b)
+                path = root / key
+                if path.exists():
+                    if path.read_bytes() != content:
+                        raise RuntimeError("Existing local media asset differs from the seeded synthetic asset; no file was overwritten.")
+                else:
+                    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                    with os.fdopen(descriptor, "wb") as stream:
+                        stream.write(content)
+                existing = await db.get(CatalogMedia, UUID(identifier))
+                if existing is None:
+                    db.add(CatalogMedia(id=UUID(identifier), title=title, collection=collection, kind=kind,
+                        required_plan=plan, category=collection, description=description,
+                        preview_asset_key=key, full_asset_key=key, content_type="image/svg+xml", duration=duration,
+                        status="published", synthetic=True, provenance="Original synthetic local-development SVG illustration",
+                        created_at=utcnow(), updated_at=utcnow()))
+                    media_count += 1
+            await db.flush()
+            for raw in RELEASES:
+                identifier, title, kind, category, release_at, plan, description, media_id = raw
+                existing = await db.get(Release, UUID(identifier))
+                if existing is None:
+                    media = await db.get(CatalogMedia, UUID(media_id))
+                    db.add(Release(id=UUID(identifier), title=title, kind=kind, category=category,
+                        release_at=datetime.fromisoformat(release_at), required_plan=plan, description=description,
+                        hero_asset_key=media.preview_asset_key if media else None, status="scheduled", synthetic=True,
+                        provenance="Original synthetic local-development announcement", created_at=utcnow(), updated_at=utcnow()))
+                    release_count += 1
+    finally:
+        await resources.close()
+    return media_count, release_count
+
+
+if __name__ == "__main__":
+    added_media, added_releases = asyncio.run(seed())
+    print(f"Added {added_media} synthetic media records and {added_releases} synthetic release records. Existing content was preserved.")

@@ -1,0 +1,175 @@
+"""Schemas for Shanaya Admin Panel V1."""
+from datetime import datetime
+from enum import Enum
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+
+class AdminRole(str, Enum):
+    SUPER_ADMIN = "super_admin"
+    CONTENT_EDITOR = "content_editor"
+    SUPPORT_OPERATOR = "support_operator"
+    AUDITOR = "auditor"
+
+
+class AdminStatus(str, Enum):
+    ACTIVE = "active"
+    SUSPENDED = "suspended"
+    PENDING_MFA = "pending_mfa"
+
+
+class AdminLoginInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=4, max_length=128)
+
+
+class AdminLoginChallengeOutput(BaseModel):
+    challenge_token: str
+    mfa_required: bool
+    email: str
+
+
+class AdminMfaVerifyInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    challenge_token: str = Field(min_length=16, max_length=128)
+    code: str = Field(min_length=6, max_length=32)
+
+
+class AdminUserOutput(BaseModel):
+    id: UUID
+    email: str
+    display_name: str
+    role: str
+    status: str
+    mfa_enabled: bool
+    last_login_at: datetime | None = None
+    created_at: datetime
+
+
+class AdminSessionOutput(BaseModel):
+    admin: AdminUserOutput
+    csrf_token: str
+
+
+class AdminServiceHealth(BaseModel):
+    name: str
+    status: Literal["healthy", "degraded", "unavailable", "disabled", "not_configured"]
+    details: str
+    latency_ms: float | None = None
+
+
+class AdminDashboardOutput(BaseModel):
+    users_total: int
+    users_active: int
+    users_pending: int
+    users_deactivated: int
+    memberships: dict[str, int]
+    moments_total: int
+    moments_published: int
+    moments_archived: int
+    releases_total: int
+    releases_scheduled: int
+    releases_published: int
+    knowledge_total_sources: int
+    knowledge_variants: int
+    knowledge_drafts: int
+    knowledge_published: int
+    jobs_pending_reminders: int
+    jobs_failed_reminders: int
+    services: list[AdminServiceHealth]
+    recent_activity: list[dict[str, Any]]
+
+
+class ConsumerUserSummary(BaseModel):
+    id: UUID
+    email: str
+    display_name: str
+    status: str
+    email_verified_at: datetime | None = None
+    membership_tier: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ConsumerUserDetail(ConsumerUserSummary):
+    conversation_count: int
+    favorite_count: int
+    unlocked_media_count: int
+    deletion_requested_at: datetime | None = None
+
+
+class AdminUserActionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class AdminPlanUpdateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    price_inr: int = Field(ge=0, le=100000)
+    photos: int = Field(ge=0, le=1000)
+    videos: int = Field(ge=0, le=1000)
+
+
+class AdminMediaCreateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=120)
+    collection: str = Field(min_length=1, max_length=80)
+    category: str = Field(min_length=1, max_length=60)
+    required_plan: Literal["Free", "Premium", "Premium Plus"] = "Free"
+    description: str = Field(min_length=1, max_length=500)
+    color_start: str = Field(default="#744d63", pattern=r"^#[0-9a-fA-F]{6}$")
+    color_end: str = Field(default="#dd9f9c", pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+class AdminReleaseCreateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=120)
+    kind: str = Field(min_length=1, max_length=60)
+    category: str = Field(min_length=1, max_length=60)
+    release_at: datetime
+    required_plan: Literal["Free", "Premium", "Premium Plus"] = "Free"
+    description: str = Field(min_length=1, max_length=500)
+    color_start: str = Field(default="#6d4860", pattern=r"^#[0-9a-fA-F]{6}$")
+    color_end: str = Field(default="#dd9f9c", pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+class AdminKnowledgeItem(BaseModel):
+    content_id: str
+    title: str
+    category: str
+    language: str
+    script: str
+    version: str
+    approval_state: str
+    approved: bool
+    copyright_status: str
+    content_snippet: str
+    source_type: Literal["pilot_canonical", "linked_script_variant", "batch2_draft"]
+    word_count: int
+
+
+class AdminKnowledgeRightsReviewInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    rights_status: Literal["approved", "rejected", "pending_legal"]
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class AdminKnowledgeApproveInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    notes: str = Field(default="Editorial approval verified", min_length=3, max_length=500)
+
+
+class AdminAuditLogOutput(BaseModel):
+    id: UUID
+    admin_user_id: UUID | None = None
+    admin_email: str
+    role: str
+    action: str
+    resource_type: str
+    resource_id: str | None = None
+    details: dict[str, Any]
+    ip_address: str | None = None
+    created_at: datetime

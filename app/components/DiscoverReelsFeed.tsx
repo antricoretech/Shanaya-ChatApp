@@ -1,0 +1,336 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  MessageCircle,
+  Music2,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+
+export interface DiscoverFeedPost {
+  id: string;
+  title: string;
+  caption: string;
+  kind: 'photo' | 'reel' | 'carousel';
+  media_urls: string[];
+  audio_url?: string | null;
+  audio_label?: string;
+  chat_prompt?: string;
+  likes: number;
+  status?: string;
+  created_at?: string;
+}
+
+const FALLBACK_POSTS: DiscoverFeedPost[] = [
+  {
+    id: 'seed-balcony-chai-carousel',
+    title: 'Delhi Studio & Resort Looks',
+    caption: 'Starting the morning with herbal tea, fresh swimwear sketches, and sunlit silk swatches. Swipe through my weekend resort looks — which one is your favorite?',
+    kind: 'carousel',
+    media_urls: ['/shanaya-home-1.jpg', '/shanaya-home-3.jpg', '/shanaya-home-5.jpg'],
+    audio_label: 'Original audio · Shanaya Mehra',
+    chat_prompt: 'Good morning Shanaya! Tell me about your new resort wear collection in Delhi.',
+    likes: 124,
+  },
+  {
+    id: 'seed-cafe-mischief',
+    title: 'Coffee With a Hint of Mischief',
+    caption: "I'll give you three seconds to look away. Still here? I thought so.",
+    kind: 'photo',
+    media_urls: ['/shanaya-home-2.jpg'],
+    audio_label: 'Original audio · Shanaya Mehra',
+    chat_prompt: 'You look so cute at that South Delhi cafe — what did you order without me?',
+    likes: 98,
+  },
+  {
+    id: 'seed-pottery-studio',
+    title: 'Aquatic Moodboards & Silk',
+    caption: 'Nothing beats draping luxury resort silhouettes in my sunlit Delhi studio. How is your day treating you?',
+    kind: 'photo',
+    media_urls: ['/shanaya-home-3.jpg'],
+    audio_label: 'Original audio · Shanaya Mehra',
+    chat_prompt: "Tell me about the luxury bikini & resort wear designs you're sketching today!",
+    likes: 86,
+  },
+  {
+    id: 'seed-late-night-noir',
+    title: 'After Midnight Listening',
+    caption: 'Everyone else is asleep. Take a deep breath, drop your guard, and talk to me.',
+    kind: 'photo',
+    media_urls: ['/shanaya-home-4.jpg'],
+    audio_label: 'Late Night Ambient · Shanaya Mehra',
+    chat_prompt: 'Everyone is asleep... stay up with me tonight and talk softly.',
+    likes: 142,
+  },
+];
+
+function DiscoverCard({
+  post,
+  muted,
+  onToggleMute,
+  liked,
+  saved,
+  onLike,
+  onSave,
+}: {
+  post: DiscoverFeedPost;
+  muted: boolean;
+  onToggleMute: () => void;
+  liked: boolean;
+  saved: boolean;
+  onLike: () => void;
+  onSave: () => void;
+}) {
+  const [slide, setSlide] = useState(0);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const urls = post.media_urls.length ? post.media_urls : ['/shanaya-portrait.jpg'];
+  const currentUrl = urls[slide % urls.length];
+
+  useEffect(() => {
+    if (!audioRef.current) return;
+    audioRef.current.muted = muted;
+    if (!muted) {
+      void audioRef.current.play().catch(() => {});
+    }
+  }, [muted]);
+
+  const hasAudio = post.kind === 'reel' || Boolean(post.audio_url);
+  const chatHref = `/chat?prompt=${encodeURIComponent(post.chat_prompt || `Tell me about "${post.title}"`)}`;
+
+  return (
+    <article className="relative h-full w-full snap-start overflow-hidden rounded-[24px] border border-white/10 bg-[#120d18] shadow-2xl">
+      {post.kind === 'reel' ? (
+        <video
+          src={currentUrl}
+          className="h-full w-full object-cover"
+          autoPlay
+          loop
+          playsInline
+          muted={muted}
+        />
+      ) : (
+        <img src={currentUrl} alt={post.title} className="h-full w-full object-cover" />
+      )}
+
+      {post.audio_url && <audio ref={audioRef} src={post.audio_url} loop muted={muted} />}
+
+      {/* Bottom & top readability gradients */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/30" />
+
+      {/* Top controls: Sound pill + Carousel indicator */}
+      <div className="absolute left-3.5 right-3.5 top-3.5 flex items-center justify-between gap-2">
+        {hasAudio ? (
+          <button
+            type="button"
+            onClick={onToggleMute}
+            className="inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium text-ivory backdrop-blur transition hover:bg-black/75"
+          >
+            {muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+            <span>{muted ? 'Tap for sound' : 'Sound on'}</span>
+          </button>
+        ) : (
+          <span className="rounded-full bg-black/45 px-2.5 py-1 text-[10px] uppercase tracking-wider text-champagne backdrop-blur">
+            {post.kind === 'carousel' ? `Carousel · ${slide + 1}/${urls.length}` : 'Photo'}
+          </span>
+        )}
+
+        {urls.length > 1 && (
+          <div className="flex items-center gap-1">
+            {urls.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`Slide ${i + 1}`}
+                onClick={() => setSlide(i)}
+                className={`h-1.5 rounded-full transition-all ${i === slide ? 'w-4 bg-white' : 'w-1.5 bg-white/40'}`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Carousel Left/Right Arrows */}
+      {urls.length > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="Previous slide"
+            onClick={() => setSlide((slide - 1 + urls.length) % urls.length)}
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-1.5 text-ivory backdrop-blur transition hover:bg-black/70"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <button
+            type="button"
+            aria-label="Next slide"
+            onClick={() => setSlide((slide + 1) % urls.length)}
+            className="absolute right-14 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-1.5 text-ivory backdrop-blur transition hover:bg-black/70"
+          >
+            <ChevronRight size={18} />
+          </button>
+        </>
+      )}
+
+      {/* Right-Side Action Rail */}
+      <div className="absolute bottom-24 right-3 flex flex-col items-center gap-4 text-ivory">
+        <button type="button" onClick={onLike} className="flex flex-col items-center gap-1">
+          <span className={`grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur transition ${liked ? 'text-rose scale-110' : 'hover:bg-black/65'}`}>
+            <Heart size={20} fill={liked ? 'currentColor' : 'none'} />
+          </span>
+          <span className="text-[11px] font-medium drop-shadow">{post.likes + (liked ? 1 : 0)}</span>
+        </button>
+
+        <Link href={chatHref} className="flex flex-col items-center gap-1">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur transition hover:bg-black/65">
+            <MessageCircle size={20} />
+          </span>
+          <span className="text-[11px] font-medium drop-shadow">Chat</span>
+        </Link>
+
+        <button type="button" onClick={onSave} className="flex flex-col items-center gap-1">
+          <span className={`grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur transition ${saved ? 'text-champagne' : 'hover:bg-black/65'}`}>
+            <Bookmark size={20} fill={saved ? 'currentColor' : 'none'} />
+          </span>
+          <span className="text-[11px] font-medium drop-shadow">{saved ? 'Saved' : 'Save'}</span>
+        </button>
+
+        {hasAudio && (
+          <button type="button" onClick={onToggleMute} className="flex flex-col items-center gap-1">
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur transition hover:bg-black/65">
+              {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+            </span>
+            <span className="text-[11px] font-medium drop-shadow">{muted ? 'Muted' : 'Audio'}</span>
+          </button>
+        )}
+      </div>
+
+      {/* Bottom Overlay: Shanaya Profile + Message CTA + Caption */}
+      <div className="absolute bottom-4 left-4 right-16 space-y-2 text-ivory">
+        <div className="flex items-center gap-2.5">
+          <div className="relative shrink-0">
+            <img
+              src="/shanaya-portrait.jpg"
+              alt="Shanaya Mehra"
+              className="h-9 w-9 rounded-full border border-white/30 object-cover"
+            />
+            <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#120d18] bg-emerald-400" />
+          </div>
+          <span className="text-sm font-semibold drop-shadow">Shanaya Mehra</span>
+          <Link
+            href={chatHref}
+            className="rounded-full bg-rose px-3 py-1 text-xs font-semibold text-midnight shadow transition hover:bg-blush"
+          >
+            Message
+          </Link>
+        </div>
+
+        <div>
+          <h3 className="text-sm font-bold leading-snug drop-shadow">{post.title}</h3>
+          {post.caption && <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#f0e7ef] drop-shadow">{post.caption}</p>}
+        </div>
+
+        <div className="flex items-center gap-1.5 text-[11px] text-white/75">
+          <Music2 size={12} />
+          <span className="truncate">{post.audio_label || 'Original audio · Shanaya Mehra'}</span>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: boolean }) {
+  const [posts, setPosts] = useState<DiscoverFeedPost[]>(FALLBACK_POSTS);
+  const [filter, setFilter] = useState<'all' | 'reel' | 'photo'>('all');
+  const [muted, setMuted] = useState(true);
+  const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
+  const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/v1/discover/feed', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.items?.length) {
+          setPosts(data.items);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const filtered = useMemo(() => {
+    if (filter === 'all') return posts;
+    if (filter === 'reel') return posts.filter((p) => p.kind === 'reel');
+    return posts.filter((p) => p.kind === 'photo' || p.kind === 'carousel');
+  }, [filter, posts]);
+
+  const handleLike = (postId: string) => {
+    const alreadyLiked = Boolean(likedIds[postId]);
+    setLikedIds((prev) => ({ ...prev, [postId]: !alreadyLiked }));
+    if (authenticated && !alreadyLiked) {
+      void fetch(`/api/v1/discover/feed/${encodeURIComponent(postId)}/like`, {
+        method: 'POST',
+        credentials: 'include',
+      }).catch(() => {});
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Top Centered Pill Filter: All | Reels | Photos */}
+      <div className="flex justify-center">
+        <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-[#1a1423] p-1 shadow-lg">
+          {([
+            ['all', 'All'],
+            ['reel', 'Reels'],
+            ['photo', 'Photos'],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilter(key)}
+              className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                filter === key ? 'bg-rose text-midnight shadow' : 'text-lavender hover:text-ivory'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Vertical Swipeable Reels Feed */}
+      <div className="scrollbar mx-auto h-[calc(100dvh-13rem)] min-h-[500px] max-h-[760px] w-full max-w-[430px] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-[24px] pr-0.5">
+        {filtered.length > 0 ? (
+          filtered.map((post) => (
+            <DiscoverCard
+              key={post.id}
+              post={post}
+              muted={muted}
+              onToggleMute={() => setMuted((m) => !m)}
+              liked={Boolean(likedIds[post.id])}
+              saved={Boolean(savedIds[post.id])}
+              onLike={() => handleLike(post.id)}
+              onSave={() => setSavedIds((prev) => ({ ...prev, [post.id]: !prev[post.id] }))}
+            />
+          ))
+        ) : (
+          <div className="panel flex h-full flex-col items-center justify-center p-8 text-center">
+            <p className="text-sm text-lavender">No {filter === 'reel' ? 'Reels' : 'Photos'} uploaded yet.</p>
+            <button type="button" onClick={() => setFilter('all')} className="mt-3 text-xs text-blush underline">
+              Show all posts
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

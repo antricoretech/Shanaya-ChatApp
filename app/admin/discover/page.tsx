@@ -1,0 +1,637 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import {
+  Plus,
+  CheckCircle,
+  Archive,
+  RefreshCw,
+  Calendar,
+  X,
+  Film,
+  Images,
+  Image as ImageIcon,
+  Music2,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { adminFetch } from '../../../lib/admin-client';
+import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
+
+interface ReleaseItem {
+  id: string;
+  title: string;
+  kind: string;
+  category: string;
+  release_at: string;
+  required_plan: string;
+  status: string;
+  created_at: string;
+}
+
+interface DiscoverPost {
+  id: string;
+  title: string;
+  caption: string;
+  kind: 'photo' | 'reel' | 'carousel';
+  media_urls: string[];
+  audio_url?: string | null;
+  audio_label?: string;
+  chat_prompt?: string;
+  likes: number;
+  status: string;
+  created_at: string;
+}
+
+export default function AdminDiscoverPage() {
+  const [releases, setReleases] = useState<ReleaseItem[]>([]);
+  const [posts, setPosts] = useState<DiscoverPost[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Release schedule modal state
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [kind, setKind] = useState('photo_story');
+  const [category, setCategory] = useState('lifestyle');
+  const [releaseAt, setReleaseAt] = useState('');
+  const [requiredPlan, setRequiredPlan] = useState<'Free' | 'Premium' | 'Premium Plus'>('Free');
+
+  // Feed post upload modal state
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [postTitle, setPostTitle] = useState('');
+  const [postCaption, setPostCaption] = useState('');
+  const [postKind, setPostKind] = useState<'photo' | 'reel' | 'carousel'>('photo');
+  const [audioLabel, setAudioLabel] = useState('Original audio · Shanaya Mehra');
+  const [chatPrompt, setChatPrompt] = useState('');
+  const [mediaFiles, setMediaFiles] = useState<FileList | null>(null);
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  const fetchAll = () => {
+    setLoading(true);
+    Promise.all([
+      adminFetch<ReleaseItem[]>('/releases'),
+      adminFetch<DiscoverPost[]>('/discover/posts'),
+    ])
+      .then(([relRes, postRes]) => {
+        setReleases(relRes);
+        setPosts(postRes);
+        setLoading(false);
+      })
+      .catch((err) => {
+        setError(err.message || 'Failed to fetch Discover data.');
+        setLoading(false);
+      });
+  };
+
+  useEffect(() => {
+    fetchAll();
+    const d = new Date(Date.now() + 86400000);
+    setReleaseAt(d.toISOString().slice(0, 16));
+  }, []);
+
+  const handleCreateRelease = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      await adminFetch('/releases', {
+        method: 'POST',
+        body: JSON.stringify({
+          title,
+          kind,
+          category,
+          release_at: new Date(releaseAt).toISOString(),
+          required_plan: requiredPlan,
+          description: `Scheduled release for ${title}`,
+        }),
+      });
+      setSuccess(`Release '${title}' scheduled successfully.`);
+      setCreateModalOpen(false);
+      setTitle('');
+      fetchAll();
+    } catch (err: any) {
+      setError(err.message || 'Failed to schedule release.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleUploadPost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mediaFiles || mediaFiles.length === 0) {
+      setError('Please select at least one image or video file.');
+      return;
+    }
+    if (postKind === 'carousel' && mediaFiles.length < 2) {
+      setError('Carousel posts require at least 2 images.');
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const form = new FormData();
+      form.append('title', postTitle);
+      form.append('caption', postCaption);
+      form.append('kind', postKind);
+      form.append('audio_label', audioLabel);
+      form.append('chat_prompt', chatPrompt);
+      form.append('status', 'published');
+      Array.from(mediaFiles).forEach((file) => form.append('files', file));
+      if (audioFile) form.append('audio_file', audioFile);
+
+      await adminFetch('/discover/posts', {
+        method: 'POST',
+        body: form,
+      });
+
+      setSuccess(`Discover ${postKind} '${postTitle}' uploaded and published.`);
+      setUploadModalOpen(false);
+      setPostTitle('');
+      setPostCaption('');
+      setChatPrompt('');
+      setMediaFiles(null);
+      setAudioFile(null);
+      fetchAll();
+    } catch (err: any) {
+      setError(err.message || 'Failed to upload Discover post.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handlePostStatus = async (postId: string, currentStatus: string) => {
+    const action = currentStatus === 'published' ? 'archive' : 'publish';
+    try {
+      await adminFetch(`/discover/posts/${postId}/${action}`, { method: 'POST' });
+      setSuccess(`Discover post ${action}d.`);
+      fetchAll();
+    } catch (err: any) {
+      setError(err.message || `Failed to ${action} Discover post.`);
+    }
+  };
+
+  const handleDeletePost = async (postId: string, postTitleText: string) => {
+    if (!window.confirm(`Delete Discover post '${postTitleText}'?`)) return;
+    try {
+      await adminFetch(`/discover/posts/${postId}`, { method: 'DELETE' });
+      setSuccess(`Deleted Discover post '${postTitleText}'.`);
+      fetchAll();
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete Discover post.');
+    }
+  };
+
+  const handleStatusToggle = async (releaseId: string, currentStatus: string) => {
+    const action = currentStatus === 'published' ? 'archive' : 'publish';
+    try {
+      await adminFetch(`/releases/${releaseId}/${action}`, { method: 'POST' });
+      setSuccess(`Release status updated to ${action}d.`);
+      fetchAll();
+    } catch (err: any) {
+      setError(err.message || 'Failed to update release status.');
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      <AdminPageHeader
+        title="Discover Feed & Release Schedule"
+        subtitle="Upload Reels, Carousels, Photos & Audio for the Discover feed, and manage scheduled drops"
+        action={
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setUploadModalOpen(true)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blush hover:bg-blush/90 text-midnight text-xs font-semibold transition-colors"
+            >
+              <Upload size={15} />
+              <span>Upload Reel / Post</span>
+            </button>
+            <button
+              onClick={() => setCreateModalOpen(true)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-ivory text-xs font-medium transition-colors"
+            >
+              <Plus size={15} />
+              <span>Schedule Release</span>
+            </button>
+          </div>
+        }
+      />
+
+      <AdminAlertBanners
+        error={error}
+        success={success}
+        onClearError={() => setError(null)}
+        onClearSuccess={() => setSuccess(null)}
+      />
+
+      {/* Discover Reels, Carousels & Photos Feed Table */}
+      <section className="space-y-3">
+        <h2 className="font-serif text-xl text-ivory">Discover Reels, Carousels &amp; Photos ({posts.length})</h2>
+        <div className="rounded-2xl bg-[#1d1527] border border-white/10 overflow-hidden shadow-xl">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#171020] text-lavender font-mono text-[11px] border-b border-white/10">
+                <tr>
+                  <th className="p-4">Preview &amp; Title</th>
+                  <th className="p-4">Type</th>
+                  <th className="p-4">Audio</th>
+                  <th className="p-4">Likes</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {loading ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-lavender">
+                      <RefreshCw className="animate-spin inline-block mr-2" size={16} />
+                      Loading Discover posts…
+                    </td>
+                  </tr>
+                ) : posts.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-lavender">
+                      No Discover posts yet. Upload a Reel, Carousel, or Photo above.
+                    </td>
+                  </tr>
+                ) : (
+                  posts.map((p) => {
+                    const isPub = p.status === 'published';
+                    const KindIcon = p.kind === 'reel' ? Film : p.kind === 'carousel' ? Images : ImageIcon;
+                    const thumb = p.media_urls?.[0];
+                    return (
+                      <tr key={p.id} className="hover:bg-white/5 transition-colors">
+                        <td className="p-4">
+                          <div className="flex items-center gap-3">
+                            {thumb && p.kind !== 'reel' ? (
+                              <img src={thumb} alt={p.title} className="h-12 w-9 rounded-lg object-cover border border-white/10 shrink-0" />
+                            ) : (
+                              <div className="grid h-12 w-9 place-items-center rounded-lg bg-[#130f1a] border border-white/10 text-blush shrink-0">
+                                <KindIcon size={16} />
+                              </div>
+                            )}
+                            <div className="min-w-0 max-w-xs">
+                              <div className="font-semibold text-ivory truncate">{p.title}</div>
+                              <div className="text-[11px] text-lavender truncate">{p.caption || 'No caption'}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-4 font-mono text-champagne uppercase">
+                          <span className="inline-flex items-center gap-1.5">
+                            <KindIcon size={13} />
+                            {p.kind} ({p.media_urls?.length || 0})
+                          </span>
+                        </td>
+                        <td className="p-4 text-lavender">
+                          <span className="inline-flex items-center gap-1">
+                            <Music2 size={12} className={p.audio_url ? 'text-emerald-400' : 'text-lavender/50'} />
+                            <span className="truncate max-w-[160px]">{p.audio_url ? p.audio_label : 'None'}</span>
+                          </span>
+                        </td>
+                        <td className="p-4 font-mono text-ivory">{p.likes ?? 0}</td>
+                        <td className="p-4">
+                          <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider ${
+                            isPub
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              : 'bg-white/10 text-lavender border border-white/10'
+                          }`}>
+                            {p.status}
+                          </span>
+                        </td>
+                        <td className="p-4 text-right space-x-2 whitespace-nowrap">
+                          <button
+                            onClick={() => handlePostStatus(p.id, p.status)}
+                            className={`px-3 py-1 rounded-lg text-xs font-medium border inline-flex items-center gap-1 transition-colors ${
+                              isPub
+                                ? 'bg-rose/10 hover:bg-rose/20 text-rose border-rose/30'
+                                : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                            }`}
+                          >
+                            {isPub ? <Archive size={12} /> : <CheckCircle size={12} />}
+                            <span>{isPub ? 'Archive' : 'Publish'}</span>
+                          </button>
+                          <button
+                            onClick={() => handleDeletePost(p.id, p.title)}
+                            aria-label={`Delete ${p.title}`}
+                            className="p-1.5 rounded-lg bg-white/5 hover:bg-rose/20 text-lavender hover:text-rose border border-white/10 inline-flex items-center"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* Scheduled Releases Table */}
+      <section className="space-y-3">
+        <h2 className="font-serif text-xl text-ivory">Scheduled Releases ({releases.length})</h2>
+        <div className="rounded-2xl bg-[#1d1527] border border-white/10 overflow-hidden shadow-xl">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#171020] text-lavender font-mono text-[11px] border-b border-white/10">
+                <tr>
+                  <th className="p-4">Title</th>
+                  <th className="p-4">Kind / Category</th>
+                  <th className="p-4">Scheduled Date</th>
+                  <th className="p-4">Required Plan</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {loading ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-lavender">
+                      <RefreshCw className="animate-spin inline-block mr-2" size={16} />
+                      Loading release schedule…
+                    </td>
+                  </tr>
+                ) : releases.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-lavender">
+                      No scheduled releases in catalog.
+                    </td>
+                  </tr>
+                ) : (
+                  releases.map((r) => {
+                    const isPub = r.status === 'published';
+                    const isSched = r.status === 'scheduled';
+                    return (
+                      <tr key={r.id} className="hover:bg-white/5 transition-colors">
+                        <td className="p-4">
+                          <div className="font-semibold text-ivory">{r.title}</div>
+                        </td>
+                        <td className="p-4 text-lavender font-mono">
+                          {r.kind} · <span className="text-champagne">{r.category}</span>
+                        </td>
+                        <td className="p-4 font-mono text-lavender">
+                          <span className="flex items-center gap-1.5">
+                            <Calendar size={13} className="text-purple-400" />
+                            <span>{new Date(r.release_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                          </span>
+                        </td>
+                        <td className="p-4 font-mono text-champagne">{r.required_plan}</td>
+                        <td className="p-4">
+                          <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider ${
+                            isPub
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              : isSched
+                              ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                              : 'bg-white/10 text-lavender border border-white/10'
+                          }`}>
+                            {r.status}
+                          </span>
+                        </td>
+                        <td className="p-4 text-right">
+                          <button
+                            onClick={() => handleStatusToggle(r.id, r.status)}
+                            className={`px-3 py-1 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
+                              isPub
+                                ? 'bg-rose/10 hover:bg-rose/20 text-rose border-rose/30'
+                                : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                            }`}
+                          >
+                            {isPub ? <Archive size={12} /> : <CheckCircle size={12} />}
+                            <span>{isPub ? 'Archive' : 'Publish'}</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* Upload Reel / Carousel / Photo / Audio Modal */}
+      {uploadModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <form onSubmit={handleUploadPost} className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <h3 className="font-serif text-lg font-semibold text-ivory">Upload Discover Reel, Carousel, Photo or Audio</h3>
+              <button type="button" onClick={() => setUploadModalOpen(false)} className="text-lavender hover:text-ivory">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-lavender mb-1">Post Type</label>
+              <div className="grid grid-cols-3 gap-2">
+                {([
+                  ['photo', 'Photo', ImageIcon],
+                  ['carousel', 'Carousel', Images],
+                  ['reel', 'Reel (Video)', Film],
+                ] as const).map(([key, label, Icon]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => { setPostKind(key); setMediaFiles(null); }}
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${
+                      postKind === key ? 'border-blush bg-blush/20 text-ivory' : 'border-white/10 bg-[#130f1a] text-lavender'
+                    }`}
+                  >
+                    <Icon size={14} />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-lavender mb-1">Title</label>
+              <input
+                type="text"
+                required
+                value={postTitle}
+                onChange={(e) => setPostTitle(e.target.value)}
+                placeholder="e.g. Evening Walk in Indiranagar"
+                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-lavender mb-1">Caption</label>
+              <textarea
+                rows={2}
+                value={postCaption}
+                onChange={(e) => setPostCaption(e.target.value)}
+                placeholder="Write Shanaya's caption..."
+                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-lavender mb-1">
+                {postKind === 'reel' ? 'Video File (.mp4, .webm, .mov)' : postKind === 'carousel' ? 'Images (select 2+ images)' : 'Image File (.jpg, .png, .webp)'}
+              </label>
+              <input
+                type="file"
+                required
+                multiple={postKind === 'carousel'}
+                accept={postKind === 'reel' ? 'video/mp4,video/webm,video/quicktime' : 'image/jpeg,image/png,image/webp'}
+                onChange={(e) => setMediaFiles(e.target.files)}
+                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-lavender file:mr-3 file:rounded-lg file:border-0 file:bg-blush/20 file:px-3 file:py-1 file:text-xs file:text-blush"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Optional Audio Track (.mp3, .wav, .m4a)</label>
+                <input
+                  type="file"
+                  accept="audio/mpeg,audio/wav,audio/mp4,audio/ogg,.mp3,.wav,.m4a,.ogg"
+                  onChange={(e) => setAudioFile(e.target.files?.[0] ?? null)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-lavender file:mr-2 file:rounded-lg file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-xs file:text-ivory"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Audio Label</label>
+                <input
+                  type="text"
+                  value={audioLabel}
+                  onChange={(e) => setAudioLabel(e.target.value)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-lavender mb-1">Chat Starter Prompt (when user taps Message)</label>
+              <input
+                type="text"
+                value={chatPrompt}
+                onChange={(e) => setChatPrompt(e.target.value)}
+                placeholder="Optional prompt pre-filled in Chat..."
+                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setUploadModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-lavender"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-4 py-2 rounded-xl bg-blush hover:bg-blush/90 text-xs font-semibold text-midnight"
+              >
+                {submitting ? 'Uploading…' : 'Upload & Publish'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Schedule Modal */}
+      {createModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <form onSubmit={handleCreateRelease} className="w-full max-w-lg rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <h3 className="font-serif text-lg font-semibold text-ivory">Schedule New Release</h3>
+              <button type="button" onClick={() => setCreateModalOpen(false)} className="text-lavender hover:text-ivory">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-lavender mb-1">Release Title</label>
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Monsoon Reverie Chapter 2"
+                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Content Kind</label>
+                <input
+                  type="text"
+                  required
+                  value={kind}
+                  onChange={(e) => setKind(e.target.value)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Category</label>
+                <input
+                  type="text"
+                  required
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-lavender mb-1">Release Date &amp; Time (Local)</label>
+              <input
+                type="datetime-local"
+                required
+                value={releaseAt}
+                onChange={(e) => setReleaseAt(e.target.value)}
+                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-lavender mb-1">Required Membership Tier</label>
+              <select
+                value={requiredPlan}
+                onChange={(e: any) => setRequiredPlan(e.target.value)}
+                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+              >
+                <option value="Free">Free</option>
+                <option value="Premium">Premium</option>
+                <option value="Premium Plus">Premium Plus</option>
+              </select>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setCreateModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-lavender"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-medium text-ivory"
+              >
+                {submitting ? 'Scheduling…' : 'Schedule Drop'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

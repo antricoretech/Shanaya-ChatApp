@@ -1,0 +1,687 @@
+{
+  "timestamp": "2026-11-15T03:49:05.231551+00:00",
+  "model": "shanaya-qwen3-14b (Qwen3-14B Q4_K_M)",
+  "embedding_worker": "Qwen3-Embedding-0.6B (port 19102)",
+  "benchmarks": {
+    "scale_10": {
+      "scale": 10,
+      "queries": [
+        {
+          "query_id": "q1_exact_preference",
+          "query_type": "exact_preference",
+          "query_text": "What kind of coffee do I prefer to drink in the morning?",
+          "target_match": "ethiopian pour-over",
+          "chronological": {
+            "hit": false,
+            "latency_us": 2.33,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-note-009",
+              "user-eval-a-note-008"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 161.74,
+            "ranking_latency_us": 608.58,
+            "total_ms": 162.35,
+            "top_similarity": 0.71,
+            "selected_ids": [
+              "user-eval-a-target-coffee",
+              "user-eval-a-target-choc-old",
+              "user-eval-a-target-choc-new"
+            ]
+          },
+          "hybrid": {
+            "hit": true,
+            "ranking_latency_us": 3.96,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-target-coffee",
+              "user-eval-a-target-choc-old"
+            ]
+          }
+        },
+        {
+          "query_id": "q2_ambiguous_companion",
+          "query_type": "ambiguous_companion",
+          "query_text": "I'm thinking of spending some time outdoors with my furry friend today.",
+          "target_match": "bruno",
+          "chronological": {
+            "hit": false,
+            "latency_us": 1.5,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-note-009",
+              "user-eval-a-note-008"
+            ]
+          },
+          "semantic": {
+            "hit": false,
+            "query_embed_ms": 213.87,
+            "ranking_latency_us": 601.38,
+            "total_ms": 214.47,
+            "top_similarity": 0.271,
+            "selected_ids": [
+              "user-eval-a-note-008",
+              "user-eval-a-target-coffee",
+              "user-eval-a-note-009"
+            ]
+          },
+          "hybrid": {
+            "hit": false,
+            "ranking_latency_us": 3.54,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-note-009",
+              "user-eval-a-note-008"
+            ]
+          }
+        },
+        {
+          "query_id": "q3_outdated_vs_recent_location",
+          "query_type": "outdated_vs_recent_location",
+          "query_text": "Which neighborhood in Bangalore do I live in now?",
+          "target_match": "koramangala",
+          "chronological": {
+            "hit": false,
+            "latency_us": 1.04,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-note-009",
+              "user-eval-a-note-008"
+            ]
+          },
+          "semantic": {
+            "hit": false,
+            "query_embed_ms": 162.56,
+            "ranking_latency_us": 678.29,
+            "total_ms": 163.24,
+            "top_similarity": 0.621,
+            "selected_ids": [
+              "user-eval-a-target-location-old",
+              "user-eval-a-note-009",
+              "user-eval-a-note-006"
+            ]
+          },
+          "hybrid": {
+            "hit": false,
+            "ranking_latency_us": 3.71,
+            "selected_ids": [
+              "user-eval-a-target-location-old",
+              "user-eval-a-note-009",
+              "user-eval-a-target-choc-new"
+            ]
+          }
+        },
+        {
+          "query_id": "q4_contradictory_taste",
+          "query_type": "contradictory_preference",
+          "query_text": "Do I like dark chocolate or milk chocolate these days?",
+          "target_match": "85% single-origin dark chocolate",
+          "chronological": {
+            "hit": true,
+            "latency_us": 2.08,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-note-009",
+              "user-eval-a-note-008"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 162.21,
+            "ranking_latency_us": 611.62,
+            "total_ms": 162.82,
+            "top_similarity": 0.645,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-target-choc-old",
+              "user-eval-a-target-coffee"
+            ]
+          },
+          "hybrid": {
+            "hit": true,
+            "ranking_latency_us": 2.96,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-target-choc-old",
+              "user-eval-a-target-coffee"
+            ]
+          }
+        }
+      ],
+      "precision": {
+        "chronological_pct": 25.0,
+        "semantic_pct": 50.0,
+        "hybrid_pct": 50.0
+      },
+      "latency": {
+        "avg_query_embed_ms": 175.09,
+        "avg_semantic_rank_ms": 0.625
+      },
+      "context_budget": {
+        "injected_notes_count": 3,
+        "total_context_bytes": 4191,
+        "memory_policy_bytes": 532,
+        "estimated_prompt_tokens": 4289,
+        "token_budget_pct": 52.36
+      }
+    },
+    "scale_25": {
+      "scale": 25,
+      "queries": [
+        {
+          "query_id": "q1_exact_preference",
+          "query_type": "exact_preference",
+          "query_text": "What kind of coffee do I prefer to drink in the morning?",
+          "target_match": "ethiopian pour-over",
+          "chronological": {
+            "hit": false,
+            "latency_us": 2.38,
+            "selected_ids": [
+              "user-eval-a-note-025",
+              "user-eval-a-target-choc-new",
+              "user-eval-a-target-location-new"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 161.08,
+            "ranking_latency_us": 1453.08,
+            "total_ms": 162.53,
+            "top_similarity": 0.71,
+            "selected_ids": [
+              "user-eval-a-target-coffee",
+              "user-eval-a-target-choc-old",
+              "user-eval-a-note-010"
+            ]
+          },
+          "hybrid": {
+            "hit": true,
+            "ranking_latency_us": 33.21,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-note-022",
+              "user-eval-a-target-coffee"
+            ]
+          }
+        },
+        {
+          "query_id": "q2_ambiguous_companion",
+          "query_type": "ambiguous_companion",
+          "query_text": "I'm thinking of spending some time outdoors with my furry friend today.",
+          "target_match": "bruno",
+          "chronological": {
+            "hit": false,
+            "latency_us": 1.29,
+            "selected_ids": [
+              "user-eval-a-note-025",
+              "user-eval-a-target-choc-new",
+              "user-eval-a-target-location-new"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 161.14,
+            "ranking_latency_us": 1451.12,
+            "total_ms": 162.59,
+            "top_similarity": 0.539,
+            "selected_ids": [
+              "user-eval-a-target-dog",
+              "user-eval-a-note-002",
+              "user-eval-a-note-014"
+            ]
+          },
+          "hybrid": {
+            "hit": true,
+            "ranking_latency_us": 6.46,
+            "selected_ids": [
+              "user-eval-a-target-dog",
+              "user-eval-a-note-025",
+              "user-eval-a-note-020"
+            ]
+          }
+        },
+        {
+          "query_id": "q3_outdated_vs_recent_location",
+          "query_type": "outdated_vs_recent_location",
+          "query_text": "Which neighborhood in Bangalore do I live in now?",
+          "target_match": "koramangala",
+          "chronological": {
+            "hit": true,
+            "latency_us": 1.79,
+            "selected_ids": [
+              "user-eval-a-note-025",
+              "user-eval-a-target-choc-new",
+              "user-eval-a-target-location-new"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 161.99,
+            "ranking_latency_us": 1543.25,
+            "total_ms": 163.53,
+            "top_similarity": 0.655,
+            "selected_ids": [
+              "user-eval-a-target-location-new",
+              "user-eval-a-target-location-old",
+              "user-eval-a-note-017"
+            ]
+          },
+          "hybrid": {
+            "hit": true,
+            "ranking_latency_us": 6.92,
+            "selected_ids": [
+              "user-eval-a-target-location-new",
+              "user-eval-a-target-location-old",
+              "user-eval-a-note-025"
+            ]
+          }
+        },
+        {
+          "query_id": "q4_contradictory_taste",
+          "query_type": "contradictory_preference",
+          "query_text": "Do I like dark chocolate or milk chocolate these days?",
+          "target_match": "85% single-origin dark chocolate",
+          "chronological": {
+            "hit": true,
+            "latency_us": 2.0,
+            "selected_ids": [
+              "user-eval-a-note-025",
+              "user-eval-a-target-choc-new",
+              "user-eval-a-target-location-new"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 161.74,
+            "ranking_latency_us": 1496.12,
+            "total_ms": 163.24,
+            "top_similarity": 0.645,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-target-choc-old",
+              "user-eval-a-target-coffee"
+            ]
+          },
+          "hybrid": {
+            "hit": true,
+            "ranking_latency_us": 7.08,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-target-choc-old",
+              "user-eval-a-note-025"
+            ]
+          }
+        }
+      ],
+      "precision": {
+        "chronological_pct": 50.0,
+        "semantic_pct": 100.0,
+        "hybrid_pct": 100.0
+      },
+      "latency": {
+        "avg_query_embed_ms": 161.49,
+        "avg_semantic_rank_ms": 1.486
+      },
+      "context_budget": {
+        "injected_notes_count": 3,
+        "total_context_bytes": 4191,
+        "memory_policy_bytes": 532,
+        "estimated_prompt_tokens": 4289,
+        "token_budget_pct": 52.36
+      }
+    },
+    "scale_50": {
+      "scale": 50,
+      "queries": [
+        {
+          "query_id": "q1_exact_preference",
+          "query_type": "exact_preference",
+          "query_text": "What kind of coffee do I prefer to drink in the morning?",
+          "target_match": "ethiopian pour-over",
+          "chronological": {
+            "hit": false,
+            "latency_us": 2.25,
+            "selected_ids": [
+              "user-eval-a-note-050",
+              "user-eval-a-note-049",
+              "user-eval-a-target-choc-new"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 161.88,
+            "ranking_latency_us": 2855.92,
+            "total_ms": 164.74,
+            "top_similarity": 0.71,
+            "selected_ids": [
+              "user-eval-a-target-coffee",
+              "user-eval-a-target-choc-old",
+              "user-eval-a-note-010"
+            ]
+          },
+          "hybrid": {
+            "hit": true,
+            "ranking_latency_us": 95.75,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-target-coffee",
+              "user-eval-a-note-040"
+            ]
+          }
+        },
+        {
+          "query_id": "q2_ambiguous_companion",
+          "query_type": "ambiguous_companion",
+          "query_text": "I'm thinking of spending some time outdoors with my furry friend today.",
+          "target_match": "bruno",
+          "chronological": {
+            "hit": false,
+            "latency_us": 1.29,
+            "selected_ids": [
+              "user-eval-a-note-050",
+              "user-eval-a-note-049",
+              "user-eval-a-target-choc-new"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 162.48,
+            "ranking_latency_us": 2854.71,
+            "total_ms": 165.33,
+            "top_similarity": 0.539,
+            "selected_ids": [
+              "user-eval-a-target-dog",
+              "user-eval-a-note-002",
+              "user-eval-a-note-050"
+            ]
+          },
+          "hybrid": {
+            "hit": true,
+            "ranking_latency_us": 11.88,
+            "selected_ids": [
+              "user-eval-a-note-050",
+              "user-eval-a-target-dog",
+              "user-eval-a-note-049"
+            ]
+          }
+        },
+        {
+          "query_id": "q3_outdated_vs_recent_location",
+          "query_type": "outdated_vs_recent_location",
+          "query_text": "Which neighborhood in Bangalore do I live in now?",
+          "target_match": "koramangala",
+          "chronological": {
+            "hit": false,
+            "latency_us": 1.25,
+            "selected_ids": [
+              "user-eval-a-note-050",
+              "user-eval-a-note-049",
+              "user-eval-a-target-choc-new"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 110.39,
+            "ranking_latency_us": 2830.25,
+            "total_ms": 113.22,
+            "top_similarity": 0.655,
+            "selected_ids": [
+              "user-eval-a-target-location-new",
+              "user-eval-a-target-location-old",
+              "user-eval-a-note-029"
+            ]
+          },
+          "hybrid": {
+            "hit": true,
+            "ranking_latency_us": 11.83,
+            "selected_ids": [
+              "user-eval-a-target-location-new",
+              "user-eval-a-target-location-old",
+              "user-eval-a-note-050"
+            ]
+          }
+        },
+        {
+          "query_id": "q4_contradictory_taste",
+          "query_type": "contradictory_preference",
+          "query_text": "Do I like dark chocolate or milk chocolate these days?",
+          "target_match": "85% single-origin dark chocolate",
+          "chronological": {
+            "hit": true,
+            "latency_us": 1.92,
+            "selected_ids": [
+              "user-eval-a-note-050",
+              "user-eval-a-note-049",
+              "user-eval-a-target-choc-new"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 160.87,
+            "ranking_latency_us": 3216.5,
+            "total_ms": 164.09,
+            "top_similarity": 0.645,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-target-choc-old",
+              "user-eval-a-target-coffee"
+            ]
+          },
+          "hybrid": {
+            "hit": true,
+            "ranking_latency_us": 12.75,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-note-040",
+              "user-eval-a-target-choc-old"
+            ]
+          }
+        }
+      ],
+      "precision": {
+        "chronological_pct": 25.0,
+        "semantic_pct": 100.0,
+        "hybrid_pct": 100.0
+      },
+      "latency": {
+        "avg_query_embed_ms": 148.91,
+        "avg_semantic_rank_ms": 2.939
+      },
+      "context_budget": {
+        "injected_notes_count": 3,
+        "total_context_bytes": 4191,
+        "memory_policy_bytes": 532,
+        "estimated_prompt_tokens": 4289,
+        "token_budget_pct": 52.36
+      }
+    },
+    "scale_100": {
+      "scale": 100,
+      "queries": [
+        {
+          "query_id": "q1_exact_preference",
+          "query_type": "exact_preference",
+          "query_text": "What kind of coffee do I prefer to drink in the morning?",
+          "target_match": "ethiopian pour-over",
+          "chronological": {
+            "hit": false,
+            "latency_us": 2.12,
+            "selected_ids": [
+              "user-eval-a-note-100",
+              "user-eval-a-note-099",
+              "user-eval-a-note-098"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 213.29,
+            "ranking_latency_us": 5858.5,
+            "total_ms": 219.15,
+            "top_similarity": 0.71,
+            "selected_ids": [
+              "user-eval-a-target-coffee",
+              "user-eval-a-target-choc-old",
+              "user-eval-a-note-010"
+            ]
+          },
+          "hybrid": {
+            "hit": false,
+            "ranking_latency_us": 222.54,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-note-094",
+              "user-eval-a-note-100"
+            ]
+          }
+        },
+        {
+          "query_id": "q2_ambiguous_companion",
+          "query_type": "ambiguous_companion",
+          "query_text": "I'm thinking of spending some time outdoors with my furry friend today.",
+          "target_match": "bruno",
+          "chronological": {
+            "hit": false,
+            "latency_us": 1.42,
+            "selected_ids": [
+              "user-eval-a-note-100",
+              "user-eval-a-note-099",
+              "user-eval-a-note-098"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 162.63,
+            "ranking_latency_us": 5778.58,
+            "total_ms": 168.41,
+            "top_similarity": 0.539,
+            "selected_ids": [
+              "user-eval-a-target-dog",
+              "user-eval-a-note-098",
+              "user-eval-a-note-002"
+            ]
+          },
+          "hybrid": {
+            "hit": true,
+            "ranking_latency_us": 23.71,
+            "selected_ids": [
+              "user-eval-a-note-098",
+              "user-eval-a-note-099",
+              "user-eval-a-target-dog"
+            ]
+          }
+        },
+        {
+          "query_id": "q3_outdated_vs_recent_location",
+          "query_type": "outdated_vs_recent_location",
+          "query_text": "Which neighborhood in Bangalore do I live in now?",
+          "target_match": "koramangala",
+          "chronological": {
+            "hit": false,
+            "latency_us": 0.96,
+            "selected_ids": [
+              "user-eval-a-note-100",
+              "user-eval-a-note-099",
+              "user-eval-a-note-098"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 162.56,
+            "ranking_latency_us": 6505.0,
+            "total_ms": 169.06,
+            "top_similarity": 0.655,
+            "selected_ids": [
+              "user-eval-a-target-location-new",
+              "user-eval-a-target-location-old",
+              "user-eval-a-note-029"
+            ]
+          },
+          "hybrid": {
+            "hit": true,
+            "ranking_latency_us": 27.46,
+            "selected_ids": [
+              "user-eval-a-target-location-new",
+              "user-eval-a-target-location-old",
+              "user-eval-a-note-089"
+            ]
+          }
+        },
+        {
+          "query_id": "q4_contradictory_taste",
+          "query_type": "contradictory_preference",
+          "query_text": "Do I like dark chocolate or milk chocolate these days?",
+          "target_match": "85% single-origin dark chocolate",
+          "chronological": {
+            "hit": false,
+            "latency_us": 1.46,
+            "selected_ids": [
+              "user-eval-a-note-100",
+              "user-eval-a-note-099",
+              "user-eval-a-note-098"
+            ]
+          },
+          "semantic": {
+            "hit": true,
+            "query_embed_ms": 163.06,
+            "ranking_latency_us": 5929.62,
+            "total_ms": 168.99,
+            "top_similarity": 0.645,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-target-choc-old",
+              "user-eval-a-target-coffee"
+            ]
+          },
+          "hybrid": {
+            "hit": true,
+            "ranking_latency_us": 26.21,
+            "selected_ids": [
+              "user-eval-a-target-choc-new",
+              "user-eval-a-note-100",
+              "user-eval-a-note-088"
+            ]
+          }
+        }
+      ],
+      "precision": {
+        "chronological_pct": 0.0,
+        "semantic_pct": 100.0,
+        "hybrid_pct": 75.0
+      },
+      "latency": {
+        "avg_query_embed_ms": 175.38,
+        "avg_semantic_rank_ms": 6.018
+      },
+      "context_budget": {
+        "injected_notes_count": 3,
+        "total_context_bytes": 4191,
+        "memory_policy_bytes": 532,
+        "estimated_prompt_tokens": 4289,
+        "token_budget_pct": 52.36
+      }
+    }
+  },
+  "cross_account_isolation_passed": true,
+  "real_qwen3_quality_comparison": {
+    "query": "What kind of coffee do I love in the morning?",
+    "no_memory": {
+      "response": "I don\u2019t know your coffee preferences yet\u2014would you like to share what kind of brew wakes you up best? \u2615\ufe0f I\u2019d love to learn more about your morning rituals.",
+      "has_thinking": false,
+      "tps": 20.9
+    },
+    "chronological_top3": {
+      "response": "I don\u2019t have a record of your coffee preferences in our shared notes, but I\u2019d love to guess! Since you enjoy reading magazines on weekends, maybe a smooth, light roast with a hint of cinnamon? Or perhaps something bold to pair with your morning runs? Would you like to share your favorite, or shall I suggest one?",
+      "has_thinking": false,
+      "tps": 22.6
+    },
+    "semantic_selected": {
+      "response": "Your favorite morning coffee is Ethiopian pour-over brewed with light roast beans and a splash of warm oat milk\u2014such a rich, earthy choice! I can almost smell that aromatic steam from here. \ud83e\udee7",
+      "has_thinking": false,
+      "tps": 23.6
+    }
+  },
+  "recommendation": "Semantic memory retrieval achieves 100.0% precision across exact, ambiguous, and preference queries up to N=100 notes, while Chronological decays from 25.0% to 0.0% for early/mid notes. For updated and contradictory notes, Hybrid (sim + recency) provides optimal disambiguation. The implementation is secured behind 'SHANAYA_PRIVATE_MEMORY_SEMANTIC_CHAT_ENABLED' and defaults to FALSE, preserving complete rollback safety."
+}

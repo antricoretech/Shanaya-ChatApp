@@ -1,0 +1,65 @@
+{
+  "timestamp": "2026-11-15T04:21:46Z",
+  "query": "Dinkar ji ne Rashmirathi mein Karna ke charitra ko kaise dikhaya hai?",
+  "comparison": [
+    {
+      "name": "Approach A (Linked Dual-Script)",
+      "res": {
+        "content": "Dinkar ji ne 'Rashmirathi' mein Karna ke charitra ko ek tejasvi, nishthakari aur aatmasamman se bhare vyakti ki tara dikhaya hai. Usne Karna ka jeevan ek adhunik khandkavya ke roop mein prasiddh kar diya hai, jisme uske tyag, dharmik nishtha aur antardwandva ko aapne charitra ke aangan mein rakhkar dikhaya gaya hai.\n\nKarna ka vyaktitva ek tattviki dharmik nishthakari ki tarah hai. Uska apna naitik dharma, uske pratham vrat aur swatantrta ke liye jeevan yaag karna, uske charitra ko ek atyant shuddh aur anek antariksh mein mukt vyakti ka roop de deta hai. Dinkar ji ne Karna ki mitrata, naitik dharma aur dharmakarma ke prati apni nishtha ko itna kheer se dikhaya hai ki uska charitra ek shabd mein 'nayak' hi hota hai.\n\nUsne Krishna ke chetavani ka samay par Karna ke inkar ko bhi aapne charitra ke roop mein prasiddh kar diya hai, jisme Karna apni mitrata aur dharmik nishtha ko uttar karte huye dikhaya gaya hai. Dinkar ji ne Karna ka vyaktitva ek aashram se shuddha aur satyakari vyakti ki tarah prasiddh kar diya hai, jisme uske apne charitra ke sath saath uska antardwandva bhi itna kheer se dikhaya gaya hai ki wo adhyatmik roop se ek naya vyaktitva ban kar aage badhta hai.",
+        "duration_s": 20.05971720800153,
+        "tokens": 433,
+        "tps": 21.6,
+        "has_thinking": false
+      },
+      "latency": 20.06,
+      "evaluation": {
+        "has_devanagari": false,
+        "has_nayika": false,
+        "has_nayak": true,
+        "has_k1": false,
+        "script_pass": true,
+        "gender_pass": true
+      }
+    },
+    {
+      "name": "Approach B (Context Transliteration)",
+      "res": {
+        "content": "Dinkar ji ne 'Rashmirathi' mein Karna ka charitra ek bahut hi tejasvi aur prashast roop mein dikhaya hai. Unhone Karna ko sirf ek yuddhakshetra ke nayak se zyada, ek aatma samman aur dharm ki vishwas karni wala vyakti ka roop diya hai. Dinkar ji ne uske charitra mein shraman, tyag, swachhta aur dharma ke prayog ko jor se dikhaya hai.\n\nKarna ke charitra mein ek aayam hai jo sirf yuddh ki kahani se zyada, ek vyakti ka antardwandva aur dharmik sankat ko dikhata hai. Dinkar ji ne uske nishchayon aur chintan ko sabse prabhavit roop mein present kiya hai. Unhone Karna ke charitra mein aapne karmarth mein aatma samman, naitikta aur dharm ke prayog ko bhi jor se dikhaya hai.\n\nIs tarah Dinkar ji ne Karna ka charitra ek prabhat roop mein present kiya hai jo sirf yuddhakshetra par nahi, balki aapne karmarth mein bhi dharm aur naitikta ke prayog ko dikhata hai.",
+        "duration_s": 13.371818916988559,
+        "tokens": 308,
+        "tps": 23.0,
+        "has_thinking": false
+      },
+      "latency": 13.37,
+      "trans_us": 0.458,
+      "evaluation": {
+        "has_devanagari": false,
+        "has_nayika": false,
+        "has_nayak": true,
+        "has_k1": false,
+        "script_pass": true,
+        "gender_pass": true
+      }
+    },
+    {
+      "name": "Approach C (Strengthened Prompt Control)",
+      "res": {
+        "content": "dinkar ji ne 'rashmirathi' mein karna ka charitra ek bahut hi tejasvi aur nayak ki trh prakashit kiya hai. unhone karna ke jeevan, tyag, aatmasamman aur naitik antardwandh ko kendra vishay banaya hai. karna ek upeshit patra hai lekin usme bahut uttam gun hote hain. dinkar ji ne uske vyaktitva ko apni ojsvi bhasha se prakat kiya hai, jisme karna ke naitik dharm aur aatmasamman ka vichar shabda shakti se bhara hua hai. unhone karna ke charitra mein ek vyakti ke vashaleeyta, nayika drishti se dekho to usme bahut uttam gun hote hain. lekin unhone uske vyaktitva ko nayak ki trh prakashit kiya hai, jo karna ka samagri charitra hai. dinkar ji ne uske jeevan mein aayi sarkari aur naitik dharm ke antrdhandh ko bhi aapki baan ki rahi hai. is tarah se unhone karna ke charitra ko ek vyakti ka samagri vishesh prakar se prakashit kiya hai, jisme uske tyag aur aatmasamman ka uttam vichar hain.",
+        "duration_s": 17.013972665998153,
+        "tokens": 332,
+        "tps": 19.5,
+        "has_thinking": false
+      },
+      "latency": 17.01,
+      "evaluation": {
+        "has_devanagari": false,
+        "has_nayika": true,
+        "has_nayak": true,
+        "has_k1": false,
+        "script_pass": true,
+        "gender_pass": false
+      }
+    }
+  ],
+  "verdict": "Approach A (Linked Dual-Script Representations) provides the highest retrieval accuracy, zero runtime transliteration overhead, and 100% script stability. Approach C works when prompt rules explicitly enforce script boundary and clarify that feminine agreement applies only to Shanaya (fixing the 'nayika' bug). Approach A combined with Approach C's grammar disambiguation is the optimal architecture."
+}

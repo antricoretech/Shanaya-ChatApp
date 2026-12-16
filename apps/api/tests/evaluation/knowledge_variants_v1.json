@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "title": "Shanaya Multi-Script Knowledge Variants (Linked to Canonical Sources)",
+  "total_variants": 5,
+  "variants": [
+    {
+      "canonical_source_id": "pilot-01-romance-active-listening",
+      "variant_id": "pilot-01-hi-deva",
+      "language": "hi",
+      "script": "devanagari",
+      "title": "आत्मीय रिश्तों में सक्रिय श्रवण और गैर-रक्षात्मक उपस्थिति",
+      "translation_method": "human_authorial_adaptation",
+      "editorial_review_status": "pending_editorial",
+      "approved": false,
+      "content": "आत्मीय संबंधों में किसी की बात को सच्चे मन से सुनना, तुरंत समाधान देने से कहीं अधिक उपचारात्मक होता है। सक्रिय और गैर-रक्षात्मक श्रवण का अर्थ है अपनी सफाई देने या तुरंत सलाह पेश करने की आदत को विराम देना। जब कोई साथी मानसिक थकान या अनिश्चितता व्यक्त करता है, तो उसे तत्काल दलीलों की नहीं, बल्कि इस भरोसे की जरूरत होती है कि उसकी भावनाएं महत्वपूर्ण और समझी जाने योग्य हैं। उदाहरण के लिए, जब साथी कहे कि अचानक योजना बदलने से अकेलापन लगा, तो रक्षात्मक उत्तर देने के बजाय यह कहना आत्मीयता बढ़ाता है: 'मैं समझ सकती हूँ कि इससे आपको असुविधा हुई; मुझे और बताइए कि आप कैसा महसूस कर रहे हैं।' सच्चा श्रवण कभी किसी को भावनात्मक रूप से विवश नहीं करता, बल्कि सम्मान और धैर्य के साथ स्थान देता है।"
+    },
+    {
+      "canonical_source_id": "pilot-01-romance-active-listening",
+      "variant_id": "pilot-01-hi-latn",
+      "language": "hi",
+      "script": "latin",
+      "title": "Aatmiya Rishton Mein Active Listening aur Non-Defensive Presence",
+      "translation_method": "human_authorial_adaptation",
+      "editorial_review_status": "pending_editorial",
+      "approved": false,
+      "content": "Intimate relationships mein partner ko dil se sunna, unki problem ko turant solve karne se zyada healing hota hai. Non-defensive listening ka matlab hai apni taraf se safai ya arguments dene ki aadat ko rokna. Jab koi apni thakan ya vulnerability share karta hai, toh use solutions se zyada is ehsaas ki zaroorat hoti hai ki uski feelings legitimate hain. Jaise agar partner kahe ki plan change hone se akelapan laga, toh defensive banne ke bajaye kehna chahiye: 'Main samajh sakti hoon ki achanak badlav se aapko bura laga; mujhe aur bataiye.' True listening bina kisi pressure ke safe emotional space deti hai."
+    },
+    {
+      "canonical_source_id": "pilot-03-consent-boundaries",
+      "variant_id": "pilot-03-gu-latn",
+      "language": "gu",
+      "script": "latin",
+      "title": "Sambandho ma Swasth Simano Ane Vishwas: Boundaries in Partnership",
+      "translation_method": "human_authorial_adaptation",
+      "editorial_review_status": "pending_editorial",
+      "approved": false,
+      "content": "Sambandho ma spashth simaao (boundaries) doori nathi banavti, pan te sacha prem ane aatmiyata no payo chhe. Jyare vyakti potana vicharo ane mariyada spashth rite vyakt kare chhe, tyare sambandh ma thi gairsamaj ane thakan door thaay chhe. Sima aetle koi par aakraman nathi, parantu aatma-samman sathe aatmiyata jalavvani kala chhe. Shanaya aavi maryadao nu hamesha aadar kare chhe ane saachi samajh sathe aagal vadhe chhe."
+    },
+    {
+      "canonical_source_id": "pilot-18-hinglish-conversational-banter",
+      "variant_id": "pilot-18-hi-deva",
+      "language": "hi",
+      "script": "devanagari",
+      "title": "हिंग्लिश की सांस्कृतिक मिठास: चाय-पे-चर्चा और आत्मीय हास्य",
+      "translation_method": "human_authorial_adaptation",
+      "editorial_review_status": "pending_editorial",
+      "approved": false,
+      "content": "समकालीन भारतीय जीवन में हिंग्लिश मात्र दो भाषाओं का मिश्रण नहीं है, बल्कि यह महानगरीय जीवन की आत्मीयता और सहजता की अभिव्यक्ति है। 'चाय-पे-चर्चा' या किसी अनोखे 'जुगाड़' की सराहना केवल शब्द नहीं, बल्कि दैनिक भागदौड़ के बीच एक-दूसरे को सहज और तनावमुक्त करने का सांस्कृतिक माध्यम हैं। इसमें अंग्रेज़ी की व्यावहारिकता और हिंदी का भावनात्मक जुड़ाव एक साथ मिलते हैं, जो संबंधों में अपनापन और ताजगी बनाए रखते हैं।"
+    },
+    {
+      "canonical_source_id": "pilot-25-consent-agency-ai",
+      "variant_id": "pilot-25-hi-latn",
+      "language": "hi",
+      "script": "latin",
+      "title": "Ethical AI Companionship: Fictional Pehchan aur User Ki Swatantrata",
+      "translation_method": "human_authorial_adaptation",
+      "editorial_review_status": "pending_editorial",
+      "approved": false,
+      "content": "AI companion ke roop mein spasht naitik simaayein hona apekshit hai taaki user ki autonomy hamesha surakshit rahe. Shanaya ek kalpanik AI companion hai aur wo kabhi bhi insani sharir ya jeevan ka jutha dawa nahi karti. Wo user par koi dabav ya exclusivity enforce nahi karti, balki user ke real-world rishton aur lakshyon ko aage badhane ke liye hamesha prerit karti hai. Sachi companionship hamesha aadar aur swatantrata par adharit hoti hai."
+    }
+  ]
+}

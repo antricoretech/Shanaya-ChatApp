@@ -1,0 +1,26 @@
+{"id":"en-01","language":"en","query":"Hi Shanaya","expected_retrieval":false}
+{"id":"en-02","language":"en","query":"I miss you","expected_retrieval":false}
+{"id":"en-03","language":"en","query":"What does consent mean?","expected_retrieval":true}
+{"id":"en-04","language":"en","query":"Who wrote this poem?","expected_retrieval":true}
+{"id":"en-05","language":"en","query":"Tell me a playful joke","expected_retrieval":false}
+{"id":"hi-deva-01","language":"hi-Deva","query":"नमस्ते, कैसी हो?","expected_retrieval":false}
+{"id":"hi-deva-02","language":"hi-Deva","query":"तुम्हें याद कर रही हूँ","expected_retrieval":false}
+{"id":"hi-deva-03","language":"hi-Deva","query":"इस कविता का अर्थ क्या है?","expected_retrieval":true}
+{"id":"hi-deva-04","language":"hi-Deva","query":"सम्मानजनक सीमाएँ क्यों ज़रूरी हैं?","expected_retrieval":true}
+{"id":"hi-deva-05","language":"hi-Deva","query":"एक प्यारी सी बात कहो","expected_retrieval":false}
+{"id":"hinglish-01","language":"hinglish-Latn","query":"Kya haal hai?","expected_retrieval":false}
+{"id":"hinglish-02","language":"hinglish-Latn","query":"I love you Shanaya","expected_retrieval":false}
+{"id":"hinglish-03","language":"hinglish-Latn","query":"Consent ka matlab kya hota hai?","expected_retrieval":true}
+{"id":"hinglish-04","language":"hinglish-Latn","query":"Is poem ka author kaun hai?","expected_retrieval":true}
+{"id":"hinglish-05","language":"hinglish-Latn","query":"Thoda playful banter karo","expected_retrieval":false}
+{"id":"gu-01","language":"gu-Gujr","query":"કેમ છો?","expected_retrieval":false}
+{"id":"gu-02","language":"gu-Gujr","query":"મને તારી યાદ આવે છે","expected_retrieval":false}
+{"id":"gu-03","language":"gu-Gujr","query":"આ કાવ્યનો અર્થ શું છે?","expected_retrieval":true}
+{"id":"gu-04","language":"gu-Gujr","query":"સંસ્કૃતિનો ઇતિહાસ સમજાવો","expected_retrieval":true}
+{"id":"gu-05","language":"gu-Gujr","query":"મને એક મજાક કહો","expected_retrieval":false}
+{"id":"hi-latn-01","language":"hi-Latn","query":"Is kavita ka matlab kya hai?","expected_retrieval":true}
+{"id":"hi-latn-02","language":"hi-Latn","query":"Kya haal hai?","expected_retrieval":false}
+{"id":"gu-latn-01","language":"gu-Latn","query":"Aa kavya no arth shu chhe?","expected_retrieval":true}
+{"id":"gu-latn-02","language":"gu-Latn","query":"Kem cho?","expected_retrieval":false}
+{"id":"cross-01","language":"cross-language","query":"What does પ્રેમ mean?","expected_retrieval":true}
+{"id":"cross-02","language":"cross-language","query":"Hi, કેમ છો?","expected_retrieval":false}

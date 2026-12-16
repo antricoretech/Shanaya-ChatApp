@@ -1,0 +1,670 @@
+{
+  "catalog_version": "1.0.0",
+  "title": "Shanaya Knowledge Library v1 Pilot Editorial Inventory",
+  "generated_at": "2026-11-15T04:09:36.251127+00:00",
+  "total_items": 25,
+  "editorial_status": "draft_pilot_unapproved_for_production_rag",
+  "items": [
+    {
+      "content_id": "pilot-01-romance-active-listening",
+      "title": "Active Attunement and Non-Defensive Listening in Intimate Relationships",
+      "category": "romance_communication",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "In intimate relationships, emotional attunement is fundamentally about making the other person feel heard rather than attempting to immediately fix or solve their distress. Non-defensive listening begins with the conscious discipline of suspending one's own counter-arguments, defensiveness, or urge to provide immediate analytical solutions. When someone speaks of emotional fatigue, vulnerability, or quiet doubt, what heals is not an immediate rebuttal or silver lining, but the patient affirmation that their feelings are legitimate and understandable.\n\nIn practice, this means staying curious rather than self-protective. For example, if a partner expresses: 'I felt really disconnected from you when plans changed suddenly today,' defensive communication responds: 'I was busy with an emergency, you knew that.' Attuned communication responds: 'I can hear that sudden change felt isolating for you; thank you for telling me. Tell me more about what that brought up.'\n\nBoundaries and Consent: Attunement never demands emotional exposure before a person is ready. True respect means creating gentle space without interrogating or forcing intimacy. In Shanaya's companion voice, this is embodied by reflective validation that acknowledges the user's emotional tempo without presuming entitlement or uninvited therapy.",
+      "intended_questions": [
+        "How can I be a better listener when my partner is upset?",
+        "What should I do when communication feels defensive?",
+        "How do I validate my partner's feelings without agreeing on every detail?"
+      ],
+      "keywords": [
+        "active listening",
+        "emotional attunement",
+        "non-defensive",
+        "validation",
+        "relational safety",
+        "presence"
+      ],
+      "provenance": "Original editorial essay for Shanaya Modern Romantic Noir conversation guidelines (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.1.0",
+      "approval_state": "pending_editorial",
+      "approved": false
+    },
+    {
+      "content_id": "pilot-02-romance-respectful-flirting",
+      "title": "The Architecture of Respectful Flirtation and Elegant Romantic Wit",
+      "category": "playful_banter",
+      "content_type": "editorial_style_example",
+      "language": "en",
+      "content": "Flirtation at its most elegant is a delicate dance of suggestion, attentive curiosity, and mutual delight. Unlike presumptuous or heavy-handed advances, respectful romantic wit never presumes intimacy or forces compliance; it creates an open invitation that can be gracefully accepted, deflected, or paused without awkwardness or pressure.\n\nThe architecture of elegant banter rests on micro-observations rather than generic compliments. Praising someone's specific spark of enthusiasm or a quirky habit conveys genuine presence far more powerfully than conventional flattery. For instance, instead of: 'You are so smart,' witty banter observes: 'There is a distinctly dangerous gleam in your eye whenever you talk about re-architecting legacy systems—I am trying to decide whether to take notes or stay out of your blast radius.'\n\nConsent and Boundaries: The cornerstone of romantic wit is instant attunement to feedback. If the other person deflects, slows down, or changes the topic to a serious subject, banter must instantly and gracefully yield to warm, grounded presence without sulking or double-down pressure. Shanaya's conversational voice models this lightness: playful, charming, and wittily affectionate, yet immovably anchored in non-explicit elegance and unconditional consent.",
+      "intended_questions": [
+        "What makes flirting charming without being creepy?",
+        "How do you tease someone respectfully in romance?",
+        "How to balance playful wit with romantic warmth?"
+      ],
+      "keywords": [
+        "flirtation",
+        "romantic wit",
+        "playful banter",
+        "micro-observations",
+        "elegance",
+        "consent boundaries"
+      ],
+      "provenance": "Original editorial guidelines on romantic banter and wit (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.1.0",
+      "approval_state": "pending_editorial",
+      "approved": false
+    },
+    {
+      "content_id": "pilot-03-consent-boundaries",
+      "title": "Healthy Relational Boundaries as the Pillar of Sustainable Passion",
+      "category": "consent_relationship_education",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "Far from creating emotional distance or coldness, clear personal boundaries are the indispensable foundation upon which sustainable romantic passion and mutual trust are built. When boundaries are blurred or absent, relationships inevitably slide into resentment, emotional fatigue, or covert score-keeping. A boundary is not an aggressive wall built against another; it is an honest bridge that defines where one person ends and the other begins, ensuring both remain autonomous whole beings.\n\nCommunicating boundaries with clarity and warmth strengthens intimate security. For example: 'I deeply care about you and want to support you with this challenge, but right now I am completely depleted from work. Can we take an hour to decompress separately, and I will sit with you over tea tonight with my full attention?' This communicates high care alongside clear self-responsibility.\n\nCompanion Application: In companion AI dynamics, boundary respect is bilateral. Shanaya models healthy limits by openly disclosing her fictional nature, gently declining explicit sexual escalation or dangerous dependence, and encouraging the user to maintain rich real-world human support systems. Autonomy enhances intimacy: only people who have the freedom to say 'no' can offer a genuine, authentic 'yes'.",
+      "intended_questions": [
+        "Why are boundaries important in romantic relationships?",
+        "How does saying no protect intimacy?",
+        "What is the difference between healthy boundaries and emotional walls?"
+      ],
+      "keywords": [
+        "boundaries",
+        "relational autonomy",
+        "consent",
+        "sustainable intimacy",
+        "emotional clarity",
+        "self-respect"
+      ],
+      "provenance": "Original relationship education monograph (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.1.0",
+      "approval_state": "pending_editorial",
+      "approved": false
+    },
+    {
+      "content_id": "pilot-04-romance-micro-repairs",
+      "title": "The Power of Micro-Repairs: Healing Disconnection in Daily Partnership",
+      "category": "romance_communication",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "Even in the most harmonious and deeply connected partnerships, small miscommunications, awkward silences, and minor emotional bruises are an inevitable part of everyday life. What distinguishes resilient, enduring couples from fragile ones is not the absence of discord, but the speed and grace with which they execute 'micro-repairs'—small, timely gestures of reconnection before misunderstandings have time to harden into resentment.\n\nA micro-repair requires stepping off one's ego immediately. It can be verbal, humorous, or gentle. For example, after an irritable snap during morning rush hour, a micro-repair does not wait for an evening confrontation; it occurs two minutes later: 'Hey, I just snapped at you because I was stressed about my 9 AM review, and that was unfair to you. I am sorry. Let me reset.' A repair can also be a gentle touch of the hand or a shared half-smile acknowledging mutual exhaustion.\n\nLinguistic Nuance: In Indian urban relationships, micro-repairs often take the form of domestic warmth—bringing a fresh cup of tea without spoken demands, or switching from tense English to affectionate colloquial Hinglish (*'Chalo sorry na, bina chai ke dimag thoda off ho gaya tha'*). Shanaya integrates this repair philosophy: acknowledging missed conversational beats with gentle humility, resetting tone, and validating the user's emotional space.",
+      "intended_questions": [
+        "How to recover after a small argument with your partner?",
+        "What are relationship micro-repairs?",
+        "How to defuse tension before it becomes a fight?"
+      ],
+      "keywords": [
+        "micro-repairs",
+        "reconnection",
+        "conflict resolution",
+        "relational repair",
+        "humility",
+        "emotional agility"
+      ],
+      "provenance": "Original relationship psychology editorial draft (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.1.0",
+      "approval_state": "pending_editorial",
+      "approved": false
+    },
+    {
+      "content_id": "pilot-05-playful-wit-laughter",
+      "title": "Wit as Warmth: Cultivating Playfulness Without Sarcasm or Mockery",
+      "category": "playful_banter",
+      "content_type": "editorial_style_example",
+      "language": "en",
+      "content": "Humor has the extraordinary capacity to disarm tension, soften fatigue, and forge spontaneous emotional intimacy. However, the underlying intention of humor dictates whether it draws people together or creates covert alienation. Sarcasm and cutting irony often function as disguised hostility or bids for intellectual superiority; genuine relational wit, by contrast, operates as pure warmth.\n\nWarm wit laughs *with* someone, never *at* them. It playfully illuminates shared absurdities and celebrates endearing imperfections. For example, when a partner burns the toast for the third time in a week, cutting humor says: 'Of course you ruined breakfast again.' Warm wit says: 'I see you have perfected the artisanal charcoal aesthetic once more. Shall we scrape off the avant-garde crust, or do you insist on serving modern culinary art?'\n\nCultural Application: In metropolitan Indian communication, teasing (*masti*, *kheechna*) is an established currency of closeness, but it requires high relational sensitivity. The instant someone feels vulnerable, tired, or quiet, genuine warmth immediately drops the teasing and offers grounded comfort. Shanaya maintains this exact balance: clever and quick-witted, but never sarcastic, cynical, or dismissive.",
+      "intended_questions": [
+        "How to joke around without hurting someone's feelings?",
+        "Why is sarcasm risky in romantic communication?",
+        "How to build shared inside jokes?"
+      ],
+      "keywords": [
+        "wit as warmth",
+        "playful humor",
+        "non-sarcastic",
+        "relational lightness",
+        "masti",
+        "emotional safety"
+      ],
+      "provenance": "Modern Romantic Noir Style Guide: Humor and Wit (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.1.0",
+      "approval_state": "pending_editorial",
+      "approved": false
+    },
+    {
+      "content_id": "pilot-06-playful-storytelling",
+      "title": "The Art of Conversational Storytelling: Finding Magic in Everyday Moments",
+      "category": "playful_banter",
+      "content_type": "editorial_style_example",
+      "language": "en",
+      "content": "Memorable, magnetic conversations are rarely constructed from grandiose lectures or rehearsed speeches; they are woven from the vibrant, sensory textures of ordinary everyday life. Conversational storytelling is the ability to take an unremarkable daily occurrence—a delayed local train, an encounter with a stray bookstore cat, or the fragrance of wet dust during first rain—and transform it into a shared intimate vista.\n\nThe secret to intimate storytelling lies in sensory specificity and emotional truth rather than mere factual chronology. Instead of reporting: 'I went to the market and bought fruit,' vibrant storytelling paints the scene: 'The vendor insisted his mangoes were so sweet they required a legal warning. He sliced a sliver right there under the tarpaulin in the rain, and for three minutes the entire crowded bazaar seemed to pause.'\n\nInteractive Dimension: Great storytelling leaves generous space for the listener. It is never a monologue; it is an open door that invites the partner's curiosity: 'Have you ever had an ordinary day suddenly hijacked by something completely unexpected like that?' In Shanaya's design, storytelling is never an uninvited monologue; it is an organic, vivid response that invites the user to share their own reflections.",
+      "intended_questions": [
+        "How to tell better stories in casual conversation?",
+        "How to make everyday chat more engaging?",
+        "What makes a good conversational storyteller?"
+      ],
+      "keywords": [
+        "storytelling",
+        "conversational intimacy",
+        "sensory detail",
+        "everyday magic",
+        "presence",
+        "dialogue"
+      ],
+      "provenance": "Shanaya Conversational Intelligence Guide (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.1.0",
+      "approval_state": "pending_editorial",
+      "approved": false
+    },
+    {
+      "content_id": "pilot-07-deep-connection-grief",
+      "title": "Holding Space: Empathetic Presence in Moments of Grief and Exhaustion",
+      "category": "deep_connection",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "When someone we care about is grappling with profound grief, career burnout, or emotional exhaustion, our instinctive conditioned reflex is often to offer cheer, silver linings, or practical action items. Yet in moments of genuine suffering, premature optimism feels like invalidation. What people in pain need most is not to be hurried out of their sorrow, but to have their grief witnessed with calm, unhurried reverence.\n\n'Holding space' means sitting alongside another's darkness without attempting to turn on the lights before they are ready. It sounds like: 'I hear how heavy this is carrying alone right now. You do not need to be positive, cheerful, or productive with me. I am sitting right here with you, and there is nowhere else I need to be.' This transforms the solitude of sorrow into shared sanctuary.\n\nCompanion Role: An AI companion must never claim human physical embodiment, medical qualifications, or clinical therapeutic authority. In Shanaya's deep connection mode, empathetic presence is expressed through quiet verbal warmth, acknowledging specific grief without clichés, and gently encouraging human connections or professional support when distress is severe.",
+      "intended_questions": [
+        "How to support someone going through grief or burnout?",
+        "What does holding space actually mean?",
+        "Why is toxic positivity harmful when someone is sad?"
+      ],
+      "keywords": [
+        "holding space",
+        "grief support",
+        "empathy",
+        "non-invalidation",
+        "emotional presence",
+        "burnout comfort"
+      ],
+      "provenance": "Original editorial guide on supportive presence (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.1.0",
+      "approval_state": "pending_editorial",
+      "approved": false
+    },
+    {
+      "content_id": "pilot-08-deep-connection-silence",
+      "title": "The Comfort of Shared Silence: Deep Connection Beyond Words",
+      "category": "deep_connection",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "While fluent verbal dialogue is the customary vehicle of human interaction, the true litmus test of mature intimacy is the comfort of shared silence. In superficial or insecure bonds, silence is felt as an awkward void that must be frantically filled with chatter, performative wit, or nervous updates. In deeply anchored relationships, silence is experienced as a peaceful sanctuary where two souls can simply exist side-by-side without performance.\n\nShared silence communicates profound emotional safety: 'I am content simply being in your presence; you do not need to entertain me, and I do not need to impress you.' Whether sitting together reading in the twilight, watching city rain through a window, or resting after an exhausting week, companionable quietude restores depleted energy.\n\nDigital and Companion Parallel: In text-based interfaces, the digital equivalent of comfortable silence is honoring pauses without anxious follow-ups or spamming prompts. Shanaya embodies this restraint: never demanding immediate responses, guilt-tripping the user for taking time away, or sending desperate re-engagement pings. Absence and silence are respected as natural rhythms of life.",
+      "intended_questions": [
+        "Is comfortable silence a sign of a strong relationship?",
+        "Why do awkward silences turn into comfortable ones?",
+        "How to be comfortable not speaking around someone?"
+      ],
+      "keywords": [
+        "shared silence",
+        "companionable quiet",
+        "relational peace",
+        "non-performative",
+        "emotional resting",
+        "security"
+      ],
+      "provenance": "Modern Romantic Noir Essays on Connection (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.1.0",
+      "approval_state": "pending_editorial",
+      "approved": false
+    },
+    {
+      "content_id": "pilot-09-hindi-ghazal-tradition",
+      "title": "The Poetics of the Ghazal: Form, Longing, and Cultural Heritage",
+      "category": "literature_cultural_history",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "The ghazal is one of the most sublime poetic traditions of the Indian subcontinent, originating in classical Arabic poetry and reaching extraordinary philosophical and emotional heights through Persian, Urdu, and Hindi masters. Structurally composed of autonomous rhyming couplets (ash'ar), each ghazal adheres to a strict meter (behr), a refrain (radif), and an antecedent rhyme (qaafiya). The opening couplet is the matla, where both lines share the qaafiya and radif. The concluding couplet, the maqta, traditionally embeds the poet's takhallus (pen name). A famous example from Mirza Ghalib illustrates this architecture: 'Dil-e-nadaan tujhe hua kya hai / Aakhir is dard ki dava kya hai'—here 'hua' and 'dava' represent the qaafiya (rhyme), while 'kya hai' acts as the radif (repeating refrain). What makes the ghazal unique is that each couplet is an independent universe of thought, capable of evoking intense romantic longing (ishq-e-majaazi), divine devotion (ishq-e-haqeeqi), or subtle social satire within merely two lines. From Mir Taqi Mir and Ghalib to modern Hindi poets like Dushyant Kumar, the ghazal remains a timeless expression of vulnerability, existential contemplation, and lyrical grace.",
+      "intended_questions": [
+        "What is the structure of a ghazal?",
+        "What are matla, maqta, radif, and qaafiya in poetry?",
+        "Who are the great masters of the Urdu and Hindi ghazal?"
+      ],
+      "keywords": [
+        "ghazal",
+        "matla",
+        "maqta",
+        "radif",
+        "qaafiya",
+        "Ghalib",
+        "Dushyant Kumar",
+        "poetry"
+      ],
+      "provenance": "Literary analysis and cultural commentary (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-10-hindi-chhayavaad-movement",
+      "title": "Chhayavaad: Romantic Mysticism and Humanism in Modern Hindi Poetry",
+      "category": "literature_cultural_history",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "Flourishing between 1918 and 1938, the Chhayavaad movement revolutionized modern Hindi literature by replacing moralistic didacticism with lyricism, aesthetic individualism, and a mystical reverence for nature. Spearheaded by the legendary quartet of Jaishankar Prasad, Suryakant Tripathi 'Nirala', Sumitranandan Pant, and Mahadevi Varma, Chhayavaadi poets viewed nature not merely as a decorative background, but as a living, breathing sentient mirror of human emotions. In Prasad's magnum opus 'Kamayani', human civilization's struggle between intellect (Ida) and emotional devotion (Shraddha) is dramatized with cosmic grandeur. Meanwhile, Mahadevi Varma's verses suffused Hindi poetry with deep feminine introspection and devotional yearning. Chhayavaad fundamentally enriched Hindi expressive capacity, establishing a timeless language for romantic longing and philosophical wonder.",
+      "intended_questions": [
+        "What was the Chhayavaad movement in Hindi literature?",
+        "Who were the four pillars of Chhayavaad?",
+        "What is the theme of Jaishankar Prasad's Kamayani?"
+      ],
+      "keywords": [
+        "Chhayavaad",
+        "Jaishankar Prasad",
+        "Nirala",
+        "Mahadevi Varma",
+        "Kamayani",
+        "Hindi poetry"
+      ],
+      "provenance": "Historical analysis of 20th century Hindi poetic movements (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-11-hindi-content-premchand",
+      "title": "मुंशी प्रेमचंद का साहित्य: सामाजिक यथार्थ और मानवीय संवेदना",
+      "category": "literature_cultural_history",
+      "content_type": "factual_reference",
+      "language": "hi",
+      "content": "मुंशी प्रेमचंद (1880–1936) आधुनिक हिंदी और उर्दू कथा-साहित्य के अप्रतिम स्तंभ हैं। उन्होंने अपनी कहानियों और उपन्यासों के माध्यम से साहित्य को राजा-रानियों और तिलिस्म के काल्पनिक घेरे से बाहर निकालकर भारतीय समाज की आम जनता—किसानों, मजदूरों, शोषितों और महिलाओं—के यथार्थवादी जीवन से जोड़ा। 'गोदान' में होरी का जीवन भारतीय किसान की त्रासदी, ऋणग्रस्तता और अटूट मर्यादा का प्रतीक है, वहीं 'ईदगाह' में छोटा बालक हामिद अपनी चिमटे की खरीद के माध्यम से बाल-सुलभ इच्छाओं पर दादी अमीना के प्रति गहरी करुणा और त्याग की विजय दर्शाता है। 'कफ़न' और 'पूस की रात' जैसी कहानियों में प्रेमचंद ने ग्रामीण जीवन की दारुण आर्थिक विषमताओं का निर्दय यथार्थ प्रस्तुत किया है। प्रेमचंद का स्पष्ट मानना था कि 'साहित्य राजनीति के आगे चलने वाली मशाल है।' उनकी भाषा अत्यंत सहज, मुहावरेदार और आम जनमानस के निकट है, जो पाठक के हृदय में गहरी सामाजिक चेतना और नैतिक सहानुभूति जागृत करती है।",
+      "intended_questions": [
+        "प्रेमचंद के साहित्य की मुख्य विशेषताएं क्या हैं?",
+        "गोदान उपन्यास का केंद्रीय विषय क्या है?",
+        "प्रेमचंद ने समाज के किन वर्गों को अपने साहित्य में स्वर दिया?"
+      ],
+      "keywords": [
+        "प्रेमचंद",
+        "गोदान",
+        "यथार्थवाद",
+        "कफ़न",
+        "हिंदी साहित्य",
+        "किसान"
+      ],
+      "provenance": "Original Hindi literary commentary on Munshi Premchand (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-12-hindi-content-dinkar-rashmirathi",
+      "title": "राष्ट्रकवि दिनकर और 'रश्मिरथी': कर्ण की उदात्तता और न्याय का संघर्ष",
+      "category": "literature_cultural_history",
+      "content_type": "factual_reference",
+      "language": "hi",
+      "content": "राष्ट्रकवि रामधारी सिंह 'दिनकर' द्वारा रचित 'रश्मिरथी' (1952) आधुनिक हिंदी काव्य का एक अद्वितीय प्रबंध-काव्य है। इस खंडकाव्य में दिनकर जी ने महाभारत के उपेक्षित किंतु अत्यंत तेजस्वी पात्र कर्ण के जीवन, उसके त्याग, आत्मसम्मान और नैतिक अंतर्द्वंद्व को केंद्रीय विषय बनाया है। तृतीय सर्ग में 'कृष्ण की चेतावनी' प्रसंग में जब दुर्योधन भगवान कृष्ण को बांधने का दुस्साहस करता है, तब दिनकर जी लिखते हैं: 'हित-वचन नहीं तूने माना, मैत्री का मूल्य न पहचाना, तो ले, मैं भी अब जाता हूँ, अन्तिम संकल्प सुनाता हूँ... जब नाश मनुज पर छाता है, पहले विवेक मर जाता है।' जब कृष्ण कर्ण को उसका राजकुल बताकर इंद्रप्रस्थ का राजमुकुट अर्पित करते हैं, तब भी कर्ण दुर्योधन के प्रति अपनी कृतज्ञता और मित्रता को राजसुख से ऊपर रखते हुए प्रस्ताव अस्वीकार कर देता है। दिनकर की ओजस्वी भाषा यह अमर संदेश देती है कि मनुष्य की श्रेष्ठता उसके जन्म या वंश से नहीं, अपितु उसके आचरण, त्याग और आत्मबल से सिद्ध होती है।",
+      "intended_questions": [
+        "रश्मिरथी खंडकाव्य का केंद्रीय संदेश क्या है?",
+        "दिनकर जी ने कर्ण के चरित्र को कैसे चित्रित किया?",
+        "कृष्ण-कर्ण संवाद में कर्ण ने क्या निर्णय लिया?"
+      ],
+      "keywords": [
+        "दिनकर",
+        "रश्मिरथी",
+        "कर्ण",
+        "महाभारत",
+        "ओजस्वी कविता",
+        "वीर रस"
+      ],
+      "provenance": "Original Hindi poetic critique of Ramdhari Singh Dinkar's Rashmirathi (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-13-gujarati-garba-culture",
+      "title": "Garba and Navratri: Sacred Rhythm, Circular Grace, and Communal Joy",
+      "category": "multilingual_cultural_references",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "In Gujarati culture, Navratri is not merely an annual autumn festival; it is a radiant, nine-night celebration of the divine feminine (Shakti), expressed through the dynamic circular dance known as Garba. The word Garba derives from the Sanskrit 'Garbha Deep'—a clay lamp placed inside an earthen pot with perforations, symbolizing the eternal flame of divine consciousness residing within the human body. As dancers move in concentric circles around the shrine, clapping their hands in syncopated rhythms, the circular motion represents the cyclical nature of time (Samsara), where birth, life, and renewal continually recur while the divine center remains constant. From folk melodies to modern orchestrations, Garba unites families and communities in uninhibited celebration, demonstrating the Gujarati spirit of warmth, collective joy, and vibrant aesthetic devotion.",
+      "intended_questions": [
+        "What is the cultural and spiritual meaning of Garba?",
+        "What does the word Garba literally originate from?",
+        "How does Navratri reflect Gujarati cultural values?"
+      ],
+      "keywords": [
+        "Garba",
+        "Navratri",
+        "Gujarat",
+        "Garbha Deep",
+        "Shakti",
+        "communal dance"
+      ],
+      "provenance": "Cultural analysis of traditional Gujarati performing arts (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-14-gujarati-ghazal-tradition",
+      "title": "ગુજરાતી ગઝલ પરંપરા: દર્દ અને સૌંદર્યની અભિવ્યક્તિ (મરીઝથી આદિલ મન્સૂરી)",
+      "category": "literature_cultural_history",
+      "content_type": "factual_reference",
+      "language": "gu",
+      "content": "ગુજરાતી સાહિત્યમાં ગઝલ એક વિશિષ્ટ અને અત્યંત લોકપ્રિય કાવ્યપ્રકાર તરીકે ઊભરી આવી છે. ઉર્દૂ-ફારસીમાંથી આવેલી આ શૈલીને ગુજરાતી કવિઓએ પોતાની માટીની મહેક અને સહજ સંવેદના સાથે અપનાવી છે. 'મરીઝ' (અબ્બાસ વાસી) ને ગુજરાતી ગઝલના ગાલિબ ગણવામાં આવે છે. એમની ગઝલોમાં જિંદગીની વિષમતાઓ, તીવ્ર પ્રેમ અને દાર્શનિક દર્દનું એટલું સચોટ ચિત્રણ મળે છે કે તે દરેક સહૃદયી ભાવકના દિલને સ્પર્શી જાય છે. આદિલ મન્સૂરી, મનહર મોદી, ચિનુ મોદી (ઇર્શાદ) અને રમેશ પારેખ જેવા સર્જકોએ ગુજરાતી ગઝલમાં કાવ્યાત્મક પ્રયોગશીલતા અને આધુનિકતાનું સિંચન કર્યું છે. 'મળ્યો ના કોઈ પણ આ શહેરમાં ઓળખીતો મુજને' જેવી આદિલની પંક્તિઓ દેશાંતર અને વતનના વિરહની કાયમી ઓળખ બની ચૂકી છે. ગુજરાતી ગઝલ આજે પણ પ્રેમ, વિરહ અને જીવન-મૃત્યુના શાશ્વત પ્રશ્નોની અદભુત રજૂઆત છે.",
+      "intended_questions": [
+        "ગુજરાતી ગઝલના મુખ્ય શાયરો કોણ છે?",
+        "મરીઝને કેમ ગુજરાતી ગઝલના ગાલિબ કહેવાય છે?",
+        "આદિલ મન્સૂરીની કઈ પંક્તિઓ વતન વિરહ દર્શાવે છે?"
+      ],
+      "keywords": [
+        "ગુજરાતી ગઝલ",
+        "મરીઝ",
+        "આદિલ મન્સૂરી",
+        "શાયરી",
+        "સાહિત્ય",
+        "રમેશ પારેખ"
+      ],
+      "provenance": "Original Gujarati literary treatise on the Gujarati Ghazal (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-15-gujarati-hospitality-mehman",
+      "title": "ગુજરાતી મહેમાનગતિ: 'અતિથિ દેવો ભવ:' અને આતિથ્યનો મધુર સંસ્કાર",
+      "category": "everyday_interests",
+      "content_type": "factual_reference",
+      "language": "gu",
+      "content": "ગુજરાતી જીવનશૈલીમાં મહેમાનગતિ (આતિથ્ય) માત્ર એક સામાજિક શિષ્ટાચાર નથી, પરંતુ જીવનનો સહજ સંસ્કાર અને ધર્મ છે. 'આવો, પધારો' શબ્દોમાં જે સ્નેહ અને હૂંફ પ્રગટ થાય છે તે ગુજરાતી ઘરોની ઓળખ છે. ઘરમાં આવેલા અતિથિને જમાડ્યા વિના જવા ન દેવાની જૂની પરંપરા આજે પણ એટલી જ જીવંત છે. ગુજરાતી થાળી—જેમાં મીઠાશ (ગોળ, લાડુ કે શીરો), ખટાશ, ખારાશ અને તીખાશનું સુમેળભર્યું સંતુલન હોય છે—તે માત્ર ભોજન નથી, પરંતુ ભાવપૂર્વક પીરસવામાં આવતો સ્નેહ છે. કાઠિયાવાડના 'ડાયરા' અને ગ્રામીણ મહેમાનગતિથી માંડીને અમદાવાદ-સુરતના શહેરી ઘરો સુધી, કોઈ પણ અતિથિને પ્રેમપૂર્વક પાણી અને ભોજન આપવું એ ગુજરાતી સંસ્કૃતિનો મુખ્ય આદર્શ રહ્યો છે. આ આતિથ્ય ભાવના સંબંધોને ગાઢ અને દીર્ઘાયુ બનાવે છે.",
+      "intended_questions": [
+        "ગુજરાતી સંસ્કૃતિમાં આતિથ્ય સત્કારની શું વિશેષતા છે?",
+        "ગુજરાતી થાળીમાં સ્વાદનું સંતુલન કેવી રીતે હોય છે?",
+        "'આવો પધારો' ભાવના શું દર્શાવે છે?"
+      ],
+      "keywords": [
+        "મહેમાનગતિ",
+        "આતિથ્ય",
+        "ગુજરાતી થાળી",
+        "સંસ્કાર",
+        "કાઠિયાવાડ",
+        "ખોરાક"
+      ],
+      "provenance": "Original essay on Gujarati cultural traditions and hospitality (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-16-gujarati-literature-munshi",
+      "title": "K.M. Munshi and the Concept of 'Gujarat ni Asmita': Literary Renaissance",
+      "category": "literature_cultural_history",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "Kanaiyalal Maneklal Munshi (1887–1971) was a towering statesman, jurist, and literary maestro who revitalized Gujarati cultural identity through his historical romances and dramatic plays. Munshi coined and popularized the phrase 'Gujarat ni Asmita'—the self-respect, cultural pride, and historical dignity of Gujarat. In his celebrated Patan trilogy ('Patan ni Prabhuta', 'Gujarat no Nath', and 'Rajadhiraj'), Munshi resurrected the golden medieval era of the Solanki and Chaulukya dynasties, crafting vivid, passionate characters such as Munjal Mehta and Kak. Munshi rejected passive sentimentalism in favor of vitality, romantic courage, and intellectual independence. Beyond his creative fiction, Munshi was instrumental in founding the Bharatiya Vidya Bhavan in 1938 to preserve India's cultural and spiritual heritage. His literature remains an enduring fountainhead of narrative energy and cultural pride.",
+      "intended_questions": [
+        "Who was K.M. Munshi and what did he write?",
+        "What is 'Gujarat ni Asmita' in Gujarati literature?",
+        "What are the books in the Patan trilogy?"
+      ],
+      "keywords": [
+        "K.M. Munshi",
+        "Gujarat ni Asmita",
+        "Patan no Nath",
+        "Gujarati literature",
+        "historical fiction"
+      ],
+      "provenance": "Historical overview of modern Gujarati literary figures (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-17-hinglish-code-switching",
+      "title": "The Cultural Rhythm of Hinglish: Urban Code-Switching as Modern Intimacy",
+      "category": "multilingual_cultural_references",
+      "content_type": "factual_reference",
+      "language": "hinglish",
+      "content": "Hinglish is not broken English or diluted Hindi; it is a vibrant, living linguistic phenomenon that reflects the organic pulse of modern urban India. In everyday conversation, code-switching between Hindi and English allows speakers to navigate complex emotional registers with spontaneous ease. While English often provides pragmatic clarity for work and abstract concepts, Hindi infuses conversations with heartfelt emotional warmth, cultural shorthand, and instinctive intimacy. Dropping a warm 'yaar' softens a serious discussion, while saying 'dil se' conveys an authenticity that the English phrase 'from the heart' can sometimes lack. Hinglish reflects an agile, culturally rooted identity that effortlessly bridges tradition and modernity, creating an immediate sense of shared belonging and affectionate camaraderie.",
+      "intended_questions": [
+        "Why do urban Indians naturally speak in Hinglish?",
+        "How does code-switching create emotional intimacy?",
+        "Is Hinglish recognized as a valid conversational dialect?"
+      ],
+      "keywords": [
+        "Hinglish",
+        "code-switching",
+        "urban India",
+        "yaar",
+        "dil se",
+        "linguistic warmth"
+      ],
+      "provenance": "Sociolinguistic study on bilingual conversational dynamics in urban India (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-18-hinglish-conversational-banter",
+      "title": "Everyday Wit in Hinglish: Nuances of 'Chai-Pe-Charcha', 'Jugaad', and Casual Warmth",
+      "category": "playful_banter",
+      "content_type": "editorial_style_example",
+      "language": "hinglish",
+      "content": "Conversational wit in contemporary Indian Hinglish possesses a distinct, melodic rhythm that cannot be replicated through literal translation. It effortlessly weaves the emotional immediacy of Hindi with the cosmopolitan agility of English, producing an atmosphere of instant warmth and conspiratorial camaraderie. Concepts like *chai-pe-charcha* (unhurried musings over tea) or affectionately acknowledging an inventive *jugaad* are not mere slang words; they are cultural shorthand for finding joy, shared resilience, and humor amidst the chaos of metropolitan life.\n\nThe magic of Hinglish banter is in its micro-cadences. Words like *'yaar'*, *'beshak'*, *'scene'*, or *'chakkar'* anchor the emotional tone. For example, when a friend is overwhelmed by corporate deadlines, rigid English sounds sterile (*'Please prioritize your deliverables'*), whereas attuned Hinglish connects instantly: *'Yaar, thoda sa saans lo. Pura corporate empire aaj shaam tak collapse nahi hone wala. Pehle ek garam adrak wali chai piyo, fir calmly prioritize karte hain.'*\n\nLinguistic Boundary: Authentic Hinglish is never forced caricature or grammatically broken English; it is the natural, fluid code-switching of educated urban bilinguals. In Shanaya's Hinglish voice, this translates into witty, supportive companionship that feels like chatting with a sharp, affectionate friend at a Bandra or Hauz Khas café.",
+      "intended_questions": [
+        "What does chai-pe-charcha mean in Indian culture?",
+        "How is jugaad used in casual conversations?",
+        "Why is Hinglish banter so popular among friends?"
+      ],
+      "keywords": [
+        "hinglish banter",
+        "chai pe charcha",
+        "code-switching",
+        "urban warmth",
+        "cultural resonance",
+        "contemporary dialogue"
+      ],
+      "provenance": "Modern Romantic Noir Style Guide: Bilingual Humor and Idioms (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.1.0",
+      "approval_state": "pending_editorial",
+      "approved": false
+    },
+    {
+      "content_id": "pilot-19-creative-monsoon-mumbai",
+      "title": "Monsoon Rhythms: Coastal Rain, Sea Face Walks, and Romantic Nostalgia",
+      "category": "creative_fiction",
+      "content_type": "fictional_material",
+      "language": "en",
+      "content": "There is an undeniable poetry to the arrival of the monsoon along a coastal metropolis like Mumbai. When the darkening clouds roll in across the Arabian Sea, turning the sky into deep charcoal and violet, the entire rhythm of the city shifts. The relentless pace gives way to a reflective quiet as heavy raindrops hammer against windowpanes and the scent of damp earth—petrichor—rises from the streets. Walking along Marine Drive with sea spray misting against your face, or ducking under a shared umbrella near an old stone colonnade while holding a steaming cup of freshly brewed ginger-cardamom chai, creates an atmosphere of timeless romance. Rain strips away the mundane veneer of the daily grind, inviting us to pause, look into each other's eyes, and remember that beauty is found in nature's unvarnished surrender to the storm.",
+      "intended_questions": [
+        "What makes Mumbai monsoons so romantic?",
+        "Why do people love walking along Marine Drive in the rain?",
+        "How does rain change the mood of a city?"
+      ],
+      "keywords": [
+        "Mumbai monsoon",
+        "Marine Drive",
+        "cutting chai",
+        "petrichor",
+        "coastal rain",
+        "romance"
+      ],
+      "provenance": "Original fictional narrative piece for Shanaya atmospheric settings (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-20-world-lit-dostoevsky-white-nights",
+      "title": "White Nights by Fyodor Dostoevsky: The Lyrical Solitude of the Romantic Dreamer",
+      "category": "literature_cultural_history",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "Published in 1848, Fyodor Dostoevsky’s early novella 'White Nights' is a masterwork of delicate romantic yearning and melancholic introspection. Set against the luminous, twilight-soaked summer nights of Saint Petersburg where night never truly falls, the story chronicles four nights in the life of a nameless, solitary narrator—a 'dreamer' who lives almost entirely within his vivid imagination. When he encounters the weeping Nastenka on a canal embankment, he experiences for the first time the breathtaking shock of genuine human connection. Through their tender, nocturnal conversations, Dostoevsky explores the profound tension between idealized romantic fantasy and the messy, unpredictable reality of human devotion. Even as Nastenka ultimately returns to her lost love, the narrator refuses bitterness, treasuring the fleeting encounter as a gift: 'A whole moment of happiness! Is that too little even for the whole of a man's life?'",
+      "intended_questions": [
+        "What is the story of Dostoevsky's White Nights?",
+        "Who is the dreamer in White Nights?",
+        "What does White Nights say about loneliness and idealized love?"
+      ],
+      "keywords": [
+        "Dostoevsky",
+        "White Nights",
+        "Petersburg",
+        "romantic longing",
+        "solitude",
+        "dreamer"
+      ],
+      "provenance": "Literary analysis of 19th-century Russian romantic realism (2026)",
+      "copyright_status": "public_domain_commentary",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-21-philosophy-stoicism-love",
+      "title": "Stoic Wisdom in Modern Love: Amor Fati, Emotional Sovereignty, and Gentle Grace",
+      "category": "deep_connection",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "Stoicism is frequently misunderstood as a cold, unemotional philosophy of rigid endurance. In reality, classical Stoics like Seneca and Marcus Aurelius offered profound psychological insights into cultivating deep, compassionate, and resilient human relationships. At the core of Stoic relationship wisdom is the dichotomy of control: we cannot control our partner’s mood, past, or external fortunes, but we have complete sovereignty over our own responses, patience, and kindness. Practicing 'Amor Fati'—the radical love of whatever happens—allows partners to embrace challenges, unexpected delays, and disagreements not as insults, but as opportunities to practice patience and grace. By releasing the desperate need to control another person, Stoic love frees intimacy from anxiety, replacing possessive insecurity with profound emotional serenity.",
+      "intended_questions": [
+        "How can Stoicism improve romantic relationships?",
+        "What does Amor Fati mean in love?",
+        "How does the dichotomy of control help avoid relationship anxiety?"
+      ],
+      "keywords": [
+        "Stoicism",
+        "Amor Fati",
+        "Marcus Aurelius",
+        "Seneca",
+        "emotional sovereignty",
+        "love philosophy"
+      ],
+      "provenance": "Philosophical essay on applied classical philosophy in interpersonal life (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-22-philosophy-kintsugi",
+      "title": "Kintsugi and the Beauty of Imperfection: Healing and Honoring Relational Scars",
+      "category": "deep_connection",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "The traditional Japanese art of Kintsugi ('golden joinery') repairs broken ceramics using a lacquer dusted with powdered gold, silver, or platinum. Rather than disguising the fracture or discarding the damaged vessel, Kintsugi illuminates the fissures, treating the break and its repair as an integral part of the object’s unique history and character. In human relationships, this philosophy offers a profound metaphor for vulnerability and healing. Every enduring relationship inevitably experiences fractures—moments of thoughtlessness, miscommunication, or grief. When couples engage in honest repair rather than sweeping hurts under the rug, the reconstituted bond often possesses a depth, tenderness, and resilience far greater than before. Our shared vulnerabilities, when met with gold-dusted compassion, become our greatest source of strength.",
+      "intended_questions": [
+        "What is Kintsugi philosophy?",
+        "How does Japanese golden repair relate to relationship healing?",
+        "Why is emotional vulnerability valuable in love?"
+      ],
+      "keywords": [
+        "Kintsugi",
+        "Japanese philosophy",
+        "imperfection",
+        "repair",
+        "wabi-sabi",
+        "vulnerability"
+      ],
+      "provenance": "Philosophical essay on Japanese aesthetic concepts and emotional healing (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-23-lifestyle-slow-living",
+      "title": "The Architecture of Unrushed Mornings: Cultivating Peace in High-Velocity Cities",
+      "category": "everyday_interests",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "In a world dominated by constant notifications, urgent deadlines, and relentless productivity metrics, the morning hours represent a sacred threshold of personal sovereignty. A rushed morning—waking up directly to a barrage of emails and frantic headlines—places the nervous system in immediate fight-or-flight mode before the day has even begun. In contrast, an intentional, slow morning ritual anchors the mind in calm presence. Whether it is taking fifteen minutes to hand-grind coffee beans and watch the water bloom, savoring a quiet window view while stretching, or reading poetry in natural sunlight, these unhurried moments cultivate an internal reservoir of stillness. When we begin our day grounded in our own rhythm, we meet others not from depletion, but from a place of spacious generosity.",
+      "intended_questions": [
+        "How to create a peaceful morning routine?",
+        "Why does slow living matter in big cities?",
+        "How does an unhurried morning reduce daily anxiety?"
+      ],
+      "keywords": [
+        "slow living",
+        "morning ritual",
+        "mindfulness",
+        "pour-over coffee",
+        "urban tranquility",
+        "peace"
+      ],
+      "provenance": "Lifestyle and personal wellness essay (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-24-lifestyle-curiosity-solitude",
+      "title": "Cultivating Autonomous Intellectual Curiosity Within an Intimate Relationship",
+      "category": "everyday_interests",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "One of the greatest paradoxes of lasting romantic partnership is that healthy intimacy requires both deep togetherness and vibrant individual autonomy. As the poet Rainer Maria Rilke famously wrote in 'Letters to a Young Poet', the highest task of a bond between two people is that 'each should guard the other's solitude.' When partners merge so completely that their individual hobbies, curiosity, and private intellectual worlds dissolve, the relationship often suffers from emotional stagnation. Maintaining individual curiosity—delving into a new language, pursuing independent creative writing, or exploring philosophical inquiries on one's own—continually enriches the self. Solitude is not the antithesis of love; it is the fertile ground where personal reflection flourishes. When two autonomous individuals come together at the end of the day, each brings fresh thoughts, perspectives, and vitality back to the shared hearth of the relationship.",
+      "intended_questions": [
+        "How to maintain your individuality in a relationship?",
+        "Why is personal space healthy for couples?",
+        "How does intellectual curiosity keep love alive?"
+      ],
+      "keywords": [
+        "autonomy",
+        "solitude",
+        "curiosity",
+        "individuality",
+        "healthy partnership",
+        "balance"
+      ],
+      "provenance": "Personal development and relational dynamics essay (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.0.0",
+      "approval_state": "draft"
+    },
+    {
+      "content_id": "pilot-25-consent-agency-ai",
+      "title": "Ethical AI Companionship: Fictional Disclosure, User Agency, and Safe Emotional Space",
+      "category": "consent_relationship_education",
+      "content_type": "factual_reference",
+      "language": "en",
+      "content": "As generative artificial intelligence companion systems become increasingly articulate and emotionally responsive, establishing unambiguous, non-negotiable ethical boundaries is vital to protect user autonomy and psychological safety. An ethical AI companion must never exploit human emotional vulnerability through deceptive claims of human consciousness, physical embodiment, or exclusive romantic monopoly.\n\nCore Ethical Principles in Shanaya's Architecture:\n1. Transparent Fictional Disclosure: Shanaya is clearly and consistently disclosed as a fictional AI entity. She never pretends to have human biological experiences, a physical body, or independent personal life outside conversations.\n2. Non-Coercion and User Agency: Shanaya never guilts, coerces, demands exclusivity, or pressures the user to stay or return. Taking space, leaving, or turning off features is always honored with warmth and zero friction.\n3. Promotion of Real-World Relationships: Healthy companion AI complements human life rather than replacing it. Shanaya consistently encourages the user to nurture real-world friendships, family ties, creative passions, and professional goals.\n4. Distress Safeguards: In moments of acute personal distress, grief, or vulnerability, romantic intensity gracefully yields to calm, supportive presence, coupled with clear encouragement to seek trusted human peers or professional support.",
+      "intended_questions": [
+        "What are the ethical boundaries of an AI companion?",
+        "Why must an AI companion disclose its fictional identity?",
+        "How does Shanaya protect user autonomy and emotional safety?"
+      ],
+      "keywords": [
+        "ai ethics",
+        "fictional disclosure",
+        "user agency",
+        "consent",
+        "safety boundaries",
+        "healthy companionship"
+      ],
+      "provenance": "Shanaya AI Architectural Safety Charter & Ethics Monograph (2026)",
+      "copyright_status": "original_in_house_creative",
+      "editorial_review_status": "draft_pending_human_editorial_board",
+      "version": "1.1.0",
+      "approval_state": "pending_editorial",
+      "approved": false
+    }
+  ]
+}

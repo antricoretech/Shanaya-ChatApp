@@ -1,0 +1,46 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ]
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".next-catalog-proxy-smoke-920224ed/types/**/*.ts",
+    ".next-completion-final/types/**/*.ts",
+    ".next-local-product/types/**/*.ts",
+    ".next-semantic-memory-final/types/**/*.ts",
+    ".next-stage2-verify/types/**/*.ts",
+    ".next-stage3-final/types/**/*.ts",
+    ".next-stage3-verify/types/**/*.ts",
+    ".next-stage4-final/types/**/*.ts",
+    ".next-stage4-verify/types/**/*.ts",
+    ".next/types/**/*.ts",
+    "next-env.d.ts",
+    ".next-local-plans-admin/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "apps/api"
+  ]
+}

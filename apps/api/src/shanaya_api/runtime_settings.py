@@ -1,0 +1,235 @@
+"""Encrypted runtime settings service that overlays Admin-managed DB settings onto Settings."""
+from __future__ import annotations
+
+import base64
+import hashlib
+from dataclasses import dataclass
+from typing import Any
+
+from cryptography.fernet import Fernet, InvalidToken
+from pydantic import SecretStr
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from shanaya_api.core.settings import Settings
+from shanaya_api.db.models import AppRuntimeSetting
+from shanaya_api.inference.disabled import DisabledInferenceAdapter
+from shanaya_api.inference.openai_compatible import OpenAICompatibleAdapter
+
+
+@dataclass(frozen=True)
+class SettingSpec:
+    key: str
+    category: str
+    label: str
+    value_type: str  # "str" | "int" | "float" | "bool" | "secret"
+    description: str
+    options: tuple[str, ...] = ()
+
+
+SETTING_SPECS: tuple[SettingSpec, ...] = (
+    # --- Chat & LLM API ---
+    SettingSpec("llm_enabled", "llm", "Enable Chat LLM", "bool", "Master switch for AI chat responses."),
+    SettingSpec("llm_base_url", "llm", "LLM Base URL", "str", "OpenAI-compatible endpoint (e.g. https://api.groq.com/openai/v1)."),
+    SettingSpec("llm_model", "llm", "Chat Model ID", "str", "Model identifier (e.g. qwen/qwen3.8-27b, llama-3.3-70b-versatile)."),
+    SettingSpec("llm_api_key", "llm", "LLM API Key", "secret", "Bearer API key for the configured chat provider."),
+    SettingSpec("persona_history_messages", "llm", "History Window (Messages)", "int", "Max recent messages sent as conversation context."),
+    SettingSpec("persona_output_tokens", "llm", "Max Output Tokens", "int", "Maximum completion tokens per reply."),
+    SettingSpec("llm_total_seconds", "llm", "LLM Request Timeout (s)", "float", "Total timeout for streaming chat responses."),
+    SettingSpec("knowledge_rag_enabled", "llm", "Enable Knowledge RAG", "bool", "Retrieve knowledge base context during chat."),
+    SettingSpec("qc_knowledge_enabled", "llm", "Enable QC-Chat Knowledge", "bool", "Include QuietChat knowledge alongside Shanaya KB."),
+    SettingSpec("knowledge_retrieval_limit", "llm", "RAG Retrieval Limit", "int", "Max knowledge chunks injected per turn."),
+    SettingSpec("knowledge_min_similarity", "llm", "RAG Min Similarity", "float", "Minimum vector similarity threshold (0-1)."),
+    # --- Image Generation & Face Ref ---
+    SettingSpec(
+        "image_provider_mode",
+        "image",
+        "Image Provider Mode",
+        "str",
+        "Active image generation backend.",
+        options=("disabled", "pixverse", "mock", "free_test", "production"),
+    ),
+    SettingSpec(
+        "pixverse_image_model",
+        "image",
+        "PixVerse Image Model",
+        "str",
+        "Model used when Image Provider Mode is pixverse.",
+        options=("seedream-4.0", "qwen-image", "gemini-3.1-flash-lite"),
+    ),
+    SettingSpec("pixverse_relax_mode", "image", "PixVerse Relax Mode", "bool", "Use relaxed queue pricing/speed for PixVerse."),
+    SettingSpec("image_api_url", "image", "Custom Image API URL", "str", "Optional custom image generation endpoint URL."),
+    SettingSpec("image_api_key", "image", "Image API Key", "secret", "API key for image generation provider."),
+    SettingSpec("persona_face_ref", "image", "Face Reference Path / URL", "str", "Path or URL to Shanaya's reference portrait for consistency."),
+    SettingSpec("generation_rate_limit", "image", "Generations Rate Limit", "int", "Max image generation requests per window."),
+    # --- Private Memory & Safety ---
+    SettingSpec("private_memory_enabled", "memory", "Enable Private Memory", "bool", "Allow users to save and manage private memories."),
+    SettingSpec("private_memory_semantic_enabled", "memory", "Enable Semantic Memory", "bool", "Enable vector embeddings for private memories."),
+    SettingSpec("private_memory_semantic_chat_enabled", "memory", "Semantic Recall in Chat", "bool", "Recall relevant private memories automatically in chat."),
+    SettingSpec("auth_rate_limit", "memory", "Auth Rate Limit", "int", "Max auth attempts per rate-limit window."),
+    SettingSpec("session_idle_seconds", "memory", "Session Idle Timeout (s)", "int", "Idle session expiration in seconds."),
+    SettingSpec("security_metadata_retention_days", "memory", "Security Log Retention (Days)", "int", "Days to retain IP/user-agent metadata."),
+    # --- Email (SMTP) ---
+    SettingSpec("smtp_host", "email", "SMTP Host", "str", "Outgoing mail server hostname (e.g. 127.0.0.1 or smtp.resend.com)."),
+    SettingSpec("smtp_port", "email", "SMTP Port", "int", "Outgoing mail server port (e.g. 1025, 587, 465)."),
+    SettingSpec("smtp_start_tls", "email", "Use STARTTLS", "bool", "Upgrade SMTP connection with STARTTLS."),
+    SettingSpec("smtp_username", "email", "SMTP Username", "str", "Optional SMTP authentication username."),
+    SettingSpec("smtp_password", "email", "SMTP Password", "secret", "Optional SMTP authentication password."),
+    SettingSpec("smtp_sender", "email", "Sender Address", "str", "From email address for verification and reset emails."),
+    # --- Billing & Simulator ---
+    SettingSpec("billing_simulator_enabled", "billing", "Enable Billing Simulator", "bool", "Allow local/test plan upgrades without live gateway."),
+    SettingSpec("public_origin", "billing", "Public Web Origin", "str", "Canonical public web origin URL."),
+)
+
+SPECS_BY_KEY: dict[str, SettingSpec] = {spec.key: spec for spec in SETTING_SPECS}
+
+
+def _fernet_for_settings(settings: Settings) -> Fernet:
+    if settings.memory_encryption_key is not None:
+        raw = settings.memory_encryption_key.get_secret_value().encode("utf-8")
+        try:
+            return Fernet(raw)
+        except Exception:
+            pass
+    seed = f"{settings.db_password.get_secret_value()}:shanaya-runtime-settings".encode("utf-8")
+    derived = base64.urlsafe_b64encode(hashlib.sha256(seed).digest())
+    return Fernet(derived)
+
+
+def encrypt_secret(settings: Settings, plaintext: str) -> str:
+    return _fernet_for_settings(settings).encrypt(plaintext.encode("utf-8")).decode("ascii")
+
+
+def decrypt_secret(settings: Settings, ciphertext: str) -> str | None:
+    try:
+        return _fernet_for_settings(settings).decrypt(ciphertext.encode("ascii")).decode("utf-8")
+    except (InvalidToken, UnicodeDecodeError, ValueError):
+        return None
+
+
+def mask_secret(value: str | None) -> str:
+    if not value:
+        return ""
+    if len(value) <= 8:
+        return "•" * len(value)
+    return f"{value[:4]}{'•' * 8}{value[-3:]}"
+
+
+def _coerce_value(spec: SettingSpec, raw: Any) -> Any:
+    if raw is None:
+        return None
+    if spec.value_type == "bool":
+        if isinstance(raw, bool):
+            return raw
+        return str(raw).strip().lower() in {"1", "true", "yes", "on"}
+    if spec.value_type == "int":
+        return int(raw)
+    if spec.value_type == "float":
+        return float(raw)
+    if spec.value_type == "secret":
+        text = str(raw).strip()
+        return SecretStr(text) if text else None
+    return str(raw).strip()
+
+
+async def build_effective_settings(base_settings: Settings, session: AsyncSession) -> tuple[Settings, set[str]]:
+    rows = (await session.scalars(select(AppRuntimeSetting))).all()
+    updates: dict[str, Any] = {}
+    overridden_keys: set[str] = set()
+    for row in rows:
+        spec = SPECS_BY_KEY.get(row.key)
+        if spec is None:
+            continue
+        if spec.value_type == "secret":
+            if (row.value_json or {}).get("cleared") is True:
+                updates[spec.key] = None
+                overridden_keys.add(spec.key)
+            elif row.encrypted_value:
+                decrypted = decrypt_secret(base_settings, row.encrypted_value)
+                if decrypted is not None:
+                    updates[spec.key] = SecretStr(decrypted)
+                    overridden_keys.add(spec.key)
+        else:
+            val = (row.value_json or {}).get("value")
+            if val is not None:
+                try:
+                    updates[spec.key] = _coerce_value(spec, val)
+                    overridden_keys.add(spec.key)
+                except (TypeError, ValueError):
+                    continue
+    if not updates:
+        return base_settings, overridden_keys
+    return base_settings.model_copy(update=updates), overridden_keys
+
+
+async def apply_runtime_settings_to_app(app: Any, session: AsyncSession) -> Settings:
+    base_settings: Settings = getattr(app.state, "base_settings", app.state.settings)
+    app.state.base_settings = base_settings
+    effective, _ = await build_effective_settings(base_settings, session)
+    old_settings: Settings = app.state.settings
+    app.state.settings = effective
+
+    # Refresh inference adapter if LLM settings changed
+    llm_changed = (
+        old_settings.llm_enabled != effective.llm_enabled
+        or old_settings.llm_base_url != effective.llm_base_url
+        or old_settings.llm_model != effective.llm_model
+        or (old_settings.llm_api_key.get_secret_value() if old_settings.llm_api_key else "")
+        != (effective.llm_api_key.get_secret_value() if effective.llm_api_key else "")
+    )
+    if llm_changed and not getattr(app.state, "custom_inference_factory", False):
+        old_adapter = getattr(app.state, "inference_adapter", None)
+        close_fn = getattr(old_adapter, "close", None)
+        if close_fn:
+            try:
+                await close_fn()
+            except Exception:
+                pass
+        app.state.inference_adapter = (
+            OpenAICompatibleAdapter(effective) if effective.llm_enabled else DisabledInferenceAdapter()
+        )
+    return effective
+
+
+def serialize_runtime_settings(
+    effective: Settings,
+    overridden_keys: set[str],
+) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    for spec in SETTING_SPECS:
+        raw_val = getattr(effective, spec.key, None)
+        if spec.value_type == "secret":
+            plain = raw_val.get_secret_value() if isinstance(raw_val, SecretStr) else (str(raw_val) if raw_val else "")
+            env_val = getattr(effective, spec.key, None)
+            items.append(
+                {
+                    "key": spec.key,
+                    "category": spec.category,
+                    "label": spec.label,
+                    "value_type": spec.value_type,
+                    "description": spec.description,
+                    "options": list(spec.options),
+                    "value": "",
+                    "has_secret": bool(plain),
+                    "masked_value": mask_secret(plain),
+                    "overridden": spec.key in overridden_keys,
+                    "source": "cleared" if (spec.key in overridden_keys and not plain) else ("admin" if spec.key in overridden_keys else ("env" if env_val else "unset")),
+                }
+            )
+        else:
+            items.append(
+                {
+                    "key": spec.key,
+                    "category": spec.category,
+                    "label": spec.label,
+                    "value_type": spec.value_type,
+                    "description": spec.description,
+                    "options": list(spec.options),
+                    "value": raw_val,
+                    "has_secret": False,
+                    "masked_value": None,
+                    "overridden": spec.key in overridden_keys,
+                    "source": "admin" if spec.key in overridden_keys else "env",
+                }
+            )
+    return items

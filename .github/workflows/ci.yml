@@ -1,0 +1,120 @@
+name: Shanaya CI
+
+on:
+  push:
+    branches: [ main, "release/*", "feature/*" ]
+  pull_request:
+    branches: [ main, "release/*" ]
+
+permissions:
+  contents: read
+
+jobs:
+  security-and-lint:
+    name: Security & Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Repository Security & Secret Scanner
+        run: |
+          python scripts/scan_secrets_precommit.py
+
+  frontend-checks:
+    name: Frontend Vitest, Types & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Node Dependencies
+        run: npm ci
+
+      - name: Frontend Vitest Unit Tests
+        run: npm test
+
+      - name: TypeScript Strict Typecheck
+        run: npm run typecheck
+
+      - name: Next.js Production Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          SHANAYA_API_URL: "http://127.0.0.1:8000"
+          SHANAYA_PUBLIC_ORIGIN: "http://127.0.0.1:3000"
+
+  backend-checks:
+    name: Backend Unit Tests & Migrations
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg17
+        env:
+          POSTGRES_USER: shanaya
+          POSTGRES_PASSWORD: shanaya_dev_password
+          POSTGRES_DB: shanaya_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install Python Dependencies
+        run: uv sync --project apps/api --locked
+
+      - name: Run Backend Unit Tests (1,008 tests)
+        run: |
+          uv run --project apps/api pytest apps/api/tests/unit
+
+      - name: Validate Alembic Migration Chain (0001 -> 0018)
+        run: |
+          cd apps/api
+          uv run alembic upgrade head
+        env:
+          SHANAYA_DB_HOST: "127.0.0.1"
+          SHANAYA_DB_PORT: "5432"
+          SHANAYA_DB_NAME: "shanaya_test"
+          SHANAYA_DB_USER: "shanaya"
+          SHANAYA_DB_PASSWORD: "shanaya_dev_password"
+          SHANAYA_POSTGRES_USER: "shanaya"
+          SHANAYA_POSTGRES_PASSWORD: "shanaya_dev_password"
+          SHANAYA_REDIS_HOST: "127.0.0.1"
+          SHANAYA_REDIS_PORT: "6379"
+          SHANAYA_REDIS_PASSWORD: "shanaya_dev_password"
+          SHANAYA_KNOWLEDGE_OPERATOR_PASSWORD: "ci_dev_operator_password_987654"

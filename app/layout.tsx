@@ -1,0 +1,127 @@
+import type { Metadata, Viewport } from 'next';
+import './globals.css';
+import { AuthProvider } from '../lib/auth-context';
+import { AppProvider } from '../lib/app-context';
+import { AppShell } from './components/AppShell';
+import { fetchSeoConfig, getSiteUrl } from '../lib/seo';
+
+export const viewport: Viewport = {
+  themeColor: '#17131e',
+  width: 'device-width',
+  initialScale: 1,
+};
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = getSiteUrl();
+  const globalCfg = await fetchSeoConfig('global');
+  const siteName = globalCfg.extra_meta?.site_name || 'Shanaya';
+  const titleTemplate = globalCfg.extra_meta?.title_template || '%s | Shanaya';
+  const ogImage = globalCfg.og_image_url || '/shanaya-portrait.jpg';
+  const googleVerification = globalCfg.extra_meta?.google_verification || undefined;
+  const bingVerification = globalCfg.extra_meta?.bing_verification || undefined;
+
+  return {
+    metadataBase: new URL(siteUrl),
+    title: {
+      default: globalCfg.meta_title || 'Shanaya — Your Private World',
+      template: titleTemplate,
+    },
+    description: globalCfg.meta_description,
+    keywords: globalCfg.keywords?.length ? globalCfg.keywords : undefined,
+    authors: [{ name: siteName }],
+    creator: siteName,
+    publisher: siteName,
+    alternates: {
+      canonical: globalCfg.canonical_path || '/',
+    },
+    openGraph: {
+      type: 'website',
+      locale: globalCfg.extra_meta?.locale || 'en_IN',
+      url: '/',
+      siteName,
+      title: globalCfg.og_title || globalCfg.meta_title,
+      description: globalCfg.og_description || globalCfg.meta_description,
+      images: [
+        {
+          url: ogImage,
+          width: 900,
+          height: 1200,
+          alt: 'Shanaya Mehra',
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      creator: globalCfg.extra_meta?.twitter_handle || undefined,
+      title: globalCfg.og_title || globalCfg.meta_title,
+      description: globalCfg.og_description || globalCfg.meta_description,
+      images: [ogImage],
+    },
+    robots: {
+      index: globalCfg.robots_index,
+      follow: globalCfg.robots_follow,
+      googleBot: {
+        index: globalCfg.robots_index,
+        follow: globalCfg.robots_follow,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+        'max-video-preview': -1,
+      },
+    },
+    verification:
+      googleVerification || bingVerification
+        ? {
+            google: googleVerification,
+            other: bingVerification ? { 'msvalidate.01': bingVerification } : undefined,
+          }
+        : undefined,
+    icons: {
+      icon: '/shanaya-portrait.jpg',
+      apple: '/shanaya-portrait.jpg',
+    },
+  };
+}
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const siteUrl = getSiteUrl();
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        name: 'Shanaya — Your Private World',
+        url: siteUrl,
+        description:
+          'A private space for personal conversations, exclusive Moments, and curated Discover reels with Shanaya Mehra.',
+        inLanguage: ['en', 'hi', 'gu', 'mr', 'pa'],
+      },
+      {
+        '@type': 'Person',
+        name: 'Shanaya Mehra',
+        description:
+          'A 22-year-old luxury bikini and resort wear designer based in Delhi, showcasing high-end aquatic fashion.',
+        image: `${siteUrl}/shanaya-portrait.jpg`,
+        homeLocation: {
+          '@type': 'Place',
+          name: 'Delhi, India',
+        },
+      },
+    ],
+  };
+
+  return (
+    <html lang="en">
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        <AuthProvider>
+          <AppProvider>
+            <AppShell>{children}</AppShell>
+          </AppProvider>
+        </AuthProvider>
+      </body>
+    </html>
+  );
+}

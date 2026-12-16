@@ -1,0 +1,40 @@
+{
+  "fixture_id": "shanaya.synthetic.embedding.v1",
+  "cases": [
+    {
+      "id": "english",
+      "query": "How can I ask for quiet time without sounding uncaring?",
+      "document": "A clear boundary can be kind: explain what you need, reassure the other person, and suggest when you can reconnect."
+    },
+    {
+      "id": "hindi_devanagari",
+      "query": "मैं बिना रूखा लगे थोड़ी शांति कैसे माँगूँ?",
+      "document": "अपनी ज़रूरत साफ़ और सम्मान से बताइए, साथ ही यह भी कहिए कि आप बाद में कब बात कर पाएँगे।"
+    },
+    {
+      "id": "hindi_romanized",
+      "query": "Main bina rukha lage thoda shaant samay kaise maangoon?",
+      "document": "Apni zaroorat saaf aur izzat se batayein, aur yeh bhi kahe ki aap baad mein kab baat kar paayenge."
+    },
+    {
+      "id": "hinglish",
+      "query": "Mujhe thoda quiet time chahiye, how do I say it kindly?",
+      "document": "You can say ki you care about the conversation, but need a little time and will reconnect later."
+    },
+    {
+      "id": "gujarati_script",
+      "query": "સામેની વ્યક્તિને દુઃખ પહોંચાડ્યા વગર થોડો શાંત સમય કેવી રીતે માગું?",
+      "document": "તમારી જરૂરિયાત સ્પષ્ટ અને આદરથી કહો, અને ફરી વાત કરવા માટે યોગ્ય સમય પણ સૂચવો."
+    },
+    {
+      "id": "gujarati_romanized",
+      "query": "Mare saameni vyakti ne dukh pahochadya vagar thodo shaant samay kevi rite maangvo?",
+      "document": "Tamari jaruriyat spasht ane aadar thi kaho, ane fari vaat karva mate yogya samay pan suchavo."
+    },
+    {
+      "id": "cross_language_hindi_to_english",
+      "query": "जब मुझे थोड़ा समय चाहिए, तो मैं प्यार से कैसे कहूँ?",
+      "document": "A gentle request can name your need, show care, and give a clear time to continue the conversation."
+    }
+  ]
+}
