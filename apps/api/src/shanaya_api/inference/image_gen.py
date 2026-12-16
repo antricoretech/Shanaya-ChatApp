@@ -290,6 +290,21 @@ async def generate_chat_image(
                     last_err = exc
                     logger.warning("pixverse_model_failed", extra={"model": model, "error": str(exc)})
             if last_err:
+                logger.warning("pixverse_all_models_failed_trying_fallback", extra={"error": str(last_err)})
+                try:
+                    pollinations_url = (
+                        f"https://image.pollinations.ai/prompt/{quote(prompt)}"
+                        f"?width=768&height=1024&nologo=true&seed={uuid4().int % 1000000}"
+                    )
+                    filename = await _save_remote_or_mock_image(pollinations_url, media_root, conversation_id)
+                    return {
+                        "filename": filename,
+                        "url": f"/api/v1/conversations/{conversation_id}/generated-images/{filename}",
+                        "model_used": "pollinations_fallback",
+                        "aspect_ratio": aspect_ratio,
+                    }
+                except Exception as fb_err:
+                    logger.warning("pollinations_fallback_failed", extra={"error": str(fb_err)})
                 raise last_err
 
         if mode == "free_test":

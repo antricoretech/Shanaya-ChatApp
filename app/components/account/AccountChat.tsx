@@ -1,7 +1,7 @@
 'use client';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { PersonaPreview } from './PersonaPreview';
-import { ArrowUp, Camera, Lock, Plus, Trash2, Square, Images, X, Archive, ArchiveRestore, MessageSquare } from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, CheckCheck, Lock, Sparkles, Trash2, Square, Images, X, Archive, ArchiveRestore } from 'lucide-react';
 import { useAuth } from '../../../lib/auth-context';
 import type { ApiModels, Conversation, ConversationMode, SavedMessage } from '../../../lib/api/account-client';
 import { CHAT_STARTERS, type ChatStarter } from '../../../lib/chat-starters';
@@ -82,7 +82,6 @@ export function AccountChat() {
   const [approvedText, setApprovedText] = useState('');
   const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
   const [showProfileRail, setShowProfileRail] = useState(false);
-  const [showChatsDrawer, setShowChatsDrawer] = useState(false);
   const toggleReaction = async (messageId: string, emoji: string) => {
     if (!current) return;
     const target = messages.find(m => m.id === messageId);
@@ -106,6 +105,20 @@ export function AccountChat() {
   };
   const [readingPhase, setReadingPhase] = useState(false);
   const [pacingHold, setPacingHold] = useState(false);
+  const [showJumpToBottom, setShowJumpToBottom] = useState(false);
+  const [showSparks, setShowSparks] = useState(false);
+  const sparksRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    if (!showSparks) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowSparks(false); };
+    const onClickOutside = (e: MouseEvent) => {
+      if (sparksRef.current && !sparksRef.current.contains(e.target as Node)) setShowSparks(false);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('mousedown', onClickOutside);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('mousedown', onClickOutside); };
+  }, [showSparks]);
   const [statusTick, setStatusTick] = useState(0);
   useEffect(() => {
     const id = window.setInterval(() => setStatusTick(t => t + 1), 60000);
@@ -129,12 +142,33 @@ export function AccountChat() {
   }, [messages]);
   const expectingPhoto = isLikelyPhotoRequest(lastUserContent);
   const conversationImages = useMemo(() => extractConversationImages(messages, approvedText), [messages, approvedText]);
-  const quickChips = [
-    { label: '📸 Selfie', prompt: 'Send me a cute selfie pic right now' },
-    { label: '💬 Hinglish', prompt: 'Hinglish mein baat karte hain, aaj mood kaisa hai?' },
-    { label: '✨ Flirt', prompt: 'Tell me something playful and romantic tonight' },
-    { label: '🌙 Late-night', prompt: 'Stay up with me for a quiet late-night talk' },
+  const instantActions = [
+    { emoji: '📸', label: 'Snap a Selfie', sub: '1-tap photo', prompt: 'Can you send me a cute candid selfie right now?', style: 'from-rose/18 to-transparent border-rose/25 hover:border-rose/60 hover:from-rose/28' },
+    { emoji: '🔥', label: 'Bold Flirt', sub: 'Playful tease', prompt: 'Tell me something bold, playful, and romantic tonight', style: 'from-pink-500/18 to-transparent border-pink-400/25 hover:border-pink-400/60 hover:from-pink-500/28' },
+    { emoji: '🎲', label: 'Truth or Dare', sub: 'Fun game', prompt: 'Let’s play Truth or Dare — you go first!', style: 'from-amber-400/15 to-transparent border-champagne/25 hover:border-champagne/60 hover:from-amber-400/25' },
+    { emoji: '💬', label: 'Hinglish Vibe', sub: 'Switch style', prompt: 'Hinglish mein baat karte hain, aaj mood kaisa hai?', style: 'from-purple-500/18 to-transparent border-purple-400/25 hover:border-purple-400/60 hover:from-purple-500/28' },
   ];
+  const contextPrompts = useMemo(() => {
+    const istHour = Number(
+      new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: false }).format(new Date())
+    );
+    if (istHour >= 6 && istHour < 12) {
+      return [
+        { label: '👙 Bikini sketch', prompt: 'Show me the luxury swimwear piece you’re sketching this morning!' },
+        { label: '☕ Studio chai', prompt: 'Good morning Shanaya! Having iced matcha or herbal tea at your Delhi studio?' },
+      ];
+    }
+    if (istHour >= 12 && istHour < 18) {
+      return [
+        { label: '✨ Resort look', prompt: 'What resort-wear outfit are you styling today in Delhi?' },
+        { label: '📸 Mirror selfie', prompt: 'Send me a quick mirror selfie from your studio!' },
+      ];
+    }
+    return [
+      { label: '🌃 Delhi tonight', prompt: 'How’s your evening going in Delhi tonight?' },
+      { label: '🌙 Stay up with me', prompt: 'Stay up with me for a quiet late-night talk' },
+    ];
+  }, [statusTick]);
   const stream = useRef<AbortController | null>(null);
   const scroll = useRef<HTMLDivElement | null>(null);
   const nearBottom = useRef(true);
@@ -158,9 +192,13 @@ export function AccountChat() {
       if (alive.current) {
         setDefaultMode(preferences.default_conversation_mode);
         setAdultOptIn(Boolean(preferences.adult_intimacy_opt_in));
-        const requested = new URLSearchParams(window.location.search).get('conversation');
+        const params = new URLSearchParams(window.location.search);
+        const requested = params.get('conversation');
         if (!requested && page && page.items.length > 0) {
-          void open(page.items[0]);
+          const primary = page.items.find(item => !item.archived_at) ?? page.items[0];
+          void open(primary);
+        } else if (!requested && (!page || page.items.length === 0) && !requestedStarter.current && !params.has('starter') && !params.has('prompt')) {
+          void create({ mode: preferences.default_conversation_mode });
         }
       }
     }).catch(report);
@@ -193,7 +231,7 @@ export function AccountChat() {
     const resolve = existing ? Promise.resolve(existing) : transport.request<Conversation>(`/conversations/${encodeURIComponent(requested)}`);
     void resolve.then(open).catch(report);
   }, [conversations, current?.id, transport]); // eslint-disable-line react-hooks/exhaustive-deps
-  const create = async (starter?: { message: string; mode?: ConversationMode }) => {
+  const create = async (starter?: { message?: string; mode?: ConversationMode }) => {
     setBusy(true); setError('');
     creation.current ??= crypto.randomUUID();
     try {
@@ -202,7 +240,7 @@ export function AccountChat() {
       if (!alive.current) return;
       await list(); await open(value);
       if (starter && alive.current) {
-        setDraft(starter.message);
+        if (starter?.message) setDraft(starter.message);
         if (typeof window !== 'undefined') {
           window.history.replaceState(window.history.state, '', '/chat');
         }
@@ -299,20 +337,27 @@ export function AccountChat() {
       }
     }
   };
-  const send = async (event: FormEvent) => {
-    event.preventDefault(); if (!current || !draft.trim() || busy || activeAttempt) return;
-    const selected = selection.current; const conversation = current; const content = draft;
+  const sendText = async (rawContent: string) => {
+    if (!current || !rawContent.trim() || busy || activeAttempt) return;
+    const selected = selection.current; const conversation = current; const content = rawContent;
     if (!retry.current || retry.current.content !== content) retry.current = { id: crypto.randomUUID(), content };
+    setShowSparks(false);
     setBusy(true); setError(''); setAttempt(null); setApprovedText(''); nearBottom.current = true;
     try {
       const message = await transport.request<SavedMessage>(`/conversations/${conversation.id}/messages`, { method: 'POST', body: { client_message_id: retry.current.id, content } satisfies ApiModels['MessageInput'] });
       if (!alive.current || selected !== selection.current) return;
-      setMessages(previous => previous.some(item => item.id === message.id) ? previous : [...previous, message]); setDraft(''); retry.current = null;
+      setMessages(previous => previous.some(item => item.id === message.id) ? previous : [...previous, message]);
+      if (rawContent === draft) setDraft('');
+      retry.current = null;
       const detail = await transport.request<Conversation>(`/conversations/${conversation.id}`);
       if (!alive.current || selected !== selection.current) return;
       setCurrent(detail); await list(); await generate(detail, message);
     } catch (reason) { if (selected === selection.current) { report(reason); void recover(conversation).catch(report); } }
     finally { if (alive.current && selected === selection.current) setBusy(false); }
+  };
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    await sendText(draft);
   };
   const retryGeneration = async () => {
     const last = messages.at(-1); if (!current || last?.role !== 'user' || busy) return;
@@ -392,37 +437,31 @@ export function AccountChat() {
       return '';
     }
   };
-  const conversationsPanel = (
-    <div className="flex h-full flex-col gap-3">
-      <button
-        className="btn btn-primary flex w-full items-center justify-center gap-2 whitespace-nowrap !py-2.5 text-xs font-medium"
-        disabled={busy}
-        onClick={() => { setShowChatsDrawer(false); void create(); }}
-      >
-        <Plus size={15}/>New Chat
-      </button>
-      <nav aria-label="Saved conversations" className="scrollbar flex-1 space-y-1.5 overflow-y-auto pr-1">
-        {conversations.map(item => (
-          <button
-            key={item.id}
-            disabled={busy || historyLoading}
-            onClick={() => { setShowChatsDrawer(false); void open(item); }}
-            className={`block w-full rounded-xl border px-3 py-2.5 text-left text-xs transition ${
-              current?.id === item.id
-                ? 'border-rose/70 bg-plum/90 shadow-sm'
-                : 'border-white/5 bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.05]'
-            }`}
-          >
-            <span className="block truncate font-medium text-ivory">{item.title}</span>
-            {item.archived_at && (
-              <span className="mt-0.5 block text-[11px] text-lavender/70">Archived</span>
-            )}
-          </button>
-        ))}
-      </nav>
-      {cursor && <button className="text-left text-xs text-blush hover:underline" onClick={() => void list(cursor).catch(report)}>Load more chats</button>}
-    </div>
-  );
+  const getDayKey = (iso?: string) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  };
+  const formatDayLabel = (iso?: string) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+    const yest = new Date(now);
+    yest.setDate(now.getDate() - 1);
+    const yestKey = `${yest.getFullYear()}-${yest.getMonth()}-${yest.getDate()}`;
+    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    if (key === todayKey) return 'Today';
+    if (key === yestKey) return 'Yesterday';
+    return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(d);
+  };
+  useEffect(() => {
+    const el = composerRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+  }, [draft]);
   const profileRailContent = (
     <div className="space-y-4">
       <div className="overflow-hidden rounded-2xl border border-white/10">
@@ -462,13 +501,11 @@ export function AccountChat() {
       </div>
     </div>
   );
-  return <div className="mx-auto grid h-[calc(100dvh-10.5rem)] min-h-[520px] max-w-7xl gap-4 md:grid-cols-[230px_1fr] xl:grid-cols-[235px_1fr_255px]">
-    <aside className="hidden md:flex panel flex-col overflow-hidden p-3.5">{conversationsPanel}</aside>
+  return <div className="mx-auto grid h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-10.5rem)] min-h-[500px] max-w-6xl gap-4 xl:grid-cols-[1fr_280px]">
     <section className="relative flex min-h-0 flex-col overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-b from-[#221a2d]/95 via-[#1a1423]/95 to-[#17131e] shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
       <header className="relative flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#231b2c]/85 px-4 py-3 backdrop-blur-xl">
         <div className="pointer-events-none absolute -left-8 -top-8 h-24 w-44 rounded-full bg-[#C77D96]/15 blur-2xl" />
         <div className="flex items-center gap-2.5 min-w-0">
-          <button type="button" onClick={() => setShowChatsDrawer(true)} aria-label="Open conversations" className="md:hidden rounded-xl border border-white/10 bg-charcoal/80 p-2 text-lavender hover:text-ivory"><MessageSquare size={16}/></button>
           <div className="relative shrink-0">
             <img src="/shanaya-portrait.jpg" alt="Shanaya" className="h-10 w-10 rounded-full object-cover ring-2 ring-[#C77D96]/50"/>
             <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#231b2c] bg-emerald-400"/>
@@ -526,88 +563,127 @@ export function AccountChat() {
         </div>
       </header>
 
-      <div ref={scroll} onScroll={() => { const node = scroll.current; if (node) nearBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < 100; }} className="scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-3.5 py-4 sm:px-6" aria-live="polite">
-        <div className="mx-auto flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-lavender/90">
+      <div
+        ref={scroll}
+        onScroll={() => {
+          const node = scroll.current;
+          if (!node) return;
+          const distFromBottom = node.scrollHeight - node.scrollTop - node.clientHeight;
+          nearBottom.current = distFromBottom < 100;
+          setShowJumpToBottom(distFromBottom > 240);
+        }}
+        style={{ backgroundImage: 'radial-gradient(rgba(233,198,181,0.05) 1px, transparent 1px)', backgroundSize: '20px 20px' }}
+        className="scrollbar relative min-h-0 flex-1 overflow-y-auto px-3.5 py-4 sm:px-6"
+        aria-live="polite"
+      >
+        <div className="mx-auto mb-4 flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-lavender/90 backdrop-blur-sm">
           <Lock size={11} className="text-champagne" />
           <span>Private conversation with {personaProfile.display_name}</span>
         </div>
-        {!current && <p className="muted text-center text-sm">Create or select a conversation to start chatting with Shanaya.</p>}
+        {!current && <p className="muted text-center text-sm">Loading your private conversation with Shanaya…</p>}
         {historyLoading && <p role="status" className="muted text-center text-sm">Loading messages…</p>}
-        {before !== null && <button className="mx-auto block text-xs text-blush hover:underline" disabled={historyLoading} onClick={() => void older()}>Load earlier messages</button>}
-        {messages.map(message => {
+        {before !== null && <button className="mx-auto mb-3 block text-xs text-blush hover:underline" disabled={historyLoading} onClick={() => void older()}>Load earlier messages</button>}
+        {messages.map((message, index) => {
           const isAssistant = message.role === 'assistant';
+          const prev = messages[index - 1];
+          const next = messages[index + 1];
+          const dayKey = getDayKey(message.created_at);
+          const showDayDivider = Boolean(dayKey && dayKey !== getDayKey(prev?.created_at));
+          const sameAsPrev = Boolean(!showDayDivider && prev && prev.role === message.role);
+          const sameAsNext = Boolean(next && next.role === message.role && getDayKey(next.created_at) === dayKey);
+          const isGroupEnd = !sameAsNext;
           const ts = formatTime(message.created_at);
           const reacted = message.reaction || '';
           const segments = splitMessageSegments(message.content);
           return (
-            <div key={message.id} data-message-role={message.role} className={`group flex items-end gap-2 ${isAssistant ? 'justify-start' : 'justify-end'}`}>
-              {isAssistant && <img src="/shanaya-portrait.jpg" alt="Shanaya" className="mb-1 h-7 w-7 shrink-0 rounded-full border border-rose/30 object-cover"/>}
-              <div className={`relative max-w-[84%] space-y-2 sm:max-w-[74%] ${isAssistant ? 'items-start' : 'items-end'} flex flex-col`}>
-                {segments.map((seg, idx) => {
-                  const isLastSeg = idx === segments.length - 1;
-                  const badge = isAssistant && isLastSeg && reacted ? (
-                    <button
-                      type="button"
-                      title="Remove reaction"
-                      aria-label={`Selected reaction ${reacted}, click to remove`}
-                      onClick={(e) => { e.stopPropagation(); toggleReaction(message.id, reacted); }}
-                      className="absolute -bottom-2.5 right-2 z-10 inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-rose/50 bg-[#231b2c] px-1.5 text-xs shadow-md transition hover:scale-110"
-                    >
-                      {reacted}
-                    </button>
-                  ) : null;
-
-                  return seg.kind === 'text' ? (
-                    <div
-                      key={idx}
-                      className={`relative whitespace-pre-wrap break-words rounded-[22px] px-4 py-2.5 text-sm leading-6 shadow-sm ${
-                        isAssistant
-                          ? 'rounded-tl-md border border-white/10 bg-[#2b2038]/90 text-[#F2EDE9]'
-                          : 'rounded-tr-md bg-gradient-to-br from-[#C77D96] to-[#9b5470] font-medium text-[#17131E] shadow-md'
-                      }`}
-                    >
-                      <div>{seg.text}</div>
-                      {ts && isLastSeg && (
-                        <span className={`mt-1 block text-[10px] ${isAssistant ? 'text-lavender/60' : 'text-[#17131E]/70 text-right'}`}>{ts}</span>
-                      )}
-                      {badge}
-                    </div>
-                  ) : (
-                    <div key={`${idx}:${seg.src}`} className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setLightboxImage({ src: seg.src, alt: seg.alt })}
-                        className="group/img relative block overflow-hidden rounded-[22px] rounded-tl-md border border-white/15 bg-[#1b1523] p-1.5 text-left shadow-lg transition hover:border-rose/50 focus:outline-none"
-                      >
-                        <img
-                          src={seg.src}
-                          alt={seg.alt}
-                          className="block max-h-80 w-auto rounded-[16px] object-cover transition group-hover/img:brightness-105"
-                        />
-                        {ts && isLastSeg && (
-                          <span className="mt-1 block px-1.5 pb-0.5 text-[10px] text-lavender/65">{ts}</span>
-                        )}
-                      </button>
-                      {badge}
-                    </div>
-                  );
-                })}
+            <div key={message.id}>
+              {showDayDivider && (
+                <div className="my-4 flex justify-center">
+                  <span className="rounded-full border border-white/10 bg-[#231b2c]/85 px-3 py-0.5 text-[10px] font-medium tracking-wide text-lavender/85 backdrop-blur-sm">
+                    {formatDayLabel(message.created_at)}
+                  </span>
+                </div>
+              )}
+              <div
+                data-message-role={message.role}
+                className={`group animate-chat-in flex items-end gap-2 ${sameAsPrev ? 'mt-1.5' : 'mt-4'} ${isAssistant ? 'justify-start' : 'justify-end'}`}
+              >
                 {isAssistant && (
-                  <div className={`flex items-center gap-1 pt-1 transition-opacity ${reacted ? 'opacity-0 group-hover:opacity-100' : 'opacity-80 sm:opacity-0 sm:group-hover:opacity-100'}`}>
-                    {['❤️', '✨', '🔥'].map(emoji => (
+                  isGroupEnd
+                    ? <img src="/shanaya-portrait.jpg" alt="Shanaya" className="mb-1 h-7 w-7 shrink-0 rounded-full border border-rose/30 object-cover"/>
+                    : <span className="w-7 shrink-0" aria-hidden="true" />
+                )}
+                <div className={`relative max-w-[85%] space-y-1.5 sm:max-w-[74%] ${isAssistant ? 'items-start' : 'items-end'} flex flex-col`}>
+                  {segments.map((seg, idx) => {
+                    const isLastSeg = idx === segments.length - 1;
+                    const badge = isAssistant && isLastSeg && reacted ? (
                       <button
-                        key={emoji}
                         type="button"
-                        onClick={() => toggleReaction(message.id, emoji)}
-                        className={`rounded-full px-1.5 py-0.5 text-[11px] transition ${
-                          reacted === emoji ? 'bg-rose/25 ring-1 ring-rose/50' : 'bg-white/5 hover:bg-white/10'
+                        title="Remove reaction"
+                        aria-label={`Selected reaction ${reacted}, click to remove`}
+                        onClick={(e) => { e.stopPropagation(); void toggleReaction(message.id, reacted); }}
+                        className="absolute -bottom-2.5 right-2 z-10 inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-rose/50 bg-[#231b2c] px-1.5 text-xs shadow-md transition hover:scale-110"
+                      >
+                        {reacted}
+                      </button>
+                    ) : null;
+
+                    return seg.kind === 'text' ? (
+                      <div
+                        key={idx}
+                        onDoubleClick={isAssistant ? () => void toggleReaction(message.id, '❤️') : undefined}
+                        className={`relative whitespace-pre-wrap break-words rounded-[22px] px-4 py-2.5 text-[15px] leading-[1.45] tracking-[-0.01em] shadow-sm ${
+                          isAssistant
+                            ? 'rounded-tl-md border border-white/10 bg-[#2b2038]/92 text-[#F5EFF7]'
+                            : 'rounded-tr-md bg-gradient-to-br from-[#C77D96] to-[#9b5470] font-medium text-[#17131E] shadow-md'
                         }`}
                       >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                        <div>{seg.text}</div>
+                        {ts && isLastSeg && (
+                          <span className={`mt-1 flex items-center gap-1 text-[10px] ${isAssistant ? 'text-lavender/60' : 'justify-end text-[#17131E]/70'}`}>
+                            <span>{ts}</span>
+                            {!isAssistant && <CheckCheck size={12} className="opacity-80" aria-hidden="true" />}
+                          </span>
+                        )}
+                        {badge}
+                      </div>
+                    ) : (
+                      <div key={`${idx}:${seg.src}`} className="relative" onDoubleClick={isAssistant ? () => void toggleReaction(message.id, '❤️') : undefined}>
+                        <button
+                          type="button"
+                          onClick={() => setLightboxImage({ src: seg.src, alt: seg.alt })}
+                          className="group/img relative block overflow-hidden rounded-[22px] rounded-tl-md border border-white/15 bg-[#1b1523] p-1.5 text-left shadow-lg transition hover:border-rose/50 focus:outline-none"
+                        >
+                          <img
+                            src={seg.src}
+                            alt={seg.alt}
+                            className="block max-h-80 w-auto rounded-[16px] object-cover transition group-hover/img:brightness-105"
+                          />
+                          {ts && isLastSeg && (
+                            <span className="mt-1 block px-1.5 pb-0.5 text-[10px] text-lavender/65">{ts}</span>
+                          )}
+                        </button>
+                        {badge}
+                      </div>
+                    );
+                  })}
+                  {isAssistant && (
+                    <div className={`flex items-center gap-1 pt-0.5 transition-opacity ${reacted ? 'opacity-0 group-hover:opacity-100' : 'opacity-80 sm:opacity-0 sm:group-hover:opacity-100'}`}>
+                      {['❤️', '✨', '🔥'].map(emoji => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => void toggleReaction(message.id, emoji)}
+                          className={`rounded-full px-1.5 py-0.5 text-[11px] transition ${
+                            reacted === emoji ? 'bg-rose/25 ring-1 ring-rose/50' : 'bg-white/5 hover:bg-white/10'
+                          }`}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           );
@@ -663,6 +739,21 @@ export function AccountChat() {
         )}
       </div>
 
+      {showJumpToBottom && (
+        <div className="pointer-events-none relative z-20 flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              if (scroll.current) scroll.current.scrollTo({ top: scroll.current.scrollHeight, behavior: 'smooth' });
+              setShowJumpToBottom(false);
+            }}
+            className="pointer-events-auto -mt-10 mb-2 inline-flex items-center gap-1.5 rounded-full border border-rose/40 bg-[#231b2c]/95 px-3 py-1.5 text-xs font-medium text-ivory shadow-lg backdrop-blur-md transition hover:border-rose/70 hover:bg-[#2d2139]"
+          >
+            <span>Jump to latest</span>
+            <ArrowDown size={13} className="text-blush" />
+          </button>
+        </div>
+      )}
       {error && <p role="alert" className="px-4 py-2 text-xs text-[#f2a6ad] bg-rose/10 border-t border-rose/20">{error}</p>}
       {((messages.at(-1)?.role === 'user' && !busy) || error) && (
         <div className="flex flex-wrap gap-4 border-t border-white/5 px-4 py-1.5 text-xs text-blush">
@@ -671,24 +762,74 @@ export function AccountChat() {
         </div>
       )}
 
-      {current && !current.archived_at && (
-        <div className="scrollbar flex gap-2 overflow-x-auto border-t border-white/5 px-4 pt-2.5 pb-1">
-          {quickChips.map(chip => (
-            <button
-              key={chip.label}
-              type="button"
-              disabled={busy || historyLoading}
-              onClick={() => setDraft(chip.prompt)}
-              className="shrink-0 rounded-full border border-white/10 bg-charcoal/80 px-3 py-1 text-[11px] text-lavender transition hover:border-rose/40 hover:text-ivory"
-            >
-              {chip.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <form onSubmit={send} className="px-3.5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
-        <div className="flex items-center gap-2 rounded-full border border-white/15 bg-[#130f1a]/90 p-1.5 pl-3 transition focus-within:border-[#C77D96]/60 focus-within:shadow-[0_0_24px_rgba(199,125,150,0.2)]">
+      <form ref={sparksRef as unknown as React.RefObject<HTMLFormElement>} onSubmit={send} className="relative px-3.5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
+        {showSparks && current && !current.archived_at && (
+          <div className="animate-chat-in absolute bottom-full left-3.5 z-30 mb-2.5 w-[calc(100%-1.75rem)] max-w-[360px] rounded-[22px] border border-white/15 bg-[#1b1324]/95 p-3 shadow-[0_20px_55px_rgba(0,0,0,0.72)] ring-1 ring-rose/15 backdrop-blur-xl sm:left-5">
+            <div className="mb-2.5 flex items-center justify-between px-0.5">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-champagne">
+                <Sparkles size={12} />
+                <span>Quick Sparks</span>
+              </span>
+              <button
+                type="button"
+                aria-label="Close quick sparks"
+                onClick={() => setShowSparks(false)}
+                className="rounded-full p-1 text-lavender/70 transition hover:bg-white/10 hover:text-ivory"
+              >
+                <X size={13} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {instantActions.map(action => (
+                <button
+                  key={action.label}
+                  type="button"
+                  disabled={busy || activeAttempt || historyLoading}
+                  onClick={() => void sendText(action.prompt)}
+                  className={`group flex items-center gap-2.5 rounded-2xl border bg-gradient-to-br p-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 ${action.style}`}
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-black/30 text-base shadow-inner transition-transform duration-200 group-hover:scale-110">
+                    {action.emoji}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-semibold text-ivory">{action.label}</span>
+                    <span className="block truncate text-[10px] text-lavender/75">{action.sub}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2.5">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-lavender/65 mr-0.5">Delhi:</span>
+              {contextPrompts.map(item => (
+                <button
+                  key={item.label}
+                  type="button"
+                  disabled={busy || activeAttempt || historyLoading}
+                  onClick={() => { setDraft(item.prompt); setShowSparks(false); composerRef.current?.focus(); }}
+                  className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] text-blush transition hover:border-rose/50 hover:bg-rose/15"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="flex items-end gap-1.5 rounded-[26px] border border-white/15 bg-[#130f1a]/90 p-1.5 pl-2.5 transition focus-within:border-[#C77D96]/60 focus-within:shadow-[0_0_24px_rgba(199,125,150,0.2)]">
+          <button
+            type="button"
+            title="Quick Sparks & 1-Tap Actions"
+            aria-label="Toggle Quick Sparks"
+            aria-expanded={showSparks}
+            disabled={!current || !!current.archived_at || historyLoading}
+            onClick={() => setShowSparks(prev => !prev)}
+            className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition ${
+              showSparks
+                ? 'bg-rose/25 text-blush ring-1 ring-rose/50'
+                : 'text-champagne hover:bg-white/10 hover:text-blush'
+            }`}
+          >
+            <Sparkles size={17}/>
+          </button>
           <button
             type="button"
             title="Ask Shanaya for a candid selfie"
@@ -699,7 +840,25 @@ export function AccountChat() {
           >
             <Camera size={17}/>
           </button>
-          <input aria-label="Message Shanaya" placeholder={current?.archived_at ? 'Restore this conversation to write' : 'Message Shanaya…'} className="min-w-0 flex-1 bg-transparent py-2 text-sm text-ivory outline-none placeholder:text-lavender/50" maxLength={8000} value={draft} onChange={e => setDraft(e.target.value)} disabled={!current || !!current.archived_at || historyLoading}/>
+          <textarea
+            ref={composerRef}
+            rows={1}
+            aria-label="Message Shanaya"
+            placeholder={current?.archived_at ? 'Restore this conversation to write' : 'Message Shanaya…'}
+            className="scrollbar max-h-[120px] min-h-[36px] min-w-0 flex-1 resize-none bg-transparent py-2 text-[15px] leading-snug text-ivory outline-none placeholder:text-lavender/50"
+            maxLength={8000}
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (current && !current.archived_at && draft.trim() && !busy && !activeAttempt && !historyLoading) {
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }
+            }}
+            disabled={!current || !!current.archived_at || historyLoading}
+          />
           {activeAttempt ? (
             <button type="button" title="Stop generation" aria-label="Stop generation" onClick={() => void stop()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-rose/40 bg-rose/15 text-blush transition hover:bg-rose/25"><Square size={14}/></button>
           ) : (
@@ -739,14 +898,6 @@ export function AccountChat() {
       )}
     </section>
     <aside className="hidden xl:block panel h-fit p-4">{profileRailContent}</aside>
-    {showChatsDrawer && (
-      <div className="fixed inset-0 z-50 flex md:hidden bg-black/75" onClick={() => setShowChatsDrawer(false)}>
-        <div className="h-full w-72 max-w-[85vw] border-r border-white/10 bg-[#1b1621] p-4 shadow-2xl" onClick={e => e.stopPropagation()}>
-          <div className="mb-3 flex items-center justify-between"><span className="font-serif text-lg text-ivory">Conversations</span><button type="button" onClick={() => setShowChatsDrawer(false)} className="rounded-lg p-1 text-lavender hover:text-ivory"><X size={16}/></button></div>
-          <div className="h-[calc(100%-2.5rem)]">{conversationsPanel}</div>
-        </div>
-      </div>
-    )}
     {showProfileRail && (
       <div className="fixed inset-0 z-50 flex justify-end xl:hidden bg-black/75" onClick={() => setShowProfileRail(false)}>
         <div className="scrollbar h-full w-80 max-w-[88vw] overflow-y-auto border-l border-white/10 bg-[#1b1621] p-4 shadow-2xl" onClick={e => e.stopPropagation()}>

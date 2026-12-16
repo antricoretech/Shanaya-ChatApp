@@ -117,10 +117,9 @@ def test_canonical_shanaya_mehra_profile_in_prompt():
         "Shanaya Mehra",
         "22",
         "14 November",
-        "Indiranagar, Bengaluru",
-        "Pune",
-        "Mindfulness counselor",
-        "pottery",
+        "Delhi",
+        "luxury bikini and resort wear designer",
+        "aquatic fashion",
         "herbal tea",
         "IST",
     ):

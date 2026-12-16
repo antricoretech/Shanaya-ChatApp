@@ -1,5 +1,20 @@
 import type { Metadata, Viewport } from 'next';
+import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-dm',
+  display: 'swap',
+});
+
+const cormorant = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-cormorant',
+  display: 'swap',
+});
 import { AuthProvider } from '../lib/auth-context';
 import { AppProvider } from '../lib/app-context';
 import { AppShell } from './components/AppShell';
@@ -110,7 +125,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   };
 
   return (
-    <html lang="en">
+    <html lang="en" className={`${plusJakarta.variable} ${cormorant.variable}`}>
       <body>
         <script
           type="application/ld+json"

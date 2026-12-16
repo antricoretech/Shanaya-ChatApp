@@ -547,6 +547,15 @@ async def private_generate(
                         else "Here's a cute photo just for you ✨"
                     )
                 approved = f"{approved}\n\n![Shanaya]({img_result['url']})"
+            else:
+                import re as _re
+                if _re.search(r"\b(here(?:'s| is)|yeh lo|attached|sending you)\b.*\b(selfie|pic|photo|image)\b", approved, _re.I):
+                    hinglish_hint = bool(_re.search(r"\b(bhejo|dikhao|tum|tera|meri|mera|karo|yaar|kya|apna|koi)\b", last_user_text, _re.I))
+                    approved = (
+                        "Arre, abhi camera thoda glitch ho raha hai — ek minute baad phir se maango, click karke bhejti hoon! ✨"
+                        if hinglish_hint
+                        else "Ugh, my camera just glitched for a second — ask me again in a moment so I can send it properly! ✨"
+                    )
         except Exception as img_err:
             logger.warning("chat_image_task_failed", extra={"error": str(img_err)})
             if not image_task.done():
