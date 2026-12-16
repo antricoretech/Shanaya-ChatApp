@@ -98,6 +98,7 @@ class Settings(BaseSettings):
     image_provider_mode: Literal["disabled", "pixverse", "mock", "free_test", "production"] = "disabled"
     pixverse_image_model: str = "seedream-4.0"
     pixverse_relax_mode: bool = True
+    image_fallback_enabled: bool = Field(default=False, validation_alias=AliasChoices("SHANAYA_IMAGE_FALLBACK_ENABLED", "IMAGE_FALLBACK_ENABLED", "image_fallback_enabled"))
     pixverse_cli_bin: str | None = None
     persona_face_ref: str | None = None
     image_api_url: str | None = None
