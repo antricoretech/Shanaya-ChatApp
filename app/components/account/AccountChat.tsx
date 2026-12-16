@@ -318,7 +318,7 @@ export function AccountChat() {
         }
         else if (event.type === 'generation_started') setAttempt(event.generation);
         else if (event.type === 'generation_completed') { value = event.generation; }
-        else if (event.type === 'generation_failed') { setError(`Response unavailable (${event.code}). Recover its saved status before retrying.`); }
+        else if (event.type === 'generation_failed') { setError("Shanaya couldn't reply right now. Please tap Retry reply in a moment."); }
         else if (event.type === 'generation_cancelled') setError(`Generation stopped (${event.reason}).`);
       }, controller.signal);
     } finally {
@@ -763,8 +763,8 @@ export function AccountChat() {
       {error && <p role="alert" className="px-4 py-2 text-xs text-[#f2a6ad] bg-rose/10 border-t border-rose/20">{error}</p>}
       {((messages.at(-1)?.role === 'user' && !busy) || error) && (
         <div className="flex flex-wrap gap-4 border-t border-white/5 px-4 py-1.5 text-xs text-blush">
-          {messages.at(-1)?.role === 'user' && !busy && (!activeAttempt || attempt?.status === 'pending') && <button type="button" onClick={() => void retryGeneration()}>{attempt?.status === 'pending' ? 'Continue saved attempt' : 'Retry AI response'}</button>}
-          {current && (error || attempt?.status === 'pending') && <button type="button" onClick={() => void recover().catch(report)}>Recover saved status</button>}
+          {messages.at(-1)?.role === 'user' && !busy && (!activeAttempt || attempt?.status === 'pending') && <button type="button" onClick={() => void retryGeneration()}>{attempt?.status === 'pending' ? 'Continue reply' : 'Retry reply'}</button>}
+          {current && (error || attempt?.status === 'pending') && <button type="button" onClick={() => void recover().catch(report)}>Refresh status</button>}
         </div>
       )}
 

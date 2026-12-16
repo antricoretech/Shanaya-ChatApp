@@ -32,7 +32,7 @@ test('explicit model unload preserves saved user text and manual recovery persis
     // No automatic replay: restoration alone must not create an attempt or reply.
     expect((await (await page.request.get(`${path}/generations`)).json()).items).toHaveLength(0);
     await expect(page.locator('[data-message-role="assistant"]')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Retry AI response', exact: true }).click();
+    await page.getByRole('button', { name: 'Retry reply', exact: true }).click();
     await expect(page.locator('[data-message-role="assistant"]')).toHaveCount(1, { timeout: 95000 });
     await expect(page.getByRole('button', { name: 'Stop generation' })).toHaveCount(0);
     const states = (await (await page.request.get(`${path}/generations`)).json()).items;

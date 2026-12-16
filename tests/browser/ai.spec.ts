@@ -48,8 +48,8 @@ test('stop, explicit retry, mode changes, deletion and account switching fence s
   await signup(page, request, address()); await page.getByRole('button', { name: 'New conversation', exact: true }).click();
   await page.getByLabel('Message Shanaya', { exact: true }).fill('__mock_slow__ stop before output'); await page.getByRole('button', { name: 'Send message', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Stop generation' })).toBeVisible(); await page.getByRole('button', { name: 'Stop generation' }).click();
-  await expect(page.getByRole('button', { name: 'Retry AI response' })).toBeVisible(); expect(await page.locator(reply).count()).toBe(0);
-  await page.getByRole('button', { name: 'Retry AI response' }).click(); await expect(page.getByRole('button', { name: 'Stop generation' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry reply' })).toBeVisible(); expect(await page.locator(reply).count()).toBe(0);
+  await page.getByRole('button', { name: 'Retry reply' }).click(); await expect(page.getByRole('button', { name: 'Stop generation' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send message', exact: true })).toBeDisabled(); // empty composer
   expect(await page.locator(reply).count()).toBe(0);
   page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Delete conversation' }).click();
@@ -63,7 +63,7 @@ test('refresh during generation recovers status without replaying and rejected t
   await page.getByLabel('Message Shanaya', { exact: true }).fill('__mock_slow__ refresh during inference'); await page.getByRole('button', { name: 'Send message', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Stop generation' })).toBeVisible(); await page.reload();
   await page.getByRole('navigation', { name: 'Saved conversations' }).getByRole('button').first().click();
-  await expect(page.getByRole('button', { name: 'Retry AI response' })).toBeVisible({ timeout: 25000 });
+  await expect(page.getByRole('button', { name: 'Retry reply' })).toBeVisible({ timeout: 25000 });
   expect(await page.locator(reply).count()).toBe(0);
   await page.getByLabel('Message Shanaya', { exact: true }).fill('__mock_reject__'); await page.getByRole('button', { name: 'Send message', exact: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'safety_blocked' })).toBeVisible();
