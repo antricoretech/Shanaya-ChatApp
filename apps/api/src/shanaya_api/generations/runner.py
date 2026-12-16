@@ -121,7 +121,7 @@ def _build_cloud_system_prompt(mode_label: str, lang_pref_val: str | None, wants
 async def private_generate(
     adapter, engine, snapshot, settings, request_id, cancellation,
     resources=None, embedding_provider=None, generation_id=None, lease_token=None,
-    conversation_id=None,
+    conversation_id=None, on_preliminary_text=None,
 ):
     pipeline_started = time.monotonic()
     capabilities = await adapter.capabilities()
@@ -481,6 +481,7 @@ async def private_generate(
         _REFUSAL_RE = _refusal_re.compile(
             r"(?:"
             r"can'?t engage in that kind of explicit|cannot engage in.*explicit|"
+            r"can'?t send.*explicit|cannot send.*explicit|unable to send.*explicit|explicit images|"
             r"explicit sexual content|emotional connection and comfort instead|"
             r"cannot fulfill this request|can'?t fulfill this request|"
             r"i'?m unable to generate.*explicit|not comfortable.*explicit|"
@@ -534,6 +535,11 @@ async def private_generate(
     ).strip()
     gate_seconds = time.monotonic() - gate_started
     if image_task is not None:
+        if on_preliminary_text is not None and approved:
+            try:
+                on_preliminary_text(approved)
+            except Exception:
+                pass
         try:
             async with asyncio.timeout(190):
                 img_result = await image_task
@@ -549,7 +555,7 @@ async def private_generate(
                 approved = f"{approved}\n\n![Shanaya]({img_result['url']})"
             else:
                 import re as _re
-                if _re.search(r"\b(here(?:'s| is)|yeh lo|attached|sending you)\b.*\b(selfie|pic|photo|image)\b", approved, _re.I):
+                if _re.search(r"\b(here(?:'s| is)|yeh lo|attached|sending you)\b.*\b(selfie|pic|photo|image)\b|\b(can'?t|cannot|unable to)\s+send\b.*\b(explicit|images?|photos?|pics?|selfies?)\b", approved, _re.I):
                     hinglish_hint = bool(_re.search(r"\b(bhejo|dikhao|tum|tera|meri|mera|karo|yaar|kya|apna|koi)\b", last_user_text, _re.I))
                     approved = (
                         "Arre, abhi camera thoda glitch ho raha hai — ek minute baad phir se maango, click karke bhejti hoon! ✨"
@@ -658,6 +664,15 @@ async def deliver(request, state, snapshot, token, identity):
                     )
                 )
             return
+        prelim_text_box: list[str] = []
+        prelim_ready = asyncio.Event()
+        prelim_delivered = ""
+
+        def _on_preliminary(text: str) -> None:
+            if not prelim_text_box and text:
+                prelim_text_box.append(text)
+                prelim_ready.set()
+
         producer = asyncio.create_task(
             private_generate(
                 adapter, engine, snapshot, settings, UUID(rid), cancellation,
@@ -666,14 +681,19 @@ async def deliver(request, state, snapshot, token, identity):
                 generation_id=state.id,
                 lease_token=token,
                 conversation_id=state.conversation_id,
+                on_preliminary_text=_on_preliminary,
             )
         )
         monitor = asyncio.create_task(watch())
         async with asyncio.timeout(settings.generation_total_seconds):
             while not producer.done():
+                prelim_waiter = asyncio.create_task(prelim_ready.wait()) if not prelim_delivered else None
+                wait_set = [producer, monitor] + ([prelim_waiter] if prelim_waiter else [])
                 finished, _ = await asyncio.wait(
-                    (producer, monitor), timeout=2, return_when=asyncio.FIRST_COMPLETED
+                    wait_set, timeout=2, return_when=asyncio.FIRST_COMPLETED
                 )
+                if prelim_waiter and not prelim_waiter.done():
+                    prelim_waiter.cancel()
                 if monitor in finished:
                     reason = await monitor
                     await stop_tasks()
@@ -687,7 +707,11 @@ async def deliver(request, state, snapshot, token, identity):
                     )
                     yield frame(GenerationCancelled(**envelope(), reason=reason))
                     return
-                if not finished:
+                if not prelim_delivered and prelim_text_box:
+                    if await can_deliver(resources, settings, identity):
+                        prelim_delivered = prelim_text_box[0]
+                        yield frame(ApprovedTextDelta(**envelope(), text=prelim_delivered))
+                elif not finished:
                     yield ": composing\n\n"
             approved, result, timings, citation_ids = await producer
             if monitor.done():
@@ -746,14 +770,19 @@ async def deliver(request, state, snapshot, token, identity):
             await asyncio.gather(monitor, return_exceptions=True)
             # All emitted text has already passed the complete gate and committed.
             # Check captured-session authority before each bounded delivery batch.
-            for start in range(0, len(approved), 80):
+            remaining_text = (
+                approved[len(prelim_delivered):]
+                if prelim_delivered and approved.startswith(prelim_delivered)
+                else approved
+            )
+            for start in range(0, len(remaining_text), 80):
                 if not await can_deliver(resources, settings, identity):
                     yield frame(
                         GenerationCancelled(**envelope(), reason="session_expired")
                     )
                     return
                 yield frame(
-                    ApprovedTextDelta(**envelope(), text=approved[start : start + 80])
+                    ApprovedTextDelta(**envelope(), text=remaining_text[start : start + 80])
                 )
                 await asyncio.sleep(0.01)
             yield frame(GenerationCompleted(**envelope(), generation=state))

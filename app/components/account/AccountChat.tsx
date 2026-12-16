@@ -309,7 +309,13 @@ export function AccountChat() {
     try {
       await transport.streamGeneration(conversation.id, value.id, event => {
         if (!alive.current || selected !== selection.current) return;
-        if (event.type === 'text_delta') setApprovedText(previous => previous + event.text);
+        if (event.type === 'text_delta') {
+          setApprovedText(previous => previous + event.text);
+          if (isLikelyPhotoRequest(message.content)) {
+            setReadingPhase(false);
+            setPacingHold(false);
+          }
+        }
         else if (event.type === 'generation_started') setAttempt(event.generation);
         else if (event.type === 'generation_completed') { value = event.generation; }
         else if (event.type === 'generation_failed') { setError(`Response unavailable (${event.code}). Recover its saved status before retrying.`); }
@@ -688,8 +694,8 @@ export function AccountChat() {
             </div>
           );
         })}
-        {approvedText && !readingPhase && !pacingHold && (
-          <div data-approved-text className="flex items-end gap-2 justify-start">
+        {approvedText && (!readingPhase && (!pacingHold || expectingPhoto)) && (
+          <div data-approved-text className="flex items-end gap-2 justify-start mt-4">
             <img src="/shanaya-portrait.jpg" alt="Shanaya" className="mb-1 h-7 w-7 shrink-0 rounded-full border border-rose/30 object-cover"/>
             <div className="flex max-w-[84%] flex-col items-start space-y-2 sm:max-w-[74%]">
               {splitMessageSegments(approvedText).map((seg, idx) =>
@@ -711,8 +717,8 @@ export function AccountChat() {
             </div>
           </div>
         )}
-        {activeAttempt && !readingPhase && (!approvedText || pacingHold) && (
-          <div role="status" className="flex items-end gap-2 justify-start">
+        {activeAttempt && !readingPhase && (!approvedText || pacingHold || expectingPhoto) && (
+          <div role="status" className="flex items-end gap-2 justify-start mt-2">
             <img src="/shanaya-portrait.jpg" alt="Shanaya" className="mb-1 h-7 w-7 shrink-0 rounded-full border border-rose/30 object-cover"/>
             {attempt.status === 'cancelling' ? (
               <div className="inline-flex items-center gap-1.5 rounded-[22px] rounded-tl-md border border-white/10 bg-[#2b2038]/90 px-4 py-2.5 text-xs text-lavender">
