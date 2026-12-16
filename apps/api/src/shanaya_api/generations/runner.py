@@ -444,6 +444,22 @@ async def private_generate(
         raw_text = await _collect_stream(request, use_timed=True)
     except ProviderError as stream_err:
         if (
+            is_cloud
+            and stream_err.code in (ProviderErrorCode.UNAVAILABLE, ProviderErrorCode.TIMEOUT)
+        ):
+            await asyncio.sleep(1.0)
+            transient_retry_req = GenerationRequest(
+                request_id=uuid4(),
+                model=capabilities[0],
+                messages=assembly.messages,
+                settings=parameters,
+                timeouts=request.timeouts,
+                persona_version=assembly.persona_version,
+                prompt_version=assembly.prompt_version,
+                policy_version=assembly.policy_version,
+            )
+            raw_text = await _collect_stream(transient_retry_req, use_timed=False)
+        elif (
             can_soft_recover
             and stream_err.code == ProviderErrorCode.INVALID_RESPONSE
             and getattr(stream_err, "diagnostic", None) in ("empty_final_text", "reasoning_or_tool_channel")
