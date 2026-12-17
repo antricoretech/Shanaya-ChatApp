@@ -70,42 +70,43 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
   const activeTile = tiles.find((t) => t.id === hoveredId) ?? null;
 
   return (
-    <section className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] border border-white/10 bg-gradient-to-br from-[#1f1729] via-[#17121f] to-[#120e19] p-4 shadow-[0_24px_70px_rgba(0,0,0,0.45)] sm:p-6">
+    <section className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] border border-white/10 bg-gradient-to-br from-[#1f1729] via-[#17121f] to-[#120e19] p-3.5 shadow-[0_24px_70px_rgba(0,0,0,0.45)] sm:p-6">
       <div className="pointer-events-none absolute -left-24 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-[#C77D96]/12 blur-3xl" />
       <div className="pointer-events-none absolute -right-20 -bottom-20 h-64 w-64 rounded-full bg-[#D5AE78]/10 blur-3xl" />
 
-      <div className="relative z-10 grid gap-4 sm:gap-5 lg:grid-cols-[0.82fr_1.48fr] lg:items-center">
+      <div className="relative z-10 grid gap-3 sm:gap-5 lg:grid-cols-[0.82fr_1.48fr] lg:items-center">
         {/* Left: Shanaya's Live Note + Dynamic Mood Readout */}
-        <div className="space-y-3 sm:space-y-4">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-champagne/30 bg-champagne/10 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-medium tracking-wider text-champagne">
+        <div className="space-y-2.5 sm:space-y-4">
+          <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-champagne/30 bg-champagne/10 px-3 py-1 text-[11px] font-medium tracking-wider text-champagne">
             <Sparkles size={12} />
             <span>SHANAYA&apos;S NOTE</span>
           </div>
 
-          <div>
-            <h3 className="font-serif text-2xl leading-tight text-ivory sm:text-4xl">
+          <div className="flex items-baseline justify-between gap-2 sm:block">
+            <h3 className="font-serif text-xl leading-tight text-ivory sm:text-4xl">
               What&apos;s your vibe <em className="text-blush">tonight?</em>
             </h3>
-            <p className="mt-1 sm:mt-2 text-xs leading-5 text-lavender/85 sm:text-sm">
-              {activeTile
-                ? `${activeTile.emoji} ${activeTile.label} — ${activeTile.hint}`
-                : 'Tap any mood card to jump straight into chat.'}
-            </p>
+            <span className="shrink-0 text-[10px] font-medium text-lavender/70 lg:hidden">Swipe →</span>
           </div>
+          <p className="hidden sm:block text-xs leading-5 text-lavender/85 sm:text-sm">
+            {activeTile
+              ? `${activeTile.emoji} ${activeTile.label} — ${activeTile.hint}`
+              : 'Tap any mood card to jump straight into chat.'}
+          </p>
 
-          {/* Minimalist Audio-Wave Quote Strip */}
-          <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:p-3.5 backdrop-blur-md">
+          {/* Compact Audio-Wave Quote Strip */}
+          <div className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2 sm:items-start sm:gap-3 sm:p-3.5 backdrop-blur-md">
             <div className="relative shrink-0">
               <img
                 src="/shanaya-portrait.jpg"
                 alt={personaProfile.display_name}
-                className="h-10 w-10 rounded-full border border-rose/50 object-cover"
+                className="h-8 w-8 sm:h-10 sm:w-10 rounded-full border border-rose/50 object-cover object-top"
               />
               <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#17121f] bg-emerald-400" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-ivory">{personaProfile.display_name}</span>
+                <span className="text-[11px] sm:text-xs font-semibold text-ivory">{personaProfile.display_name}</span>
                 <span className="inline-flex h-3 items-end gap-0.5" aria-hidden="true">
                   <span className="h-2 w-0.5 animate-pulse rounded-full bg-rose" />
                   <span className="h-3 w-0.5 animate-pulse rounded-full bg-blush [animation-delay:150ms]" />
@@ -113,15 +114,15 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
                   <span className="h-2.5 w-0.5 animate-pulse rounded-full bg-rose [animation-delay:450ms]" />
                 </span>
               </div>
-              <p className="mt-1 text-xs italic leading-5 text-[#dfd0de]">
+              <p className="mt-0.5 line-clamp-1 sm:line-clamp-none text-[11px] sm:text-xs italic leading-4 sm:leading-5 text-[#dfd0de]">
                 &ldquo;{personaProfile.opening_line}&rdquo;
               </p>
             </div>
           </div>
         </div>
 
-        {/* Right: Image-Free Gen-Z Neon-Glass Bento Vibe Deck */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+        {/* Right: Mobile Horizontal Snap Strip -> Desktop 3-col Bento Grid */}
+        <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-3 lg:overflow-visible lg:px-0 lg:pb-0">
           {tiles.map((tile) => {
             const meta = VIBE_META[tile.id] ?? {
               tag: 'VIBE',
@@ -135,7 +136,7 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
                 onClick={tile.onClick}
                 onMouseEnter={() => setHoveredId(tile.id)}
                 onMouseLeave={() => setHoveredId(null)}
-                className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#1e1727]/80 p-3 backdrop-blur-md transition-all duration-300 active:scale-[0.98] sm:hover:-translate-y-1 sm:p-4 ${meta.ring}`}
+                className={`group relative flex w-[148px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#1e1727]/85 p-3 backdrop-blur-md transition-all duration-300 active:scale-[0.97] lg:w-auto lg:shrink lg:hover:-translate-y-1 lg:p-4 ${meta.ring}`}
               >
                 {/* Soft ambient corner glow */}
                 <div
@@ -144,22 +145,22 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
 
                 {/* Top row: Glowing Emoji + Micro Tag */}
                 <div className="relative z-10 flex items-center justify-between gap-1.5">
-                  <span className="relative grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.05] text-base sm:text-lg transition-transform duration-300 group-hover:scale-110">
+                  <span className="relative grid h-8 w-8 lg:h-9 lg:w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.05] text-base lg:text-lg transition-transform duration-300 group-hover:scale-110">
                     {tile.emoji}
                   </span>
-                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[9px] font-semibold tracking-[0.12em] text-lavender/90">
+                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[8px] lg:px-2 lg:text-[9px] font-semibold tracking-[0.1em] text-lavender/90">
                     {meta.tag}
                   </span>
                 </div>
 
                 {/* Bottom row: Title + Hint + Touch-visible Arrow */}
-                <div className="relative z-10 mt-2.5 sm:mt-4">
-                  <p className="text-[13px] sm:text-sm font-semibold leading-snug text-ivory">{tile.label}</p>
-                  <div className="mt-0.5 sm:mt-1 flex items-center justify-between gap-1">
-                    <p className="line-clamp-1 text-[11px] text-lavender/80">{tile.hint}</p>
+                <div className="relative z-10 mt-2.5 lg:mt-4">
+                  <p className="truncate text-[13px] lg:text-sm font-semibold leading-snug text-ivory">{tile.label}</p>
+                  <div className="mt-0.5 lg:mt-1 flex items-center justify-between gap-1">
+                    <p className="line-clamp-1 text-[10px] lg:text-[11px] text-lavender/80">{tile.hint}</p>
                     <ArrowRight
                       size={12}
-                      className="shrink-0 text-blush/80 sm:-translate-x-1 sm:opacity-0 transition-all duration-300 sm:group-hover:translate-x-0 sm:group-hover:opacity-100"
+                      className="shrink-0 text-blush/80 lg:-translate-x-1 lg:opacity-0 transition-all duration-300 lg:group-hover:translate-x-0 lg:group-hover:opacity-100"
                     />
                   </div>
                 </div>
