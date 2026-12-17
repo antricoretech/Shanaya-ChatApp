@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, ChevronRight, Sparkles } from 'lucide-react';
 import { usePersonaProfile } from '../../lib/use-persona-profile';
 
 export interface MoodTile {
@@ -67,7 +67,44 @@ const VIBE_META: Record<string, { tag: string; glow: string; ring: string }> = {
 export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
   const personaProfile = usePersonaProfile();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const activeTile = tiles.find((t) => t.id === hoveredId) ?? null;
+
+  const updateScrollState = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    setCanScrollRight(maxScroll > 8 && el.scrollLeft < maxScroll - 8);
+    setScrollProgress(maxScroll > 0 ? Math.min(1, Math.max(0, el.scrollLeft / maxScroll)) : 0);
+  };
+
+  useEffect(() => {
+    updateScrollState();
+    const el = scrollRef.current;
+    if (!el || typeof window === 'undefined') return;
+    // Gentle initial peek nudge on mobile so users notice off-screen mood cards
+    const timer = window.setTimeout(() => {
+      if (el.scrollWidth > el.clientWidth && el.scrollLeft === 0) {
+        el.scrollTo({ left: 36, behavior: 'smooth' });
+        window.setTimeout(() => {
+          el.scrollTo({ left: 0, behavior: 'smooth' });
+        }, 480);
+      }
+    }, 650);
+    window.addEventListener('resize', updateScrollState);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', updateScrollState);
+    };
+  }, [tiles.length]);
+
+  const scrollNextMoods = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollBy({ left: 220, behavior: 'smooth' });
+  };
 
   return (
     <section className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] border border-white/10 bg-gradient-to-br from-[#1f1729] via-[#17121f] to-[#120e19] p-3.5 shadow-[0_24px_70px_rgba(0,0,0,0.45)] sm:p-6">
@@ -86,7 +123,16 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
             <h3 className="font-serif text-xl leading-tight text-ivory sm:text-4xl">
               What&apos;s your vibe <em className="text-blush">tonight?</em>
             </h3>
-            <span className="shrink-0 text-[10px] font-medium text-lavender/70 lg:hidden">Swipe →</span>
+            {canScrollRight && (
+              <button
+                type="button"
+                onClick={scrollNextMoods}
+                className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-blush transition hover:text-ivory lg:hidden"
+              >
+                <span>More</span>
+                <ChevronRight size={13} className="animate-pulse" />
+              </button>
+            )}
           </div>
           <p className="hidden sm:block text-xs leading-5 text-lavender/85 sm:text-sm">
             {activeTile
@@ -122,51 +168,86 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
         </div>
 
         {/* Right: Mobile Horizontal Snap Strip -> Desktop 3-col Bento Grid */}
-        <div className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-3 lg:overflow-visible lg:px-0 lg:pb-0">
-          {tiles.map((tile) => {
-            const meta = VIBE_META[tile.id] ?? {
-              tag: 'VIBE',
-              glow: 'bg-rose/20',
-              ring: 'hover:border-rose/50 hover:shadow-lg',
-            };
-            return (
-              <Link
-                key={tile.id}
-                href={tile.href}
-                onClick={tile.onClick}
-                onMouseEnter={() => setHoveredId(tile.id)}
-                onMouseLeave={() => setHoveredId(null)}
-                className={`group relative flex w-[148px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#1e1727]/85 p-3 backdrop-blur-md transition-all duration-300 active:scale-[0.97] lg:w-auto lg:shrink lg:hover:-translate-y-1 lg:p-4 ${meta.ring}`}
-              >
-                {/* Soft ambient corner glow */}
-                <div
-                  className={`pointer-events-none absolute -right-5 -top-5 h-20 w-20 rounded-full ${meta.glow} blur-2xl transition-opacity duration-300 group-hover:opacity-100 opacity-60`}
-                />
+        <div className="relative">
+          <div
+            ref={scrollRef}
+            onScroll={updateScrollState}
+            className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-3 lg:overflow-visible lg:px-0 lg:pb-0"
+          >
+            {tiles.map((tile) => {
+              const meta = VIBE_META[tile.id] ?? {
+                tag: 'VIBE',
+                glow: 'bg-rose/20',
+                ring: 'hover:border-rose/50 hover:shadow-lg',
+              };
+              return (
+                <Link
+                  key={tile.id}
+                  href={tile.href}
+                  onClick={tile.onClick}
+                  onMouseEnter={() => setHoveredId(tile.id)}
+                  onMouseLeave={() => setHoveredId(null)}
+                  className={`group relative flex w-[148px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#1e1727]/85 p-3 backdrop-blur-md transition-all duration-300 active:scale-[0.97] lg:w-auto lg:shrink lg:hover:-translate-y-1 lg:p-4 ${meta.ring}`}
+                >
+                  {/* Soft ambient corner glow */}
+                  <div
+                    className={`pointer-events-none absolute -right-5 -top-5 h-20 w-20 rounded-full ${meta.glow} blur-2xl transition-opacity duration-300 group-hover:opacity-100 opacity-60`}
+                  />
 
-                {/* Top row: Glowing Emoji + Micro Tag */}
-                <div className="relative z-10 flex items-center justify-between gap-1.5">
-                  <span className="relative grid h-8 w-8 lg:h-9 lg:w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.05] text-base lg:text-lg transition-transform duration-300 group-hover:scale-110">
-                    {tile.emoji}
-                  </span>
-                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[8px] lg:px-2 lg:text-[9px] font-semibold tracking-[0.1em] text-lavender/90">
-                    {meta.tag}
-                  </span>
-                </div>
-
-                {/* Bottom row: Title + Hint + Touch-visible Arrow */}
-                <div className="relative z-10 mt-2.5 lg:mt-4">
-                  <p className="truncate text-[13px] lg:text-sm font-semibold leading-snug text-ivory">{tile.label}</p>
-                  <div className="mt-0.5 lg:mt-1 flex items-center justify-between gap-1">
-                    <p className="line-clamp-1 text-[10px] lg:text-[11px] text-lavender/80">{tile.hint}</p>
-                    <ArrowRight
-                      size={12}
-                      className="shrink-0 text-blush/80 lg:-translate-x-1 lg:opacity-0 transition-all duration-300 lg:group-hover:translate-x-0 lg:group-hover:opacity-100"
-                    />
+                  {/* Top row: Glowing Emoji + Micro Tag */}
+                  <div className="relative z-10 flex items-center justify-between gap-1.5">
+                    <span className="relative grid h-8 w-8 lg:h-9 lg:w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.05] text-base lg:text-lg transition-transform duration-300 group-hover:scale-110">
+                      {tile.emoji}
+                    </span>
+                    <span className="rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[8px] lg:px-2 lg:text-[9px] font-semibold tracking-[0.1em] text-lavender/90">
+                      {meta.tag}
+                    </span>
                   </div>
-                </div>
-              </Link>
-            );
-          })}
+
+                  {/* Bottom row: Title + Hint + Touch-visible Arrow */}
+                  <div className="relative z-10 mt-2.5 lg:mt-4">
+                    <p className="truncate text-[13px] lg:text-sm font-semibold leading-snug text-ivory">{tile.label}</p>
+                    <div className="mt-0.5 lg:mt-1 flex items-center justify-between gap-1">
+                      <p className="line-clamp-1 text-[10px] lg:text-[11px] text-lavender/80">{tile.hint}</p>
+                      <ArrowRight
+                        size={12}
+                        className="shrink-0 text-blush/80 lg:-translate-x-1 lg:opacity-0 transition-all duration-300 lg:group-hover:translate-x-0 lg:group-hover:opacity-100"
+                      />
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Right-edge fade + animated chevron hint when more cards lie off-screen */}
+          {canScrollRight && (
+            <div className="pointer-events-none absolute inset-y-0 -right-1 flex items-center justify-end bg-gradient-to-l from-[#120e19] via-[#120e19]/75 to-transparent pl-6 pr-0.5 lg:hidden">
+              <button
+                type="button"
+                aria-label="Scroll more mood options"
+                onClick={scrollNextMoods}
+                className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border border-rose/35 bg-[#23192c]/95 text-blush shadow-lg backdrop-blur-md transition active:scale-90"
+              >
+                <ChevronRight size={15} className="animate-pulse" />
+              </button>
+            </div>
+          )}
+
+          {/* Scroll progress bar indicator on mobile */}
+          <div className="mt-2.5 flex items-center justify-center gap-1.5 lg:hidden" aria-hidden="true">
+            {[0, 1, 2].map((dot) => {
+              const activeDot = scrollProgress < 0.33 ? 0 : scrollProgress < 0.72 ? 1 : 2;
+              return (
+                <span
+                  key={dot}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    dot === activeDot ? 'w-5 bg-rose' : 'w-1.5 bg-white/20'
+                  }`}
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>
