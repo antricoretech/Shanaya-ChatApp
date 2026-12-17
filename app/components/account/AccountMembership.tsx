@@ -71,7 +71,19 @@ export function AccountMembership() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Membership could not be updated.'); }
     finally { setBusy(false); }
   };
-  if (!catalog || !membership) return <p role="status" className="muted">{error || 'Loading membership…'}</p>;
+  if (!catalog || !membership) {
+    if (error) return <p role="alert" className="muted">{error}</p>;
+    return (
+      <div className="space-y-8" aria-busy="true" aria-label="Loading membership">
+        <div className="min-h-[160px] animate-pulse rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm" />
+        <div className="grid gap-5 lg:grid-cols-3">
+          {[0, 1, 2].map((idx) => (
+            <div key={idx} className="min-h-[260px] animate-pulse rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm" />
+          ))}
+        </div>
+      </div>
+    );
+  }
   const hasLiveProviders = providers.length > 0 && configuredPlans.length > 0;
   const cancel = membership.status === 'active' && membership.recorded_plan !== 'free';
   const formatDate = (value: string) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }).format(new Date(value));

@@ -701,7 +701,7 @@ export function AccountChat() {
             <div className="sr-only">{current && <PersonaPreview conversation={current}/>}</div>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex min-h-[40px] shrink-0 items-center gap-1.5 sm:gap-2">
           {current && (
             <>
               <button
@@ -1073,22 +1073,26 @@ export function AccountChat() {
             <button aria-label="Send message" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#C77D96] to-[#a95f7a] text-[#17131E] shadow-md transition hover:brightness-110 disabled:opacity-40" disabled={!current || !!current.archived_at || !draft.trim() || busy || activeAttempt || historyLoading}><ArrowUp size={18}/></button>
           )}
         </div>
-        {creditSummary && (
-          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-3 text-[11px] text-lavender/80">
-            <span>
-              {creditSummary.subscription.chat_remaining > 0
-                ? `${creditSummary.subscription.chat_remaining} subscription chat messages left`
-                : creditSummary.free_messages_remaining > 0
-                ? `${creditSummary.free_messages_remaining} of ${creditSummary.free_messages_limit} free messages remaining`
-                : `${creditSummary.chat_message_cost} credit per message`}
-              {' · '}
-              <span className="text-champagne/90">Image Request: {creditSummary.image_request_cost} credits</span>
-            </span>
-            <Link href="/credits" className="text-blush hover:underline">
-              {creditSummary.balance} credits · Buy packs →
-            </Link>
-          </div>
-        )}
+        <div className="mt-1.5 flex min-h-[34px] flex-wrap items-center justify-between gap-2 px-3 text-[11px] text-lavender/80 sm:min-h-[18px]">
+          {creditSummary ? (
+            <>
+              <span>
+                {creditSummary.subscription.chat_remaining > 0
+                  ? `${creditSummary.subscription.chat_remaining} subscription chat messages left`
+                  : creditSummary.free_messages_remaining > 0
+                  ? `${creditSummary.free_messages_remaining} of ${creditSummary.free_messages_limit} free messages remaining`
+                  : `${creditSummary.chat_message_cost} credit per message`}
+                {' · '}
+                <span className="text-champagne/90">Image Request: {creditSummary.image_request_cost} credits</span>
+              </span>
+              <Link href="/credits" className="text-blush hover:underline">
+                {creditSummary.balance} credits · Buy packs →
+              </Link>
+            </>
+          ) : (
+            <span className="opacity-60">Loading message rates…</span>
+          )}
+        </div>
       </form>
       {showOptInModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">

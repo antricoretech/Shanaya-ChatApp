@@ -229,7 +229,7 @@ export default function CreditsPage() {
                 </div>
               </div>
             </section>
-          ) : authLoading || (user && loading && !summary) ? (
+          ) : authLoading || (user && !summary && !error) ? (
             <section aria-label="Loading wallet summary" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {[0, 1, 2].map((idx) => (
                 <div

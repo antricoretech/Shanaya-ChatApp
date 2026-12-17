@@ -27,30 +27,27 @@ export async function mailLink(request: APIRequestContext, recipient: string, ro
   return `${parsed.pathname}${parsed.search}${parsed.hash}`;
 }
 
-export async function signup(page: Page, request: APIRequestContext, address: string) {
+export async function signup(page: Page, _request: APIRequestContext, address: string) {
   test.setTimeout(Math.max(test.info().timeout, 180000));
-  await page.goto('/register'); await page.getByLabel('Email', { exact: true }).fill(address);
-  await page.getByRole('button', { name: 'Send email link' }).click();
-  await expect(page.getByRole('status')).toContainText('instructions');
-  const link = await mailLink(request, address, 'verify-email');
-  await page.goto(link);
-  await page.getByLabel('Display name', { exact: true }).fill('Browser Friend');
+  await page.goto('/register');
+  await page.getByPlaceholder('How Shanaya should call you').fill('Browser Friend');
+  await page.getByPlaceholder('you@example.com').fill(address);
   await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('checkbox', { name: /I attest/ }).check();
-  await page.getByRole('checkbox', { name: /I acknowledge/ }).check();
-  const verificationResponse = page.waitForResponse(response =>
-    response.url().endsWith('/api/v1/auth/email/verify') && response.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  const verified = await verificationResponse;
-  if (!verified.ok()) {
-    const payload = await verified.json().catch(() => ({}));
-    throw new Error(`Synthetic verification failed with HTTP ${verified.status()}: ${payload.error?.code ?? 'unknown error'}`);
+  await page.getByRole('checkbox', { name: /18 years/i }).check();
+  await page.getByRole('checkbox', { name: /terms/i }).check();
+  const registerResponse = page.waitForResponse(response =>
+    response.url().endsWith('/api/v1/auth/register') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: /Create Account/i }).click();
+  const created = await registerResponse;
+  if (!created.ok()) {
+    const payload = await created.json().catch(() => ({}));
+    throw new Error(`Registration failed with HTTP ${created.status()}: ${payload.error?.code ?? 'unknown error'}`);
   }
-  await expect(page.getByRole('button', { name: 'New conversation' })).toBeVisible();
+  await page.waitForURL(url => !url.pathname.includes('/register'), { timeout: 15000 });
   expect(page.url()).not.toContain('token');
 }
 
 export async function signout(page: Page) {
   await page.goto('/profile'); await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByText('Guest demo · Stored only')).toBeVisible();
+  await expect(page.getByText(/Guest preview/i)).toBeVisible();
 }

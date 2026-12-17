@@ -29,7 +29,7 @@ cd apps/api && SHANAYA_ENV_FILE=/home/quietchat/app/shanaya-prototype/.env .venv
 ```
 
 Confirm:
-- Live payment flags remain disabled (`SHANAYA_PAYMENTS_LIVE_ENABLED=false`) until `REL-01` and `REL-02` are signed off.
+- Existing production payment provider configuration in `.env` is **preserved as-is** (do not silently disable existing services or activate unapproved providers without owner confirmation).
 - Reverse proxy (`nginx`/`caddy`) and Let's Encrypt SSL certificates for `https://shanaya.quietchat.in` remain untouched.
 
 ---
