@@ -21,12 +21,14 @@ export NVM_DIR="$HOME/.nvm"
 source "$HOME/.local/bin/env" 2>/dev/null || true
 
 cd "$APP_DIR"
+git checkout -- next-env.d.ts 2>/dev/null || true
 git pull origin main
 npm ci
 uv sync --project apps/api --locked
 SHANAYA_ENV_FILE="$PWD/.env" uv run --project apps/api --locked alembic -c apps/api/alembic.ini upgrade head
 npm run build
 pm2 restart shanaya-api shanaya --update-env
+sleep 3
 
 echo "--- Readiness & Home Check ---"
 curl -s http://127.0.0.1:8010/v1/ready && echo ""

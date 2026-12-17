@@ -12,6 +12,16 @@ import { MediaDetailsModal } from '../components/MediaDetailsModal';
 import { AccountHome } from '../components/account/AccountHome';
 import { HomeHeroShowcase } from '../components/HomeHeroShowcase';
 import { HomeMoodSection, type MoodTile } from '../components/HomeMoodSection';
+import { CHAT_STARTERS } from '../../lib/chat-starters';
+
+const GUEST_STARTER_HINTS: Record<string, { hint: string; accent: string }> = {
+  adult_intimacy: { hint: 'Open, honest & 18+', accent: 'from-[#5a1f36]/80 to-[#241626]' },
+  sensual: { hint: 'Close & passionate', accent: 'from-[#53213c]/80 to-[#231828]' },
+  romance: { hint: 'Soft & affectionate', accent: 'from-[#4d253d]/75 to-[#221928]' },
+  whisper: { hint: 'Sweet Hinglish whispers', accent: 'from-[#3c2747]/80 to-[#1f1828]' },
+  'late-night': { hint: 'Calm 1 AM honesty', accent: 'from-[#232645]/80 to-[#191826]' },
+  surprise: { hint: 'Let Shanaya lead', accent: 'from-[#3b2f26]/75 to-[#1f1926]' },
+};
 
 function GuestHome() {
   const { state, toggleFavorite, sendMessage } = useShanaya();
@@ -24,12 +34,15 @@ function GuestHome() {
     { label: 'PHOTO CREDITS LEFT', value: `${Math.max(0, tier.photos - photoCount)} / ${tier.photos}`, icon: <ImageIcon/>, detail: 'Explore Moments', href: '/moments' },
     { label: 'VIDEO CREDITS LEFT', value: `${Math.max(0, tier.videos - videoCount)} / ${tier.videos}`, icon: <Video/>, detail: 'View video diaries', href: '/moments' },
   ];
-  const guestMoodTiles: MoodTile[] = [
-    { id: 'romance', emoji: '💗', label: 'Romance', hint: 'Warm & affectionate', href: '/chat', accent: 'from-[#4d253d]/75 to-[#221928]', onClick: () => { if (!user) sendMessage('Romance'); } },
-    { id: 'surprise', emoji: '✨', label: 'Surprise me', hint: 'Let Shanaya lead', href: '/chat', accent: 'from-[#3b2f26]/75 to-[#1f1926]', onClick: () => { if (!user) sendMessage('Surprise me'); } },
-    { id: 'late-night', emoji: '🌙', label: 'Late-night talk', hint: 'Calm 1 AM honesty', href: '/chat', accent: 'from-[#232645]/80 to-[#191826]', onClick: () => { if (!user) sendMessage('Late-night talk'); } },
-    { id: 'story', emoji: '📖', label: 'A story', hint: 'Playful & imaginative', href: '/chat', accent: 'from-[#38253b]/80 to-[#1d1826]', onClick: () => { if (!user) sendMessage('A story'); } },
-  ];
+  const guestMoodTiles: MoodTile[] = CHAT_STARTERS.map(starter => ({
+    id: starter.id,
+    emoji: starter.emoji,
+    label: starter.label,
+    hint: GUEST_STARTER_HINTS[starter.id]?.hint ?? 'Start chatting',
+    href: '/chat',
+    accent: GUEST_STARTER_HINTS[starter.id]?.accent ?? 'from-[#35253f]/70 to-[#1e1726]',
+    onClick: () => { if (!user) sendMessage(starter.label); },
+  }));
   return <div className="space-y-8">
     <HomeHeroShowcase
       badgeText="YOUR STORY STARTS HERE"
