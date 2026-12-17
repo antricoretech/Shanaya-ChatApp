@@ -108,6 +108,9 @@ def test_empty_metadata_and_single_baseline_revision():
         "membership_subscriptions", "membership_events", "media_unlocks",
         "account_deletion_requests", "private_memories", "private_memory_embeddings",
         "admin_users", "admin_sessions", "admin_audit_logs", "seo_page_configs", "app_runtime_settings",
+        "credit_wallets", "credit_ledger", "credit_packs", "payment_orders", "payment_provider_events",
+        "payment_provider_configs", "subscription_plans", "subscription_period_allowances",
+        "content_packs", "content_pack_items", "content_pack_unlocks",
     }
     assert set(Base.metadata.tables) == APP_TABLES
     assert expected_heads() in (
@@ -124,4 +127,5 @@ def test_empty_metadata_and_single_baseline_revision():
         {"0022_seo_page_configs"},
         {"0023_app_runtime_settings"},
         {"0024_message_reaction"},
+        {"0025_credits_and_payments"},
     )

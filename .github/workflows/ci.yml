@@ -98,11 +98,11 @@ jobs:
       - name: Install Python Dependencies
         run: uv sync --project apps/api --locked
 
-      - name: Run Backend Unit Tests (1,008 tests)
+      - name: Run Backend Unit Tests
         run: |
           uv run --project apps/api pytest apps/api/tests/unit
 
-      - name: Validate Alembic Migration Chain (0001 -> 0018)
+      - name: Validate Alembic Migration Chain (head)
         run: |
           cd apps/api
           uv run alembic upgrade head

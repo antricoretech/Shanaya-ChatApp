@@ -164,7 +164,7 @@ async def test_cors_preflight(settings, resources, origin, method, status):
 
 def test_openapi_contains_only_foundation_endpoints(settings):
     document = create_app(settings).openapi()
-    assert {"/v1/health", "/v1/ready", "/v1/auth/login", "/v1/me"} <= set(document["paths"])
-    assert not any(word in path for path in document["paths"] for word in ("payments", "rag"))
+    assert {"/v1/health", "/v1/ready", "/v1/auth/login", "/v1/me", "/v1/payments/providers", "/v1/credits/summary"} <= set(document["paths"])
+    assert not any("rag" in path for path in document["paths"])
     assert document["paths"]["/v1/ready"]["get"]["responses"]["503"]["content"]["application/json"]["schema"]["$ref"].endswith("/ErrorResponse")
     assert not any(name in document["components"]["schemas"] for name in ("User", "Message", "Subscription"))
