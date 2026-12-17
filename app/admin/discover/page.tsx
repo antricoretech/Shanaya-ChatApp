@@ -17,6 +17,7 @@ import {
   Edit3,
   Sparkles,
   SlidersHorizontal,
+  Eye,
 } from 'lucide-react';
 import Link from 'next/link';
 import { adminFetch } from '../../../lib/admin-client';
@@ -41,11 +42,16 @@ interface DiscoverPost {
   caption: string;
   kind: 'photo' | 'reel' | 'carousel';
   media_urls: string[];
+  poster_url?: string | null;
+  alt_text?: string | null;
   audio_url?: string | null;
   audio_label?: string;
   chat_prompt?: string;
   likes: number;
+  saves?: number;
   status: string;
+  publish_at?: string | null;
+  sort_order?: number;
   created_at: string;
 }
 
@@ -104,13 +110,18 @@ export default function AdminDiscoverPage() {
   // Feed post upload/edit modal state
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
+  const [previewPost, setPreviewPost] = useState<DiscoverPost | null>(null);
   const [postTitle, setPostTitle] = useState('');
   const [postCaption, setPostCaption] = useState('');
   const [postKind, setPostKind] = useState<'photo' | 'reel' | 'carousel'>('photo');
-  const [postStatus, setPostStatus] = useState<'published' | 'draft' | 'archived'>('published');
+  const [postStatus, setPostStatus] = useState<'published' | 'scheduled' | 'draft' | 'archived'>('published');
+  const [postPublishAt, setPostPublishAt] = useState('');
+  const [postAltText, setPostAltText] = useState('');
+  const [postSortOrder, setPostSortOrder] = useState(0);
   const [audioLabel, setAudioLabel] = useState('Original audio · Shanaya Mehra');
   const [chatPrompt, setChatPrompt] = useState('');
   const [mediaFiles, setMediaFiles] = useState<FileList | null>(null);
+  const [posterFile, setPosterFile] = useState<File | null>(null);
   const [audioFile, setAudioFile] = useState<File | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
@@ -242,9 +253,13 @@ export default function AdminDiscoverPage() {
     setPostCaption('');
     setPostKind('photo');
     setPostStatus('published');
+    setPostPublishAt(new Date(Date.now() + 3600000).toISOString().slice(0, 16));
+    setPostAltText('');
+    setPostSortOrder(0);
     setAudioLabel('Original audio · Shanaya Mehra');
     setChatPrompt('');
     setMediaFiles(null);
+    setPosterFile(null);
     setAudioFile(null);
     setUploadModalOpen(true);
   };
@@ -255,9 +270,15 @@ export default function AdminDiscoverPage() {
     setPostCaption(p.caption || '');
     setPostKind(p.kind);
     setPostStatus((p.status as any) || 'published');
+    setPostPublishAt(
+      p.publish_at ? new Date(p.publish_at).toISOString().slice(0, 16) : new Date(Date.now() + 3600000).toISOString().slice(0, 16)
+    );
+    setPostAltText(p.alt_text || '');
+    setPostSortOrder(Number(p.sort_order ?? 0));
     setAudioLabel(p.audio_label || 'Original audio · Shanaya Mehra');
     setChatPrompt(p.chat_prompt || '');
     setMediaFiles(null);
+    setPosterFile(null);
     setAudioFile(null);
     setUploadModalOpen(true);
   };
@@ -285,9 +306,17 @@ export default function AdminDiscoverPage() {
       form.append('audio_label', audioLabel);
       form.append('chat_prompt', chatPrompt);
       form.append('status', postStatus);
+      form.append('alt_text', postAltText);
+      form.append('sort_order', String(postSortOrder));
+      if (postStatus === 'scheduled' && postPublishAt) {
+        form.append('publish_at', new Date(postPublishAt).toISOString());
+      } else if (editingPostId && postStatus !== 'scheduled') {
+        form.append('publish_at', '');
+      }
       if (mediaFiles) {
         Array.from(mediaFiles).forEach((file) => form.append('files', file));
       }
+      if (posterFile) form.append('poster_file', posterFile);
       if (audioFile) form.append('audio_file', audioFile);
 
       if (editingPostId) {
@@ -594,7 +623,7 @@ export default function AdminDiscoverPage() {
                   <th className="p-4">Preview &amp; Title</th>
                   <th className="p-4">Type</th>
                   <th className="p-4">Audio</th>
-                  <th className="p-4">Likes</th>
+                  <th className="p-4">Engagement</th>
                   <th className="p-4">Status</th>
                   <th className="p-4 text-right">Actions</th>
                 </tr>
@@ -647,17 +676,35 @@ export default function AdminDiscoverPage() {
                             <span className="truncate max-w-[160px]">{p.audio_url ? p.audio_label : 'None'}</span>
                           </span>
                         </td>
-                        <td className="p-4 font-mono text-ivory">{p.likes ?? 0}</td>
+                        <td className="p-4 font-mono text-ivory whitespace-nowrap">
+                          <div>{p.likes ?? 0} likes</div>
+                          <div className="text-[11px] text-lavender">{p.saves ?? 0} saves</div>
+                        </td>
                         <td className="p-4">
                           <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider ${
                             isPub
                               ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              : p.status === 'scheduled'
+                              ? 'bg-amber-500/20 text-amber-200 border border-amber-500/30'
                               : 'bg-white/10 text-lavender border border-white/10'
                           }`}>
                             {p.status}
                           </span>
+                          {p.status === 'scheduled' && p.publish_at && (
+                            <div className="mt-1 text-[10px] text-lavender/80">
+                              {new Date(p.publish_at).toLocaleString()}
+                            </div>
+                          )}
                         </td>
                         <td className="p-4 text-right space-x-2 whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPost(p)}
+                            className="px-2.5 py-1 rounded-lg text-xs font-medium border border-white/10 bg-white/5 hover:bg-white/10 text-ivory inline-flex items-center gap-1 transition-colors"
+                          >
+                            <Eye size={12} />
+                            <span>Preview</span>
+                          </button>
                           <button
                             onClick={() => openEditPost(p)}
                             className="px-2.5 py-1 rounded-lg text-xs font-medium border border-white/10 bg-white/5 hover:bg-white/10 text-ivory inline-flex items-center gap-1 transition-colors"
@@ -900,27 +947,73 @@ export default function AdminDiscoverPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Optional Poster Image (.jpg, .png, .webp)</label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setPosterFile(e.target.files?.[0] ?? null)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-lavender file:mr-2 file:rounded-lg file:border-0 file:bg-white/10 file:px-2 file:py-1 file:text-xs file:text-ivory"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Accessibility Alt Text</label>
+                <input
+                  type="text"
+                  value={postAltText}
+                  onChange={(e) => setPostAltText(e.target.value)}
+                  placeholder="Describe the scene for screen readers..."
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
                 <label className="block text-xs font-medium text-lavender mb-1">Status</label>
                 <select
                   value={postStatus}
-                  onChange={(e) => setPostStatus(e.target.value as 'published' | 'draft' | 'archived')}
+                  onChange={(e) => setPostStatus(e.target.value as 'published' | 'scheduled' | 'draft' | 'archived')}
                   className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
                 >
                   <option value="published">Published</option>
+                  <option value="scheduled">Scheduled</option>
                   <option value="draft">Draft</option>
                   <option value="archived">Archived</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-lavender mb-1">Chat Starter Prompt (when user taps Message)</label>
+                <label className="block text-xs font-medium text-lavender mb-1">Sort Order (lower appears first)</label>
                 <input
-                  type="text"
-                  value={chatPrompt}
-                  onChange={(e) => setChatPrompt(e.target.value)}
-                  placeholder="Optional prompt pre-filled in Chat..."
+                  type="number"
+                  value={postSortOrder}
+                  onChange={(e) => setPostSortOrder(Number(e.target.value) || 0)}
                   className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
                 />
               </div>
+            </div>
+
+            {postStatus === 'scheduled' && (
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Scheduled Publication Time (Local)</label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={postPublishAt}
+                  onChange={(e) => setPostPublishAt(e.target.value)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-medium text-lavender mb-1">Chat Starter Prompt (when user taps Message)</label>
+              <input
+                type="text"
+                value={chatPrompt}
+                onChange={(e) => setChatPrompt(e.target.value)}
+                placeholder="Optional prompt pre-filled in Chat..."
+                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+              />
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
@@ -936,10 +1029,61 @@ export default function AdminDiscoverPage() {
                 disabled={submitting}
                 className="px-4 py-2 rounded-xl bg-blush hover:bg-blush/90 text-xs font-semibold text-midnight"
               >
-                {submitting ? 'Saving…' : editingPostId ? 'Save Changes' : 'Upload & Publish'}
+                {submitting ? 'Saving…' : editingPostId ? 'Save Changes' : 'Save Post'}
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Discover Post Preview Modal */}
+      {previewPost && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview ${previewPost.title}`}
+        >
+          <div className="w-full max-w-md rounded-2xl bg-[#1d1527] border border-white/15 overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+              <div>
+                <h3 className="font-serif text-base font-semibold text-ivory">{previewPost.title}</h3>
+                <p className="text-[11px] font-mono uppercase text-lavender">
+                  {previewPost.kind} · {previewPost.status}
+                </p>
+              </div>
+              <button type="button" onClick={() => setPreviewPost(null)} className="text-lavender hover:text-ivory">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="aspect-[9/14] max-h-[60vh] w-full bg-black relative">
+              {previewPost.kind === 'reel' ? (
+                <video
+                  src={previewPost.media_urls?.[0]}
+                  poster={previewPost.poster_url || undefined}
+                  controls
+                  playsInline
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <img
+                  src={previewPost.media_urls?.[0]}
+                  alt={previewPost.alt_text || previewPost.title}
+                  className="h-full w-full object-cover"
+                />
+              )}
+            </div>
+            <div className="p-4 space-y-2 text-xs">
+              <p className="text-ivory/90">{previewPost.caption || 'No caption'}</p>
+              {previewPost.alt_text && (
+                <p className="text-[11px] text-lavender">Alt: {previewPost.alt_text}</p>
+              )}
+              <div className="flex items-center justify-between pt-2 text-[11px] text-lavender">
+                <span>{previewPost.likes ?? 0} likes · {previewPost.saves ?? 0} saves</span>
+                <span>Sort: {previewPost.sort_order ?? 0}</span>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

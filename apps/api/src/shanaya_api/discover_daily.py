@@ -306,37 +306,10 @@ async def maybe_run_daily_discover_job(resources, settings: Settings) -> bool:
 
 
 def initial_discover_likes(settings: Settings) -> int:
-    """Return initial random like count for a newly published Discover post."""
-    if not bool(getattr(settings, "discover_daily_likes_enabled", True)):
-        return 0
-    low = max(0, int(getattr(settings, "discover_daily_likes_min", 15) or 15))
-    high = max(low, int(getattr(settings, "discover_daily_likes_max", 20) or 20))
-    return random.randint(low, high)
+    """Return initial authentic like count (0) for a newly published Discover post."""
+    return 0
 
 
 async def maybe_run_daily_discover_likes_job(resources, settings: Settings) -> bool:
-    """Once per IST day, add a random 15-20 likes to every published Discover post."""
-    now_ist = datetime.now(IST)
-    today_ist = now_ist.strftime("%Y-%m-%d")
-
-    async with resources.sessions() as db, db.begin():
-        effective, _ = await build_effective_settings(settings, db)
-        if not bool(getattr(effective, "discover_daily_likes_enabled", True)):
-            return False
-        last_run = await _get_setting_value(db, effective, "discover_daily_likes_last_run_ist", "")
-        if last_run == today_ist:
-            return False
-
-        low = max(0, int(getattr(effective, "discover_daily_likes_min", 15) or 15))
-        high = max(low, int(getattr(effective, "discover_daily_likes_max", 20) or 20))
-        media_root = effective.media_storage_dir.resolve()
-        posts = load_discover_posts(media_root)
-        updated = False
-        for post in posts:
-            if post.get("status", "published") == "published":
-                post["likes"] = int(post.get("likes", 0)) + random.randint(low, high)
-                updated = True
-        if updated:
-            save_discover_posts(media_root, posts)
-        await _set_setting_value(db, "discover_daily_likes_last_run_ist", today_ist)
-        return updated
+    """Disabled: synthetic engagement inflation is not permitted in public-facing feeds."""
+    return False

@@ -728,5 +728,22 @@ class PaymentProviderEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class DiscoverUserInteraction(Base):
+    __tablename__ = "discover_user_interactions"
+    __table_args__ = (
+        UniqueConstraint("user_id", "post_id", name="uq_discover_interaction_user_post"),
+        Index("ix_discover_interaction_post_liked", "post_id", "liked"),
+        Index("ix_discover_interaction_user_saved", "user_id", "saved", "saved_at"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    post_id: Mapped[str] = mapped_column(String(120), index=True)
+    liked: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    saved: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    liked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    saved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
 
 APP_TABLES = set(Base.metadata.tables)

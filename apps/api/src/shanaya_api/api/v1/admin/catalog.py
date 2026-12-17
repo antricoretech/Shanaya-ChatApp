@@ -11,11 +11,11 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Body, Depends, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 
 from shanaya_api.auth.admin_security import AdminIdentity, log_admin_action, require_admin
 from shanaya_api.core.errors import ApiError
-from shanaya_api.db.models import CatalogMedia, Release, utcnow
+from shanaya_api.db.models import CatalogMedia, DiscoverUserInteraction, Release, utcnow
 from shanaya_api.discover_feed import (
     ALLOWED_AUDIO_EXTS,
     ALLOWED_IMAGE_EXTS,
@@ -23,6 +23,7 @@ from shanaya_api.discover_feed import (
     load_discover_posts,
     new_post_id,
     now_iso,
+    parse_iso_datetime,
     save_discover_posts,
     upload_dir,
 )
@@ -37,6 +38,7 @@ router = APIRouter()
 _VALID_PLANS = {"Free", "Premium", "Premium Plus"}
 _VALID_STATUSES = {"draft", "published", "archived"}
 _VALID_RELEASE_STATUSES = {"draft", "scheduled", "published", "archived"}
+_DISCOVER_VALID_STATUSES = {"draft", "scheduled", "published", "archived"}
 
 
 def _build_svg(title: str, color_start: str, color_end: str) -> bytes:
@@ -839,7 +841,32 @@ class AdminDiscoverGenerateInput(BaseModel):
 @router.get("/discover/posts")
 async def list_admin_discover_posts(request: Request, admin: AdminIdentity = Depends(require_admin("discover:read"))):
     media_root = request.app.state.settings.media_storage_dir.resolve()
-    return load_discover_posts(media_root)
+    posts = load_discover_posts(media_root)
+    post_ids = [str(p["id"]) for p in posts if p.get("id")]
+    metrics: dict[str, tuple[int, int]] = {}
+    if post_ids:
+        async with request.app.state.resources.sessions() as db:
+            rows = (
+                await db.execute(
+                    select(
+                        DiscoverUserInteraction.post_id,
+                        func.coalesce(func.sum(case((DiscoverUserInteraction.liked.is_(True), 1), else_=0)), 0),
+                        func.coalesce(func.sum(case((DiscoverUserInteraction.saved.is_(True), 1), else_=0)), 0),
+                    )
+                    .where(DiscoverUserInteraction.post_id.in_(post_ids))
+                    .group_by(DiscoverUserInteraction.post_id)
+                )
+            ).all()
+            metrics = {str(pid): (int(likes or 0), int(saves or 0)) for pid, likes, saves in rows}
+    enriched = []
+    for p in posts:
+        pid = str(p.get("id", ""))
+        likes_count, saves_count = metrics.get(pid, (0, 0))
+        item = dict(p)
+        item["likes"] = likes_count
+        item["saves"] = saves_count
+        enriched.append(item)
+    return enriched
 
 
 @router.get("/discover/daily-status")
@@ -960,14 +987,26 @@ async def create_admin_discover_post(
     audio_label: str = Form("Original audio · Shanaya Mehra"),
     chat_prompt: str = Form(""),
     status: str = Form("published"),
+    publish_at: str | None = Form(default=None),
+    alt_text: str | None = Form(default=None),
+    sort_order: int = Form(0),
     files: list[UploadFile] = File(default=[]),
+    poster_file: UploadFile | None = File(default=None),
     audio_file: UploadFile | None = File(default=None),
     admin: AdminIdentity = Depends(require_admin("discover:write")),
 ):
     if kind not in {"photo", "reel", "carousel"}:
         raise ApiError(400, "invalid_kind", "Kind must be photo, reel, or carousel.")
-    if status not in {"published", "draft", "archived"}:
-        raise ApiError(400, "invalid_status", "Status must be published, draft, or archived.")
+    if status not in _DISCOVER_VALID_STATUSES:
+        raise ApiError(400, "invalid_status", "Status must be published, scheduled, draft, or archived.")
+    normalized_publish_at: str | None = None
+    if publish_at and publish_at.strip():
+        parsed_dt = parse_iso_datetime(publish_at.strip())
+        if parsed_dt is None:
+            raise ApiError(400, "invalid_publish_at", "publish_at must be a valid ISO-8601 timestamp.")
+        normalized_publish_at = parsed_dt.isoformat()
+    elif status == "scheduled":
+        raise ApiError(400, "missing_publish_at", "Scheduled posts require a valid publish_at timestamp.")
     if not files:
         raise ApiError(400, "missing_media", "Upload at least one image or video file.")
     if kind == "carousel" and len(files) < 2:
@@ -989,6 +1028,19 @@ async def create_admin_discover_post(
         (dest / out_name).write_bytes(raw)
         saved_urls.append(f"/api/v1/discover/media/{out_name}")
 
+    saved_poster_url: str | None = None
+    if poster_file and poster_file.filename:
+        p_ext = Path(poster_file.filename).suffix.lower()
+        if p_ext not in ALLOWED_IMAGE_EXTS:
+            raise ApiError(400, "unsupported_poster_type", f"Unsupported poster image extension '{p_ext}'.")
+        p_raw = await poster_file.read()
+        if p_raw:
+            if len(p_raw) > 15 * 1024 * 1024:
+                raise ApiError(400, "invalid_file_size", "Poster image must be under 15 MB.")
+            p_name = f"{uuid4().hex}{p_ext}"
+            (dest / p_name).write_bytes(p_raw)
+            saved_poster_url = f"/api/v1/discover/media/{p_name}"
+
     saved_audio_url: str | None = None
     if audio_file and audio_file.filename:
         a_ext = Path(audio_file.filename).suffix.lower()
@@ -1002,19 +1054,22 @@ async def create_admin_discover_post(
             (dest / a_name).write_bytes(a_raw)
             saved_audio_url = f"/api/v1/discover/media/{a_name}"
 
-    from shanaya_api.discover_daily import initial_discover_likes
-
     post = {
         "id": new_post_id(),
         "title": title.strip(),
         "caption": caption.strip(),
         "kind": kind,
         "media_urls": saved_urls,
+        "poster_url": saved_poster_url,
+        "alt_text": alt_text.strip() if alt_text and alt_text.strip() else None,
         "audio_url": saved_audio_url,
         "audio_label": audio_label.strip() or "Original audio · Shanaya Mehra",
         "chat_prompt": chat_prompt.strip() or f"Tell me about {title.strip()}!",
-        "likes": initial_discover_likes(request.app.state.settings) if status == "published" else 0,
+        "likes": 0,
+        "saves": 0,
         "status": status,
+        "publish_at": normalized_publish_at,
+        "sort_order": int(sort_order),
         "created_at": now_iso(),
     }
 
@@ -1025,7 +1080,7 @@ async def create_admin_discover_post(
     async with request.app.state.resources.sessions() as db, db.begin():
         await log_admin_action(
             db, admin, "discover_post_create", "discover_post", post["id"],
-            {"title": post["title"], "kind": kind, "files": len(saved_urls), "has_audio": bool(saved_audio_url)},
+            {"title": post["title"], "kind": kind, "status": status, "files": len(saved_urls), "has_audio": bool(saved_audio_url)},
             request,
         )
     return post
@@ -1041,7 +1096,11 @@ async def update_admin_discover_post(
     audio_label: str | None = Form(default=None),
     chat_prompt: str | None = Form(default=None),
     status: str | None = Form(default=None),
+    publish_at: str | None = Form(default=None),
+    alt_text: str | None = Form(default=None),
+    sort_order: int | None = Form(default=None),
     files: list[UploadFile] = File(default=[]),
+    poster_file: UploadFile | None = File(default=None),
     audio_file: UploadFile | None = File(default=None),
     admin: AdminIdentity = Depends(require_admin("discover:write")),
 ):
@@ -1054,8 +1113,18 @@ async def update_admin_discover_post(
     next_kind = kind if kind is not None else target.get("kind", "photo")
     if next_kind not in {"photo", "reel", "carousel"}:
         raise ApiError(400, "invalid_kind", "Kind must be photo, reel, or carousel.")
-    if status is not None and status not in {"published", "draft", "archived"}:
-        raise ApiError(400, "invalid_status", "Status must be published, draft, or archived.")
+    if status is not None and status not in _DISCOVER_VALID_STATUSES:
+        raise ApiError(400, "invalid_status", "Status must be published, scheduled, draft, or archived.")
+    if publish_at is not None:
+        if publish_at.strip() == "":
+            target["publish_at"] = None
+        else:
+            parsed_dt = parse_iso_datetime(publish_at.strip())
+            if parsed_dt is None:
+                raise ApiError(400, "invalid_publish_at", "publish_at must be a valid ISO-8601 timestamp.")
+            target["publish_at"] = parsed_dt.isoformat()
+    if (status == "scheduled" or (status is None and target.get("status") == "scheduled")) and not target.get("publish_at"):
+        raise ApiError(400, "missing_publish_at", "Scheduled posts require a valid publish_at timestamp.")
 
     valid_files = [f for f in files if f and f.filename]
     if valid_files:
@@ -1076,6 +1145,19 @@ async def update_admin_discover_post(
             saved_urls.append(f"/api/v1/discover/media/{out_name}")
         target["media_urls"] = saved_urls
 
+    if poster_file and poster_file.filename:
+        p_ext = Path(poster_file.filename).suffix.lower()
+        if p_ext not in ALLOWED_IMAGE_EXTS:
+            raise ApiError(400, "unsupported_poster_type", f"Unsupported poster image extension '{p_ext}'.")
+        p_raw = await poster_file.read()
+        if p_raw:
+            if len(p_raw) > 15 * 1024 * 1024:
+                raise ApiError(400, "invalid_file_size", "Poster image must be under 15 MB.")
+            dest = upload_dir(media_root)
+            p_name = f"{uuid4().hex}{p_ext}"
+            (dest / p_name).write_bytes(p_raw)
+            target["poster_url"] = f"/api/v1/discover/media/{p_name}"
+
     if audio_file and audio_file.filename:
         a_ext = Path(audio_file.filename).suffix.lower()
         if a_ext not in ALLOWED_AUDIO_EXTS:
@@ -1094,6 +1176,10 @@ async def update_admin_discover_post(
     if caption is not None:
         target["caption"] = caption.strip()
     target["kind"] = next_kind
+    if alt_text is not None:
+        target["alt_text"] = alt_text.strip() or None
+    if sort_order is not None:
+        target["sort_order"] = int(sort_order)
     if audio_label is not None:
         target["audio_label"] = audio_label.strip() or "Original audio · Shanaya Mehra"
     if chat_prompt is not None:

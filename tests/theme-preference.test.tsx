@@ -79,7 +79,7 @@ describe('ThemeProvider & normalization', () => {
     await waitFor(() => {
       expect(mockRequest).toHaveBeenCalledWith('/me/appearance', {
         method: 'PATCH',
-        body: JSON.stringify({ theme: 'atelier' }),
+        body: { theme: 'atelier' },
       });
     });
     expect(screen.getByTestId('theme-val').textContent).toBe('atelier');

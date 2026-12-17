@@ -670,7 +670,7 @@ export function AccountChat() {
       </div>
     </div>
   );
-  return <div className="mx-auto grid h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-10.5rem)] min-h-[500px] max-w-6xl gap-4 xl:grid-cols-[1fr_280px]">
+  return <div className="mx-auto grid h-[calc(100dvh-11.5rem)] md:h-[calc(100dvh-10.5rem)] min-h-[440px] max-w-6xl gap-4 xl:grid-cols-[1fr_280px]">
     <section className="relative flex min-h-0 flex-col overflow-hidden rounded-[28px] border border-border bg-surface shadow-glow">
       <header className="relative flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface/90 px-4 py-3 backdrop-blur-xl">
         <div className="pointer-events-none absolute -left-8 -top-8 h-24 w-44 rounded-full bg-[#C77D96]/15 blur-2xl" />
@@ -681,7 +681,7 @@ export function AccountChat() {
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <p className="truncate text-sm font-semibold text-ivory">{personaProfile.display_name}</p>
+              <p className="truncate text-sm font-semibold text-[var(--color-text)]">{personaProfile.display_name}</p>
               <button
                 type="button"
                 title="Tap to ask about this"
@@ -691,12 +691,12 @@ export function AccountChat() {
                 {liveStatus.badge}
               </button>
             </div>
-            <p className="truncate text-[11px] text-emerald-300/90">
+            <p className="truncate text-[11px] text-[var(--color-text-muted)]">
               {activeAttempt && !readingPhase && (!approvedText || pacingHold)
                 ? expectingPhoto
                   ? 'sending photo…'
                   : 'typing…'
-                : 'Online'}
+                : 'Available'}
             </p>
             <div className="sr-only">{current && <PersonaPreview conversation={current}/>}</div>
           </div>
@@ -710,7 +710,7 @@ export function AccountChat() {
                 aria-label={current.archived_at ? 'Restore conversation' : 'Archive conversation'}
                 disabled={historyLoading || (busy && !activeAttempt)}
                 onClick={() => void change({ archived: !current.archived_at })}
-                className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-border bg-charcoal/70 p-2 text-lavender hover:text-ivory"
+                className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-border bg-[var(--color-surface-elevated)] p-2 text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
               >
                 {current.archived_at ? <ArchiveRestore size={14}/> : <Archive size={14}/>}
               </button>
@@ -720,13 +720,13 @@ export function AccountChat() {
                 aria-label="Delete conversation"
                 disabled={busy}
                 onClick={() => void erase()}
-                className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-border bg-charcoal/70 p-2 text-danger hover:bg-rose/10"
+                className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-border bg-[var(--color-surface-elevated)] p-2 text-danger hover:bg-rose/10"
               >
                 <Trash2 size={14}/>
               </button>
             </>
           )}
-          <button type="button" onClick={() => setShowProfileRail(true)} aria-label="Open profile and gallery" className="xl:hidden inline-flex min-h-10 items-center gap-1 rounded-lg border border-border bg-charcoal px-3 py-2 text-xs text-blush">
+          <button type="button" onClick={() => setShowProfileRail(true)} aria-label="Open profile and gallery" className="xl:hidden inline-flex min-h-10 items-center gap-1 rounded-lg border border-border bg-[var(--color-surface-elevated)] px-3 py-2 text-xs text-[var(--color-accent)]">
             <Images size={13}/><span className="hidden sm:inline">Gallery</span>{conversationImages.length > 0 && <span>({conversationImages.length})</span>}
           </button>
         </div>

@@ -127,7 +127,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       void transport
         .request<{ theme: ThemeName; source: 'account' | 'default' }>('/me/appearance', {
           method: 'PATCH',
-          body: JSON.stringify({ theme: next }),
+          body: { theme: next },
         })
         .then((res) => {
           if (mySeq !== seqRef.current) return;

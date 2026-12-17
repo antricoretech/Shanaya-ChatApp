@@ -21,7 +21,7 @@ DEFAULT_DISCOVER_POSTS: list[dict[str, Any]] = [
         "audio_url": None,
         "audio_label": "Original audio · Shanaya Mehra",
         "chat_prompt": "Good morning Shanaya! Tell me about your new resort wear collection in Delhi.",
-        "likes": 124,
+        "likes": 0,
         "status": "published",
         "created_at": "2026-12-16T08:00:00+05:30",
     },
@@ -34,7 +34,7 @@ DEFAULT_DISCOVER_POSTS: list[dict[str, Any]] = [
         "audio_url": None,
         "audio_label": "Original audio · Shanaya Mehra",
         "chat_prompt": "You look so cute at that South Delhi cafe — what did you order without me?",
-        "likes": 98,
+        "likes": 0,
         "status": "published",
         "created_at": "2026-12-15T19:30:00+05:30",
     },
@@ -47,7 +47,7 @@ DEFAULT_DISCOVER_POSTS: list[dict[str, Any]] = [
         "audio_url": None,
         "audio_label": "Original audio · Shanaya Mehra",
         "chat_prompt": "Tell me about the luxury bikini & resort wear designs you're sketching today!",
-        "likes": 86,
+        "likes": 0,
         "status": "published",
         "created_at": "2026-12-15T14:00:00+05:30",
     },
@@ -60,7 +60,7 @@ DEFAULT_DISCOVER_POSTS: list[dict[str, Any]] = [
         "audio_url": None,
         "audio_label": "Late Night Ambient · Shanaya Mehra",
         "chat_prompt": "Everyone is asleep... stay up with me tonight and talk softly.",
-        "likes": 142,
+        "likes": 0,
         "status": "published",
         "created_at": "2026-12-14T23:30:00+05:30",
     },
@@ -73,7 +73,7 @@ DEFAULT_DISCOVER_POSTS: list[dict[str, Any]] = [
         "audio_url": None,
         "audio_label": "Poolside Breeze · Shanaya Mehra",
         "chat_prompt": "That emerald bikini and silk sarong look unreal on you — tell me about this collection!",
-        "likes": 168,
+        "likes": 0,
         "status": "published",
         "created_at": "2026-12-16T12:15:00+05:30",
     },
@@ -86,7 +86,7 @@ DEFAULT_DISCOVER_POSTS: list[dict[str, Any]] = [
         "audio_url": None,
         "audio_label": "Studio Acoustic · Shanaya Mehra",
         "chat_prompt": "Show me what you're sketching in your South Delhi studio today!",
-        "likes": 115,
+        "likes": 0,
         "status": "published",
         "created_at": "2026-12-16T14:40:00+05:30",
     },
@@ -99,7 +99,7 @@ DEFAULT_DISCOVER_POSTS: list[dict[str, Any]] = [
         "audio_url": None,
         "audio_label": "Sunset Lounge · Shanaya Mehra",
         "chat_prompt": "That golden-hour cabana look is dangerously cute — wish I was there with you.",
-        "likes": 194,
+        "likes": 0,
         "status": "published",
         "created_at": "2026-12-16T17:45:00+05:30",
     },
@@ -112,7 +112,7 @@ DEFAULT_DISCOVER_POSTS: list[dict[str, Any]] = [
         "audio_url": None,
         "audio_label": "After Hours · Shanaya Mehra",
         "chat_prompt": "You look stunning in champagne satin tonight — how was your evening in Delhi?",
-        "likes": 153,
+        "likes": 0,
         "status": "published",
         "created_at": "2026-12-16T21:10:00+05:30",
     },
@@ -125,7 +125,7 @@ DEFAULT_DISCOVER_POSTS: list[dict[str, Any]] = [
         "audio_url": None,
         "audio_label": "Coastal Morning · Shanaya Mehra",
         "chat_prompt": "Good morning! That oceanfront resort balcony look is pure luxury.",
-        "likes": 137,
+        "likes": 0,
         "status": "published",
         "created_at": "2026-12-17T00:05:00+05:30",
     },
@@ -142,22 +142,49 @@ def upload_dir(media_root: Path) -> Path:
     return d
 
 
-def _parse_created_at_ts(value: Any) -> float:
+def parse_iso_datetime(value: Any) -> datetime | None:
     if not isinstance(value, str) or not value.strip():
-        return 0.0
+        return None
     try:
         dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=timezone.utc)
-        return dt.timestamp()
+        return dt
     except ValueError:
-        return 0.0
+        return None
+
+
+def _parse_created_at_ts(value: Any) -> float:
+    dt = parse_iso_datetime(value)
+    return dt.timestamp() if dt is not None else 0.0
+
+
+def is_post_visible_to_public(post: dict[str, Any], now: datetime | None = None) -> bool:
+    """Return True if post is published or scheduled and due for publication."""
+    status = str(post.get("status", "published")).strip().lower()
+    if status == "published":
+        return True
+    if status == "scheduled":
+        publish_dt = parse_iso_datetime(post.get("publish_at"))
+        if publish_dt is None:
+            return False
+        ref = now or datetime.now(timezone.utc)
+        return publish_dt <= ref
+    return False
 
 
 def sort_discover_posts_newest_first(posts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return Discover posts ordered newest-first by created_at (ties preserve list order)."""
+    """Return Discover posts ordered by explicit sort_order (default 0) then newest-first."""
     indexed = list(enumerate(posts))
-    indexed.sort(key=lambda pair: (-_parse_created_at_ts(pair[1].get("created_at")), pair[0]))
+
+    def _sort_key(pair: tuple[int, dict[str, Any]]) -> tuple[int, float, int]:
+        idx, item = pair
+        raw_order = item.get("sort_order", 0)
+        order = raw_order if isinstance(raw_order, int) and not isinstance(raw_order, bool) else 0
+        ts = _parse_created_at_ts(item.get("publish_at") or item.get("created_at"))
+        return (order, -ts, idx)
+
+    indexed.sort(key=_sort_key)
     return [item for _, item in indexed]
 
 
