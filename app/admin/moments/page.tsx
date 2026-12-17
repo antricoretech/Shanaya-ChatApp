@@ -47,6 +47,15 @@ export default function AdminMomentsPage() {
     fetchMedia();
   }, []);
 
+  useEffect(() => {
+    if (!createModalOpen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCreateModalOpen(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [createModalOpen]);
+
   const handleCreateMedia = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);

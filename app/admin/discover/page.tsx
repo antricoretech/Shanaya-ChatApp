@@ -93,6 +93,17 @@ export default function AdminDiscoverPage() {
     setReleaseAt(d.toISOString().slice(0, 16));
   }, []);
 
+  useEffect(() => {
+    if (!createModalOpen && !uploadModalOpen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (uploadModalOpen) setUploadModalOpen(false);
+      else if (createModalOpen) setCreateModalOpen(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [createModalOpen, uploadModalOpen]);
+
   const handleCreateRelease = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);

@@ -170,25 +170,47 @@ export default function AdminSeoPage() {
       />
 
       {/* Route selector tabs */}
-      <div className="flex flex-wrap gap-2">
-        {items.map((item) => {
-          const active = item.route_key === selectedKey;
-          return (
-            <button
-              key={item.route_key}
-              type="button"
-              onClick={() => selectItem(item)}
-              className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
-                active
-                  ? 'bg-rose/20 text-ivory border border-rose/40'
-                  : 'bg-[#1a1523] text-lavender border border-white/10 hover:border-white/20'
-              }`}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {items.map((item) => {
+            const active = item.route_key === selectedKey;
+            return (
+              <button
+                key={item.route_key}
+                type="button"
+                onClick={() => selectItem(item)}
+                className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
+                  active
+                    ? 'bg-rose/20 text-ivory border border-rose/40'
+                    : 'bg-[#1a1523] text-lavender border border-white/10 hover:border-white/20'
+                }`}
+              >
+                <Globe size={13} />
+                <span>{ROUTE_LABELS[item.route_key] || item.route_key}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="text-lavender">Live endpoints:</span>
+          {[
+            { href: '/llms.txt', label: '/llms.txt' },
+            { href: '/sitemap.xml', label: '/sitemap.xml' },
+            { href: '/robots.txt', label: '/robots.txt' },
+            { href: '/manifest.webmanifest', label: 'Manifest' },
+          ].map((ep) => (
+            <a
+              key={ep.href}
+              href={ep.href}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-lg border border-white/10 bg-[#1a1523] px-2.5 py-1 font-mono text-champagne transition hover:border-rose/40 hover:text-ivory"
             >
-              <Globe size={13} />
-              <span>{ROUTE_LABELS[item.route_key] || item.route_key}</span>
-            </button>
-          );
-        })}
+              {ep.label} ↗
+            </a>
+          ))}
+        </div>
       </div>
 
       {loading || !draft ? (

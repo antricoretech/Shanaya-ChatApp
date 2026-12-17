@@ -41,7 +41,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
     },
     "support_operator": {
         "dashboard:read",
-        "users:read", "users:suspend", "users:restore",
+        "users:read", "users:write", "users:suspend", "users:restore",
         "jobs:read", "jobs:retry",
         "health:read",
     },
