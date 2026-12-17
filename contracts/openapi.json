@@ -2520,6 +2520,112 @@
         "title": "ChangePasswordInput",
         "type": "object"
       },
+      "CheckoutQuoteOutput": {
+        "properties": {
+          "available_providers": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Available Providers",
+            "type": "array"
+          },
+          "base_amount_minor": {
+            "title": "Base Amount Minor",
+            "type": "integer"
+          },
+          "benefits": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Benefits",
+            "type": "array"
+          },
+          "billing_interval": {
+            "title": "Billing Interval",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "fee_amount_minor": {
+            "title": "Fee Amount Minor",
+            "type": "integer"
+          },
+          "final_amount_minor": {
+            "title": "Final Amount Minor",
+            "type": "integer"
+          },
+          "order_kind": {
+            "title": "Order Kind",
+            "type": "string"
+          },
+          "refund_summary": {
+            "title": "Refund Summary",
+            "type": "string"
+          },
+          "renewal_terms": {
+            "title": "Renewal Terms",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "tax_amount_minor": {
+            "title": "Tax Amount Minor",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_kind",
+          "target_id",
+          "title",
+          "description",
+          "benefits",
+          "base_amount_minor",
+          "tax_amount_minor",
+          "fee_amount_minor",
+          "final_amount_minor",
+          "currency",
+          "billing_interval",
+          "renewal_terms",
+          "refund_summary",
+          "available_providers"
+        ],
+        "title": "CheckoutQuoteOutput",
+        "type": "object"
+      },
+      "CheckoutQuoteRequest": {
+        "properties": {
+          "order_kind": {
+            "pattern": "^(credit_pack|subscription)$",
+            "title": "Order Kind",
+            "type": "string"
+          },
+          "target_id": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_kind",
+          "target_id"
+        ],
+        "title": "CheckoutQuoteRequest",
+        "type": "object"
+      },
       "CheckoutRequest": {
         "properties": {
           "idempotency_key": {
@@ -27193,6 +27299,128 @@
           }
         },
         "summary": "Active Providers",
+        "tags": [
+          "Payments and Checkout"
+        ]
+      }
+    },
+    "/v1/payments/quote": {
+      "post": {
+        "description": "Return server-verified pricing, benefits, and terms before creating a payment order.",
+        "operationId": "get_checkout_quote_v1_payments_quote_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutQuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutQuoteOutput"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Checkout Quote",
         "tags": [
           "Payments and Checkout"
         ]

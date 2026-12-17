@@ -2491,6 +2491,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/payments/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get Checkout Quote
+         * @description Return server-verified pricing, benefits, and terms before creating a payment order.
+         */
+        post: operations["get_checkout_quote_v1_payments_quote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/payments/webhooks/{provider}": {
         parameters: {
             query?: never;
@@ -3730,6 +3750,46 @@ export interface components {
              * Format: password
              */
             new_password: string;
+        };
+        /** CheckoutQuoteOutput */
+        CheckoutQuoteOutput: {
+            /** Available Providers */
+            available_providers: {
+                [key: string]: unknown;
+            }[];
+            /** Base Amount Minor */
+            base_amount_minor: number;
+            /** Benefits */
+            benefits: string[];
+            /** Billing Interval */
+            billing_interval: string;
+            /** Currency */
+            currency: string;
+            /** Description */
+            description: string;
+            /** Fee Amount Minor */
+            fee_amount_minor: number;
+            /** Final Amount Minor */
+            final_amount_minor: number;
+            /** Order Kind */
+            order_kind: string;
+            /** Refund Summary */
+            refund_summary: string;
+            /** Renewal Terms */
+            renewal_terms: string;
+            /** Target Id */
+            target_id: string;
+            /** Tax Amount Minor */
+            tax_amount_minor: number;
+            /** Title */
+            title: string;
+        };
+        /** CheckoutQuoteRequest */
+        CheckoutQuoteRequest: {
+            /** Order Kind */
+            order_kind: string;
+            /** Target Id */
+            target_id: string;
         };
         /** CheckoutRequest */
         CheckoutRequest: {
@@ -23172,6 +23232,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_checkout_quote_v1_payments_quote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutQuoteOutput"];
                 };
             };
             /** @description Bad Request */

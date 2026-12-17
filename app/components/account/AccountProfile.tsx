@@ -432,17 +432,26 @@ export function AccountProfile() {
             Legal &amp; Support
           </h3>
           <p className="text-xs leading-relaxed text-muted">
-            Shanaya is a fictional digital companion providing automated entertainment conversations and curated media. Public policy pages will be finalized in Phase 5.
+            Shanaya is a fictional AI digital companion providing automated entertainment conversations and curated media. Review our policies and support channels below.
           </p>
           <div className="flex flex-wrap gap-2 pt-1 text-xs">
-            <Link href="/profile/appearance" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
-              Appearance
+            <Link href="/legal" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
+              Legal Center
             </Link>
-            <Link href="/membership" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
-              Membership Terms
+            <Link href="/legal/terms" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
+              Terms
             </Link>
-            <Link href="/credits" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
-              Credits &amp; Wallet
+            <Link href="/legal/privacy" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
+              Privacy
+            </Link>
+            <Link href="/legal/refund-policy" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
+              Refund Policy
+            </Link>
+            <Link href="/legal/support" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
+              Support
+            </Link>
+            <Link href="/legal/about" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
+              About Shanaya
             </Link>
           </div>
         </section>

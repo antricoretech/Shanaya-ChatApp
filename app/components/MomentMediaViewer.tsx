@@ -87,9 +87,8 @@ export function MomentMediaViewer({
     setUnlocking(true);
     setError(null);
     try {
-      await transport.request(`/credits/unlock-media/${item.id}`, {
+      await transport.request(`/membership/media/${item.id}/unlock`, {
         method: 'POST',
-        body: { idempotency_key: crypto.randomUUID() },
       });
       onUnlocked(item.id);
     } catch (err: any) {

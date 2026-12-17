@@ -38,6 +38,7 @@ interface OrderRow {
 export default function AdminPaymentsPage() {
   const [providers, setProviders] = useState<ProviderState[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
   const [drafts, setDrafts] = useState<Record<string, { mode: 'test' | 'live'; id: string; secret: string; webhookSecret: string; currencies: string; active: boolean }>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -253,7 +254,25 @@ export default function AdminPaymentsPage() {
 
       {/* Orders & Disputes Table */}
       <section className="space-y-3">
-        <h2 className="font-serif text-lg text-ivory">Recent Payment Orders &amp; Disputes ({orders.length})</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-serif text-lg text-ivory">Recent Payment Orders &amp; Disputes ({orders.length})</h2>
+          <div className="flex flex-wrap gap-1.5">
+            {['all', 'pending', 'paid', 'failed', 'refunded', 'disputed'].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setOrderStatusFilter(st)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono uppercase border ${
+                  orderStatusFilter === st
+                    ? 'border-blush bg-blush/20 text-ivory'
+                    : 'border-white/10 bg-[#1d1527] text-lavender'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="rounded-2xl bg-[#1d1527] border border-white/10 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#171020] text-lavender font-mono border-b border-white/10">
@@ -267,10 +286,12 @@ export default function AdminPaymentsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {orders.length === 0 ? (
-                <tr><td colSpan={6} className="p-6 text-center text-lavender">No payment orders yet.</td></tr>
+              {orders.filter((o) => orderStatusFilter === 'all' || o.status === orderStatusFilter).length === 0 ? (
+                <tr><td colSpan={6} className="p-6 text-center text-lavender">No matching payment orders.</td></tr>
               ) : (
-                orders.map((o) => (
+                orders
+                  .filter((o) => orderStatusFilter === 'all' || o.status === orderStatusFilter)
+                  .map((o) => (
                   <tr key={o.id}>
                     <td className="p-4 text-ivory">{o.email}</td>
                     <td className="p-4 text-champagne uppercase font-mono">{o.provider}</td>

@@ -603,6 +603,15 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
               <Link href="/reactivate" className="hover:text-ivory hover:underline">
                 Reactivate account
               </Link>
+              <Link href="/legal/terms" className="hover:text-ivory hover:underline">
+                Terms
+              </Link>
+              <Link href="/legal/privacy" className="hover:text-ivory hover:underline">
+                Privacy
+              </Link>
+              <Link href="/legal/about" className="hover:text-ivory hover:underline">
+                About
+              </Link>
             </div>
             <Link
               href="/chat"

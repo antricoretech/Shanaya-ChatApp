@@ -10,7 +10,7 @@ from sqlalchemy import select
 from shanaya_api.auth.rate_limit import enforce_limit
 from shanaya_api.auth.sessions import authenticated, lock_identity, mutation
 from shanaya_api.core.errors import ApiError
-from shanaya_api.db.models import PaymentOrder
+from shanaya_api.db.models import CreditPack, PaymentOrder, SubscriptionPlan, utcnow
 from shanaya_api.payments.service import (
     create_checkout_session,
     list_active_checkout_providers,
@@ -28,10 +28,102 @@ class CheckoutRequest(BaseModel):
     idempotency_key: str = Field(min_length=8, max_length=120)
 
 
+class CheckoutQuoteRequest(BaseModel):
+    order_kind: str = Field(pattern="^(credit_pack|subscription)$")
+    target_id: str = Field(min_length=1, max_length=120)
+
+
+class CheckoutQuoteOutput(BaseModel):
+    order_kind: str
+    target_id: str
+    title: str
+    description: str
+    benefits: list[str]
+    base_amount_minor: int
+    tax_amount_minor: int
+    fee_amount_minor: int
+    final_amount_minor: int
+    currency: str
+    billing_interval: str
+    renewal_terms: str
+    refund_summary: str
+    available_providers: list[dict]
+
+
 @router.get("/providers")
 async def active_providers(request: Request):
     async with request.app.state.resources.sessions() as db:
         return {"providers": await list_active_checkout_providers(db)}
+
+
+@router.post("/quote", response_model=CheckoutQuoteOutput)
+async def get_checkout_quote(
+    body: CheckoutQuoteRequest,
+    request: Request,
+    identity=Depends(authenticated),
+):
+    """Return server-verified pricing, benefits, and terms before creating a payment order."""
+    now = utcnow()
+    async with request.app.state.resources.sessions() as db:
+        providers = await list_active_checkout_providers(db)
+        if body.order_kind == "credit_pack":
+            try:
+                pack_id = UUID(body.target_id)
+            except ValueError:
+                raise ApiError(404, "credit_pack_not_found", "Credit pack not found.")
+            pack = await db.scalar(select(CreditPack).where(CreditPack.id == pack_id, CreditPack.is_active.is_(True)))
+            if pack is None or (pack.starts_at and pack.starts_at > now) or (pack.ends_at and pack.ends_at < now):
+                raise ApiError(404, "credit_pack_unavailable", "Selected credit pack is not currently available.")
+            total_credits = int(pack.credits) + int(pack.bonus_credits)
+            benefits = [
+                f"{pack.credits} base credits",
+                *( [f"+{pack.bonus_credits} bonus credits"] if pack.bonus_credits > 0 else [] ),
+                f"{total_credits} total non-expiring credits",
+            ]
+            return CheckoutQuoteOutput(
+                order_kind="credit_pack",
+                target_id=str(pack.id),
+                title=pack.name,
+                description=pack.description or "Non-expiring Shanaya credit pack.",
+                benefits=benefits,
+                base_amount_minor=int(pack.price_minor),
+                tax_amount_minor=0,
+                fee_amount_minor=0,
+                final_amount_minor=int(pack.price_minor),
+                currency=pack.currency,
+                billing_interval="one_time",
+                renewal_terms="One-time purchase. Purchased credits do not expire.",
+                refund_summary="Digital credits are non-refundable once granted; failed or duplicate charges are reconciled per our Refund & Cancellation Policy.",
+                available_providers=providers,
+            )
+
+        plan = await db.scalar(
+            select(SubscriptionPlan).where(SubscriptionPlan.code == body.target_id, SubscriptionPlan.is_active.is_(True))
+        )
+        if plan is None or plan.price_minor <= 0:
+            raise ApiError(404, "subscription_plan_unavailable", "Selected subscription plan is not available for checkout.")
+        benefits = [
+            f"{plan.chat_messages_allowance} chat messages per period",
+            f"{plan.image_requests_allowance} image requests per period",
+            f"{plan.moments_allowance} Moments unlocks per period",
+            *(["Exclusive content access included"] if plan.exclusive_content_access else []),
+        ]
+        return CheckoutQuoteOutput(
+            order_kind="subscription",
+            target_id=plan.code,
+            title=plan.name,
+            description=plan.description or f"{plan.name} membership plan.",
+            benefits=benefits,
+            base_amount_minor=int(plan.price_minor),
+            tax_amount_minor=0,
+            fee_amount_minor=0,
+            final_amount_minor=int(plan.price_minor),
+            currency=plan.currency,
+            billing_interval=f"{plan.billing_period_days} days",
+            renewal_terms=f"Access valid for {plan.billing_period_days} days per billing cycle. Cancel anytime before the next cycle.",
+            refund_summary="Membership charges are non-refundable once the billing period begins, except for duplicate or failed transactions.",
+            available_providers=providers,
+        )
 
 
 @router.post("/checkout", status_code=201)
