@@ -4,11 +4,15 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Heart,
   MessageCircle,
   Music2,
+  Share2,
+  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -148,9 +152,31 @@ function DiscoverCard({
   onSave: () => void;
 }) {
   const [slide, setSlide] = useState(0);
+  const [captionExpanded, setCaptionExpanded] = useState(false);
+  const [heartBurst, setHeartBurst] = useState(false);
+  const [copied, setCopied] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const urls = post.media_urls.length ? post.media_urls : ['/shanaya-portrait.jpg'];
   const currentUrl = urls[slide % urls.length];
+
+  const handleDoubleTap = () => {
+    if (!liked) onLike();
+    setHeartBurst(true);
+    window.setTimeout(() => setHeartBurst(false), 650);
+  };
+
+  const handleShare = async () => {
+    const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/discover` : '/discover';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: post.title, text: post.caption, url: shareUrl });
+        return;
+      }
+      await navigator.clipboard?.writeText(shareUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {}
+  };
 
   useEffect(() => {
     if (!audioRef.current) return;
@@ -164,7 +190,10 @@ function DiscoverCard({
   const chatHref = `/chat?prompt=${encodeURIComponent(post.chat_prompt || `Tell me about "${post.title}"`)}`;
 
   return (
-    <article className="relative h-full w-full snap-start overflow-hidden rounded-[24px] border border-white/10 bg-[#120d18] shadow-2xl">
+    <article
+      onDoubleClick={handleDoubleTap}
+      className="relative h-full w-full snap-start overflow-hidden rounded-[24px] border border-white/10 bg-[#120d18] shadow-2xl select-none"
+    >
       {post.kind === 'reel' ? (
         <video
           src={currentUrl}
@@ -176,6 +205,12 @@ function DiscoverCard({
         />
       ) : (
         <img src={currentUrl} alt={post.title} className="h-full w-full object-cover" />
+      )}
+
+      {heartBurst && (
+        <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center">
+          <Heart size={84} className="animate-ping text-rose drop-shadow-[0_0_24px_rgba(199,125,150,0.85)]" fill="currentColor" />
+        </div>
       )}
 
       {post.audio_url && <audio ref={audioRef} src={post.audio_url} loop muted={muted} />}
@@ -260,6 +295,13 @@ function DiscoverCard({
           <span className="text-[11px] font-medium drop-shadow">{saved ? 'Saved' : 'Save'}</span>
         </button>
 
+        <button type="button" onClick={() => void handleShare()} className="flex flex-col items-center gap-1">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur transition hover:bg-black/65">
+            <Share2 size={18} />
+          </span>
+          <span className="text-[11px] font-medium drop-shadow">{copied ? 'Copied' : 'Share'}</span>
+        </button>
+
         {hasAudio && (
           <button type="button" onClick={onToggleMute} className="flex flex-col items-center gap-1">
             <span className="grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur transition hover:bg-black/65">
@@ -292,12 +334,34 @@ function DiscoverCard({
 
         <div>
           <h3 className="text-sm font-bold leading-snug drop-shadow">{post.title}</h3>
-          {post.caption && <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[#f0e7ef] drop-shadow">{post.caption}</p>}
+          {post.caption && (
+            <button
+              type="button"
+              onClick={() => setCaptionExpanded((v) => !v)}
+              className="mt-0.5 block text-left"
+            >
+              <p className={`${captionExpanded ? '' : 'line-clamp-2'} text-xs leading-relaxed text-[#f0e7ef] drop-shadow`}>
+                {post.caption}
+              </p>
+              <span className="text-[10px] font-medium text-champagne/90">
+                {captionExpanded ? 'Show less' : 'more'}
+              </span>
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center gap-1.5 text-[11px] text-white/75">
-          <Music2 size={12} />
-          <span className="truncate">{post.audio_label || 'Original audio · Shanaya Mehra'}</span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-white/75">
+            <Music2 size={12} className="shrink-0" />
+            <span className="truncate">{post.audio_label || 'Original audio · Shanaya Mehra'}</span>
+          </div>
+          <Link
+            href={`/chat?prompt=${encodeURIComponent(`Love this look! ${post.chat_prompt || post.title}`)}`}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2.5 py-1 text-[10px] font-medium text-ivory backdrop-blur transition hover:border-rose/50 hover:bg-black/70"
+          >
+            <Sparkles size={11} className="text-champagne" />
+            <span>React</span>
+          </Link>
         </div>
       </div>
     </article>
@@ -306,10 +370,12 @@ function DiscoverCard({
 
 export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: boolean }) {
   const [posts, setPosts] = useState<DiscoverFeedPost[]>(FALLBACK_POSTS);
-  const [filter, setFilter] = useState<'all' | 'reel' | 'photo'>('all');
+  const [filter, setFilter] = useState<'all' | 'reel' | 'photo' | 'saved'>('all');
   const [muted, setMuted] = useState(true);
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
+  const [activeSlide, setActiveSlide] = useState(0);
+  const feedRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -329,8 +395,32 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
   const filtered = useMemo(() => {
     if (filter === 'all') return posts;
     if (filter === 'reel') return posts.filter((p) => p.kind === 'reel');
+    if (filter === 'saved') return posts.filter((p) => Boolean(savedIds[p.id]));
     return posts.filter((p) => p.kind === 'photo' || p.kind === 'carousel');
-  }, [filter, posts]);
+  }, [filter, posts, savedIds]);
+
+  const scrollByStep = (delta: number) => {
+    const el = feedRef.current;
+    if (!el || filtered.length === 0) return;
+    const next = Math.max(0, Math.min(filtered.length - 1, activeSlide + delta));
+    setActiveSlide(next);
+    el.scrollTo({ top: next * el.clientHeight, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        scrollByStep(1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        scrollByStep(-1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSlide, filtered.length]);
 
   const handleLike = (postId: string) => {
     const alreadyLiked = Boolean(likedIds[postId]);
@@ -345,18 +435,19 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
 
   return (
     <div className="space-y-4">
-      {/* Top Centered Pill Filter: All | Reels | Photos */}
-      <div className="flex justify-center">
+      {/* Top Centered Pill Filter: All | Reels | Photos | Saved */}
+      <div className="flex items-center justify-center gap-3">
         <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-[#1a1423] p-1 shadow-lg">
           {([
             ['all', 'All'],
             ['reel', 'Reels'],
             ['photo', 'Photos'],
+            ['saved', 'Saved'],
           ] as const).map(([key, label]) => (
             <button
               key={key}
               type="button"
-              onClick={() => setFilter(key)}
+              onClick={() => { setFilter(key); setActiveSlide(0); }}
               className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
                 filter === key ? 'bg-rose text-midnight shadow' : 'text-lavender hover:text-ivory'
               }`}
@@ -365,10 +456,25 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
             </button>
           ))}
         </div>
+        {filtered.length > 0 && (
+          <span className="hidden sm:inline-block rounded-full border border-white/10 bg-[#1a1423] px-3 py-1 text-[11px] font-mono text-lavender">
+            {Math.min(activeSlide + 1, filtered.length)} / {filtered.length}
+          </span>
+        )}
       </div>
 
-      {/* Vertical Swipeable Reels Feed */}
-      <div className="scrollbar mx-auto h-[calc(100dvh-13rem)] min-h-[500px] max-h-[760px] w-full max-w-[430px] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-[24px] pr-0.5">
+      {/* Vertical Swipeable Reels Feed + Desktop Up/Down Controls */}
+      <div className="relative mx-auto flex max-w-[520px] items-center justify-center gap-3">
+        <div
+          ref={feedRef}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            if (el.clientHeight > 0) {
+              setActiveSlide(Math.round(el.scrollTop / el.clientHeight));
+            }
+          }}
+          className="scrollbar h-[calc(100dvh-13rem)] min-h-[500px] max-h-[760px] w-full max-w-[430px] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-[24px] pr-0.5"
+        >
         {filtered.length > 0 ? (
           filtered.map((post) => (
             <DiscoverCard
@@ -384,9 +490,37 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
           ))
         ) : (
           <div className="panel flex h-full flex-col items-center justify-center p-8 text-center">
-            <p className="text-sm text-lavender">No {filter === 'reel' ? 'Reels' : 'Photos'} uploaded yet.</p>
+            <p className="text-sm text-lavender">
+              {filter === 'saved'
+                ? 'No saved reels or photos yet. Tap Save on any look.'
+                : `No ${filter === 'reel' ? 'Reels' : 'Photos'} uploaded yet.`}
+            </p>
             <button type="button" onClick={() => setFilter('all')} className="mt-3 text-xs text-blush underline">
               Show all posts
+            </button>
+          </div>
+        )}
+        </div>
+
+        {filtered.length > 1 && (
+          <div className="hidden flex-col gap-2 md:flex">
+            <button
+              type="button"
+              aria-label="Previous reel"
+              disabled={activeSlide <= 0}
+              onClick={() => scrollByStep(-1)}
+              className="grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-[#1a1423] text-ivory shadow transition hover:border-rose/50 hover:bg-[#2a1f36] disabled:opacity-30"
+            >
+              <ChevronUp size={18} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next reel"
+              disabled={activeSlide >= filtered.length - 1}
+              onClick={() => scrollByStep(1)}
+              className="grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-[#1a1423] text-ivory shadow transition hover:border-rose/50 hover:bg-[#2a1f36] disabled:opacity-30"
+            >
+              <ChevronDown size={18} />
             </button>
           </div>
         )}

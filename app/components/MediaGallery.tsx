@@ -3,13 +3,15 @@
 import { useMemo, useState } from 'react';
 import { Bookmark, Crown, Heart, Image as ImageIcon, Search, Video } from 'lucide-react';
 import Link from 'next/link';
-import { media, tiers } from '../../lib/data';
+import { media, releases, tiers } from '../../lib/data';
 import { countUnlocked, useShanaya } from '../../lib/app-context';
 import type { Media } from '../../lib/types';
 import { MediaCard } from './MediaCard';
 import { MediaDetailsModal } from './MediaDetailsModal';
+import { ReleaseCard } from './ReleaseCard';
 import { UsageMeter } from './UsageMeter';
 import { useAuth } from '../../lib/auth-context';
+import { AccountDiscover } from './account/AccountDiscover';
 import { AccountMediaGallery } from './account/AccountMediaGallery';
 
 function DemoMediaGallery() {
@@ -25,11 +27,27 @@ function DemoMediaGallery() {
     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between"><div className="flex flex-wrap gap-2">{['All','Photos','Videos'].map(value => <button key={value} onClick={() => setFilter(value)} className={`chip ${filter === value ? 'active' : 'text-blush'}`}>{value}</button>)}</div><div className="flex flex-wrap gap-2">{(['all','unlocked','favorites'] as const).map(value => <button key={value} onClick={() => setTab(value)} className={`chip capitalize ${tab === value ? 'active' : 'text-blush'}`}>{value}</button>)}</div><div className="relative md:w-56"><Search size={16} className="absolute left-3 top-3.5 text-lavender"/><input value={search} onChange={event => setSearch(event.target.value)} className="input !py-2.5 !pl-9 text-sm" placeholder="Search Moments" aria-label="Search Moments"/></div></div>
     {filtered.length ? <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{filtered.map(item => <MediaCard key={item.id} item={item} unlocked={state.unlocked.includes(item.id)} favorite={state.favorites.includes(item.id)} onOpen={() => setSelected(item)} onFavorite={() => toggleFavorite(item.id)}/>)}</div> : <div className="panel py-20 text-center"><Bookmark className="mx-auto mb-4 text-lavender"/><p>No Moments match your filters.</p><button className="mt-4 text-blush underline" onClick={() => { setTab('all'); setFilter('All'); setSearch(''); }}>Reset filters</button></div>}
     <MediaDetailsModal item={selected} onClose={() => setSelected(null)}/>
+    <section className="space-y-6 border-t border-white/10 pt-8">
+      <div>
+        <p className="text-xs tracking-[.2em] text-rose">THE RELEASE CALENDAR</p>
+        <h2 className="mt-2 font-serif text-4xl">Coming Soon</h2>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
+        {releases.map(release => <ReleaseCard key={release.id} release={release}/>)}
+      </div>
+    </section>
   </div>;
 }
 
 export function MediaGallery() {
   const { user, loading } = useAuth();
   if (loading) return <p role="status" className="muted">Checking account…</p>;
-  return user ? <AccountMediaGallery/> : <DemoMediaGallery/>;
+  return user ? (
+    <div className="space-y-10">
+      <AccountMediaGallery />
+      <AccountDiscover />
+    </div>
+  ) : (
+    <DemoMediaGallery />
+  );
 }
