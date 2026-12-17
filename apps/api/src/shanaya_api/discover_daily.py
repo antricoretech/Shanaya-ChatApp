@@ -1,17 +1,14 @@
-"""Daily 12:15 AM IST Discover post generator (Gemini primary + PixVerse fallback)."""
+"""Daily 12:15 AM IST Discover post generator using PixVerse (face-consistent)."""
 from __future__ import annotations
 
-import base64
 import json
 import logging
 import random
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 import httpx
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from shanaya_api.core.errors import ApiError
@@ -74,24 +71,6 @@ _FALLBACK_SCENES = (
 )
 
 
-def _resolve_face_ref_path(settings: Settings) -> Path | None:
-    candidates = []
-    face_ref = getattr(settings, "persona_face_ref", None)
-    if face_ref and not str(face_ref).startswith(("http://", "https://")):
-        candidates.append(Path(str(face_ref)))
-    root = Path(__file__).resolve().parents[4]
-    candidates.extend(
-        [
-            root / "public" / "shanaya-portrait.jpg",
-            root / "public" / "shanaya-home-1.jpg",
-        ]
-    )
-    for p in candidates:
-        if p.is_file():
-            return p
-    return None
-
-
 async def _get_setting_value(db: AsyncSession, settings: Settings, key: str, default: Any = None) -> Any:
     row = await db.get(AppRuntimeSetting, key)
     if row is None:
@@ -119,8 +98,11 @@ async def _set_setting_value(db: AsyncSession, key: str, value: Any) -> None:
         row.updated_at = now
 
 
-async def _plan_daily_scene(gemini_api_key: str | None, recent_titles: list[str]) -> dict[str, str]:
-    if gemini_api_key:
+async def _plan_daily_scene(settings: Settings, recent_titles: list[str]) -> dict[str, str]:
+    api_key = settings.llm_api_key.get_secret_value() if settings.llm_api_key else ""
+    base_url = str(getattr(settings, "llm_base_url", "") or "").rstrip("/")
+    model = str(getattr(settings, "llm_model", "") or "")
+    if api_key and base_url and model:
         prompt = (
             "Create ONE fresh daily Instagram-style Discover post concept for Shanaya Mehra "
             "(22-year-old luxury bikini & resort wear designer based in South Delhi). "
@@ -132,14 +114,17 @@ async def _plan_daily_scene(gemini_api_key: str | None, recent_titles: list[str]
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
                 resp = await client.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_api_key}",
+                    f"{base_url}/chat/completions",
+                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
                     json={
-                        "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {"responseMimeType": "application/json"},
+                        "model": model,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "response_format": {"type": "json_object"},
+                        "max_tokens": 300,
                     },
                 )
             if resp.status_code == 200:
-                text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                text = resp.json()["choices"][0]["message"]["content"]
                 data = json.loads(text)
                 if all(k in data and isinstance(data[k], str) and data[k].strip() for k in ("title", "outfit", "location", "expression", "caption")):
                     return {
@@ -152,75 +137,10 @@ async def _plan_daily_scene(gemini_api_key: str | None, recent_titles: list[str]
                         "chat_prompt": str(data.get("chat_prompt") or f"Tell me about {data['title']}!").strip()[:220],
                     }
         except Exception as exc:
-            logger.warning("discover_daily.scene_plan_gemini_fallback", extra={"error": str(exc)})
+            logger.warning("discover_daily.scene_plan_llm_fallback", extra={"error": str(exc)})
 
     unused = [s for s in _FALLBACK_SCENES if s["title"] not in recent_titles]
     return dict(random.choice(unused or list(_FALLBACK_SCENES)))
-
-
-async def _generate_with_gemini(
-    gemini_api_key: str,
-    model: str,
-    image_prompt: str,
-    face_ref_path: Path | None,
-) -> tuple[bytes | None, str, str]:
-    parts: list[dict[str, Any]] = []
-    if face_ref_path is not None:
-        raw_ref = face_ref_path.read_bytes()
-        mime = "image/png" if face_ref_path.suffix.lower() == ".png" else "image/jpeg"
-        parts.append({"inlineData": {"mimeType": mime, "data": base64.b64encode(raw_ref).decode("ascii")}})
-        parts.append(
-            {
-                "text": (
-                    "Generate a realistic, high-fashion editorial portrait photograph of the EXACT same woman "
-                    "from the reference image (preserve her exact facial structure, eyes, brows, and warm Indian skin tone). "
-                    f"Scene details: {image_prompt}. Vertical 3:4 portrait framing, natural lighting, photorealistic, no text or watermarks."
-                )
-            }
-        )
-    else:
-        parts.append({"text": f"Photorealistic 3:4 vertical portrait of a 22-year-old Indian woman: {image_prompt}. No text or watermarks."})
-
-    candidate_models: list[str] = []
-    for m in (model, "gemini-2.5-flash-image", "gemini-3.1-flash-image-preview", "gemini-2.0-flash-preview-image-generation"):
-        if m and m not in candidate_models:
-            candidate_models.append(m)
-
-    last_err = "No image returned"
-    for cand_model in candidate_models:
-        try:
-            async with httpx.AsyncClient(timeout=50.0) as client:
-                resp = await client.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/{cand_model}:generateContent?key={gemini_api_key}",
-                    json={
-                        "contents": [{"parts": parts}],
-                        "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
-                    },
-                )
-            if resp.status_code != 200:
-                err_msg = ""
-                try:
-                    err_msg = resp.json().get("error", {}).get("message", "")[:160]
-                except Exception:
-                    err_msg = resp.text[:160]
-                last_err = f"{cand_model} HTTP {resp.status_code}: {err_msg}"
-                logger.warning("discover_daily.gemini_image_http_error", extra={"model": cand_model, "status": resp.status_code})
-                if resp.status_code in (400, 404):
-                    continue
-                return None, "", last_err
-            candidates = resp.json().get("candidates") or []
-            for cand in candidates:
-                for part in (cand.get("content") or {}).get("parts") or []:
-                    inline = part.get("inlineData") or part.get("inline_data")
-                    if inline and inline.get("data"):
-                        mime_type = str(inline.get("mimeType") or inline.get("mime_type") or "image/jpeg")
-                        ext = ".png" if "png" in mime_type else ".webp" if "webp" in mime_type else ".jpg"
-                        return base64.b64decode(inline["data"]), ext, ""
-            last_err = f"{cand_model} returned no image part"
-        except Exception as exc:
-            last_err = f"{cand_model} error: {exc}"
-            logger.warning("discover_daily.gemini_image_exception", extra={"model": cand_model, "error": str(exc)})
-    return None, "", last_err
 
 
 async def generate_and_save_daily_discover_post(
@@ -229,51 +149,37 @@ async def generate_and_save_daily_discover_post(
     *,
     force_status: str | None = None,
 ) -> dict[str, Any]:
-    """Generate one fresh Discover photo post using Gemini (primary) with PixVerse fallback."""
+    """Generate one fresh Discover photo post using PixVerse (face-consistent)."""
     media_root = settings.media_storage_dir.resolve()
     posts = load_discover_posts(media_root)
     recent_titles = [str(p.get("title", "")) for p in posts[:15]]
 
-    gemini_key = await _get_setting_value(db, settings, "gemini_api_key")
-    gemini_model = await _get_setting_value(db, settings, "gemini_image_model", "gemini-2.5-flash-image")
     auto_publish = bool(await _get_setting_value(db, settings, "discover_daily_auto_publish", True))
-
-    scene = await _plan_daily_scene(gemini_key, recent_titles)
+    scene = await _plan_daily_scene(settings, recent_titles)
     full_prompt = f"Wearing {scene['outfit']}, in a {scene['location']}, with a {scene['expression']}."
-    face_path = _resolve_face_ref_path(settings)
 
     dest = upload_dir(media_root)
     out_filename: str | None = None
-    provider_used: str | None = None
+    provider_used = "pixverse"
 
-    gemini_err = "No Gemini API key configured"
-    if gemini_key:
-        raw_bytes, ext, gemini_err = await _generate_with_gemini(str(gemini_key), str(gemini_model), full_prompt, face_path)
-        if raw_bytes is not None:
-            out_filename = f"{uuid4().hex}{ext}"
-            (dest / out_filename).write_bytes(raw_bytes)
-            provider_used = "gemini"
-
-    if out_filename is None:
-        # Automatic fallback to PixVerse
-        try:
-            conv_id = uuid4()
-            pix_res = await generate_chat_image(full_prompt, settings, conv_id, aspect_ratio="3:4")
-            if pix_res and pix_res.get("filename"):
-                gen_file = media_root / "generated" / str(conv_id) / pix_res["filename"]
-                if gen_file.is_file():
-                    ext = gen_file.suffix or ".jpg"
-                    out_filename = f"{uuid4().hex}{ext}"
-                    (dest / out_filename).write_bytes(gen_file.read_bytes())
-                    provider_used = "pixverse"
-        except Exception as pix_exc:
-            logger.warning("discover_daily.pixverse_fallback_error", extra={"error": str(pix_exc)})
+    try:
+        conv_id = uuid4()
+        pix_res = await generate_chat_image(full_prompt, settings, conv_id, aspect_ratio="3:4")
+        if pix_res and pix_res.get("filename"):
+            gen_file = media_root / "generated" / str(conv_id) / pix_res["filename"]
+            if gen_file.is_file():
+                ext = gen_file.suffix or ".jpg"
+                out_filename = f"{uuid4().hex}{ext}"
+                (dest / out_filename).write_bytes(gen_file.read_bytes())
+                provider_used = str(pix_res.get("model_used") or "pixverse")
+    except Exception as pix_exc:
+        logger.warning("discover_daily.pixverse_error", extra={"error": str(pix_exc)})
 
     if out_filename is None:
         raise ApiError(
             502,
             "daily_discover_generation_failed",
-            f"Daily Discover image failed. Gemini: {gemini_err}. PixVerse fallback also failed (check PixVerse session/mode in Settings).",
+            "PixVerse could not generate today's Discover image. Verify Image Provider Mode = pixverse and active PixVerse session.",
         )
 
     status = force_status or ("published" if auto_publish else "draft")

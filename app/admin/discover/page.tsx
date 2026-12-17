@@ -54,8 +54,8 @@ export default function AdminDiscoverPage() {
   const [dailyStatus, setDailyStatus] = useState<{
     enabled: boolean;
     auto_publish: boolean;
-    has_gemini_key: boolean;
-    gemini_image_model: string;
+    image_provider_mode: string;
+    pixverse_image_model: string;
     schedule_ist: string;
     last_run_ist: string | null;
   } | null>(null);
@@ -369,13 +369,13 @@ export default function AdminDiscoverPage() {
               </span>
             </div>
             <p className="text-xs text-lavender">
-              Primary: Gemini ({dailyStatus.has_gemini_key ? dailyStatus.gemini_image_model : 'API key not set'}) · Fallback: PixVerse · Mode: {dailyStatus.auto_publish ? 'Auto-publish' : 'Draft'}
+              Provider: PixVerse ({dailyStatus.image_provider_mode} · {dailyStatus.pixverse_image_model}) · Mode: {dailyStatus.auto_publish ? 'Auto-publish' : 'Draft'}
               {dailyStatus.last_run_ist ? ` · Last run: ${dailyStatus.last_run_ist}` : ''}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/admin/settings" className="px-3 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-ivory">
-              Configure Gemini Key
+              Image Settings
             </Link>
             <button
               onClick={handleGenerateDailyNow}

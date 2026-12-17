@@ -61,11 +61,13 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
 
   // Never trust a browser-supplied X-Forwarded-For. With the current local proxy,
   // abuse limits conservatively share the proxy IP plus separate account buckets.
-  const streaming = path.at(-1) === 'stream' && request.method === 'POST';
+  const isLongRunning =
+    (path.at(-1) === 'stream' && request.method === 'POST') ||
+    (path[0] === 'admin' && path[1] === 'discover' && path[2] === 'generate-daily');
   const controller = new AbortController();
   const abort = () => controller.abort(); request.signal.addEventListener('abort', abort, { once: true });
   const configuredTimeout = Number(process.env.SHANAYA_STREAM_PROXY_TIMEOUT_MS ?? 150000);
-  const timeout = setTimeout(abort, streaming && Number.isFinite(configuredTimeout) ? Math.min(600000, Math.max(1000, configuredTimeout)) : 10000);
+  const timeout = setTimeout(abort, isLongRunning && Number.isFinite(configuredTimeout) ? Math.min(600000, Math.max(1000, configuredTimeout)) : 10000);
   const cleanup = () => { clearTimeout(timeout); request.signal.removeEventListener('abort', abort); };
   let handedOff = false;
   try {

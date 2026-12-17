@@ -62,16 +62,7 @@ SETTING_SPECS: tuple[SettingSpec, ...] = (
     SettingSpec("image_api_key", "image", "Image API Key", "secret", "API key for image generation provider."),
     SettingSpec("persona_face_ref", "image", "Face Reference Path / URL", "str", "Path or URL to Shanaya's reference portrait for consistency."),
     SettingSpec("generation_rate_limit", "image", "Generations Rate Limit", "int", "Max image generation requests per window."),
-    SettingSpec("gemini_api_key", "image", "Gemini API Key (Discover)", "secret", "Google Gemini API key used for daily Discover image & caption generation."),
-    SettingSpec(
-        "gemini_image_model",
-        "image",
-        "Gemini Image Model",
-        "str",
-        "Gemini model for face-consistent Discover image generation.",
-        options=("gemini-2.5-flash-image", "gemini-3.1-flash-image-preview", "gemini-2.0-flash-preview-image-generation"),
-    ),
-    SettingSpec("discover_daily_enabled", "image", "Daily Discover Auto-Post (12:15 AM IST)", "bool", "Automatically generate one fresh Discover post every day at 12:15 AM IST."),
+    SettingSpec("discover_daily_enabled", "image", "Daily Discover Auto-Post (12:15 AM IST)", "bool", "Automatically generate one fresh Discover post via PixVerse every day at 12:15 AM IST."),
     SettingSpec("discover_daily_auto_publish", "image", "Auto-Publish Daily Discover Post", "bool", "Publish generated daily posts immediately (off = save as draft for review)."),
     # --- Private Memory & Safety ---
     SettingSpec("private_memory_enabled", "memory", "Enable Private Memory", "bool", "Allow users to save and manage private memories."),

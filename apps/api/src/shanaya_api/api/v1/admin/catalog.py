@@ -669,16 +669,14 @@ async def get_daily_discover_status(request: Request, admin: AdminIdentity = Dep
     from shanaya_api.discover_daily import _get_setting_value
     settings = request.app.state.settings
     async with request.app.state.resources.sessions() as db:
-        has_gemini_key = bool(await _get_setting_value(db, settings, "gemini_api_key"))
         enabled = bool(await _get_setting_value(db, settings, "discover_daily_enabled", False))
         auto_publish = bool(await _get_setting_value(db, settings, "discover_daily_auto_publish", True))
         last_run = await _get_setting_value(db, settings, "discover_daily_last_run_ist", None)
-        model = await _get_setting_value(db, settings, "gemini_image_model", "gemini-2.5-flash-image")
     return {
         "enabled": enabled,
         "auto_publish": auto_publish,
-        "has_gemini_key": has_gemini_key,
-        "gemini_image_model": model,
+        "image_provider_mode": getattr(settings, "image_provider_mode", "disabled"),
+        "pixverse_image_model": getattr(settings, "pixverse_image_model", "seedream-4.0"),
         "schedule_ist": "00:15 IST (Daily)",
         "last_run_ist": last_run,
     }
