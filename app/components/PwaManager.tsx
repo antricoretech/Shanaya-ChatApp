@@ -35,9 +35,25 @@ export function PwaManager() {
     window.addEventListener('offline', onOffline);
     window.addEventListener('online', onOnline);
 
-    // Register safe static-asset-only service worker
-    if ('serviceWorker' in window.navigator && process.env.NODE_ENV === 'production') {
-      window.navigator.serviceWorker.register('/sw.js').catch(() => {});
+    // Register safe static-asset-only service worker (or retire if disabled via env)
+    if ('serviceWorker' in window.navigator) {
+      if (process.env.NEXT_PUBLIC_DISABLE_SW === 'true') {
+        window.navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+          .catch(() => {});
+        if ('caches' in window) {
+          window.caches
+            .keys()
+            .then((keys) => Promise.all(keys.map((k) => window.caches.delete(k))))
+            .catch(() => {});
+        }
+      } else if (process.env.NODE_ENV === 'production') {
+        window.navigator.serviceWorker
+          .register('/sw.js')
+          .then((reg) => reg.update().catch(() => {}))
+          .catch(() => {});
+      }
     }
 
     // Detect installability only when not already running standalone

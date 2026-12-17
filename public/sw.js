@@ -37,6 +37,13 @@ self.addEventListener('message', (event) => {
     self.skipWaiting();
   } else if (event.data === 'CLEAR_CACHES') {
     event.waitUntil(caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))));
+  } else if (event.data === 'RETIRE') {
+    event.waitUntil(
+      caches
+        .keys()
+        .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+        .then(() => self.registration.unregister())
+    );
   }
 });
 
