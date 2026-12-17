@@ -14,6 +14,7 @@ import { MediaDetailsModal } from '../components/MediaDetailsModal';
 import { AccountHome } from '../components/account/AccountHome';
 import { HomeHeroShowcase } from '../components/HomeHeroShowcase';
 import { HomeMoodSection, type MoodTile } from '../components/HomeMoodSection';
+import { FollowShanayaCard } from '../components/FollowShanayaCard';
 import { CHAT_STARTERS } from '../../lib/chat-starters';
 
 const GUEST_STARTER_HINTS: Record<string, { hint: string; accent: string }> = {
@@ -47,36 +48,73 @@ function GuestHome() {
     accent: GUEST_STARTER_HINTS[starter.id]?.accent ?? 'from-[#35253f]/70 to-[#1e1726]',
     onClick: () => { if (!user) sendMessage(starter.label); },
   }));
-  return <div className="flex flex-col gap-5 sm:gap-8">
-    <div className="md:order-1">
-      <HomeHeroShowcase
-        badgeText="YOUR STORY STARTS HERE"
-        greetingLine="Calm, grounded, and playfully teasing."
-        ctaLabel="Talk to Shanaya"
-      />
-    </div>
-    <div className="md:order-2">
-      <HomeMoodSection tiles={guestMoodTiles} />
-    </div>
-    <div className="hidden md:order-5 md:grid md:grid-cols-3 md:gap-5">{metrics.map(metric => <Link key={metric.label} href={metric.href} className="panel flex items-center gap-4 p-5 text-left transition hover:border-rose/40"><div className="rounded-2xl bg-plum p-3 text-blush">{metric.icon}</div><div><p className="text-[10px] tracking-[.16em] text-lavender">{metric.label}</p><p className="mt-1 text-xl font-semibold">{metric.value}</p><p className="mt-1 text-xs text-blush">{metric.detail} →</p></div></Link>)}</div>
-    <section className="space-y-3 sm:space-y-4 md:order-3">
-      <div className="flex items-end justify-between"><div><p className="text-[10px] sm:text-xs tracking-[.18em] text-rose">JUST FOR YOU</p><h2 className="mt-0.5 sm:mt-1 font-serif text-2xl sm:text-4xl">Featured Moments</h2></div><Link href="/moments" className="text-xs sm:text-sm font-medium text-blush">View all →</Link></div>
-      <AutoScrollRow>{media.map(item => <div key={item.id} className="w-[172px] shrink-0 sm:w-[255px] lg:w-[270px]"><MediaCard item={item} unlocked={state.unlocked.includes(item.id)} favorite={state.favorites.includes(item.id)} onOpen={() => setSelected(item)} onFavorite={() => toggleFavorite(item.id)}/></div>)}</AutoScrollRow>
-    </section>
-    <Link href="/discover" className="flex items-center justify-between gap-3 rounded-[22px] border border-rose/25 bg-gradient-to-r from-[#2c1d33] via-[#22172a] to-[#1a1322] p-3.5 transition active:scale-[0.99] md:hidden">
-      <div className="flex items-center gap-3 min-w-0">
-        <img src="/shanaya-discover-1.jpg" alt="Shanaya Discover Lookbook" className="h-12 w-12 shrink-0 rounded-xl object-cover object-top ring-1 ring-white/15" />
-        <div className="min-w-0">
-          <p className="text-[10px] font-medium tracking-[.16em] text-champagne">DAILY LOOKBOOK</p>
-          <p className="truncate font-serif text-lg text-ivory">Fresh drops on Discover</p>
-          <p className="truncate text-[11px] text-lavender/80">Swipe reels, outfits &amp; reply to Shanaya</p>
+  return (
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
+      <div className="flex flex-col gap-5 sm:gap-7">
+        <HomeHeroShowcase
+          badgeText="YOUR STORY STARTS HERE"
+          greetingLine="Calm, grounded, and playfully teasing."
+          ctaLabel="Talk to Shanaya"
+        />
+        <div className="xl:hidden">
+          <FollowShanayaCard />
+        </div>
+        <HomeMoodSection tiles={guestMoodTiles} />
+        <section className="space-y-3 sm:space-y-4">
+          <div className="flex items-end justify-between">
+            <div>
+              <p className="text-[10px] sm:text-xs tracking-[.18em] text-accent">JUST FOR YOU</p>
+              <h2 className="mt-0.5 sm:mt-1 font-serif text-2xl sm:text-4xl text-text">Featured Moments</h2>
+            </div>
+            <Link href="/moments" className="text-xs sm:text-sm font-medium text-accent">View all →</Link>
+          </div>
+          <AutoScrollRow>{media.map(item => <div key={item.id} className="w-[172px] shrink-0 sm:w-[255px] lg:w-[270px]"><MediaCard item={item} unlocked={state.unlocked.includes(item.id)} favorite={state.favorites.includes(item.id)} onOpen={() => setSelected(item)} onFavorite={() => toggleFavorite(item.id)}/></div>)}</AutoScrollRow>
+        </section>
+        <Link href="/discover" className="flex items-center justify-between gap-3 rounded-[22px] border border-border bg-surface p-3.5 transition hover:border-accent active:scale-[0.99] xl:hidden">
+          <div className="flex items-center gap-3 min-w-0">
+            <img src="/shanaya-discover-1.jpg" alt="Shanaya Discover Lookbook" className="h-12 w-12 shrink-0 rounded-xl object-cover object-top ring-1 ring-border" />
+            <div className="min-w-0">
+              <p className="text-[10px] font-medium tracking-[.16em] text-champagne">DAILY LOOKBOOK</p>
+              <p className="truncate font-serif text-lg text-text">Fresh drops on Discover</p>
+              <p className="truncate text-[11px] text-muted">Swipe reels, outfits &amp; reply to Shanaya</p>
+            </div>
+          </div>
+          <span className="shrink-0 rounded-full bg-selected px-3 py-1.5 text-[11px] font-semibold text-accent">Open →</span>
+        </Link>
+        <div className="panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-6">
+          <div>
+            <p className="text-[10px] sm:text-xs tracking-widest text-champagne">COMING SOON</p>
+            <h3 className="mt-1 sm:mt-2 font-serif text-2xl sm:text-3xl text-text">{nextRelease?.title ?? 'Moonlit Stories'}</h3>
+            <p className="muted mt-0.5 sm:mt-1 text-xs sm:text-sm">{nextRelease ? `${new Date(nextRelease.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })} · ${nextRelease.type}` : '18 November · 7:00 PM IST · New photo collection'}</p>
+          </div>
+          <Link href="/moments" className="btn btn-outline flex min-h-[42px] items-center justify-center gap-2 text-xs sm:text-sm"><CalendarDays size={16}/> Explore releases</Link>
         </div>
       </div>
-      <span className="shrink-0 rounded-full bg-rose/20 px-3 py-1.5 text-[11px] font-semibold text-blush">Open →</span>
-    </Link>
-    <div className="panel flex flex-col gap-3 border-champagne/20 bg-gradient-to-br from-[#23192c] to-[#18121f] p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-6 md:order-4"><div><p className="text-[10px] sm:text-xs tracking-widest text-champagne">COMING SOON</p><h3 className="mt-1 sm:mt-2 font-serif text-2xl sm:text-3xl">{nextRelease?.title ?? 'Moonlit Stories'}</h3><p className="muted mt-0.5 sm:mt-1 text-xs sm:text-sm">{nextRelease ? `${new Date(nextRelease.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })} · ${nextRelease.type}` : '18 November · 7:00 PM IST · New photo collection'}</p></div><Link href="/moments" className="btn btn-outline flex min-h-[42px] items-center justify-center gap-2 text-xs sm:text-sm"><CalendarDays size={16}/> Explore releases</Link></div>
-    <MediaDetailsModal item={selected} onClose={() => setSelected(null)}/>
-  </div>;
+
+      {/* Desktop Right-Hand Contextual Panel */}
+      <aside className="hidden space-y-5 xl:sticky xl:top-28 xl:block">
+        <FollowShanayaCard />
+        <div className="panel space-y-3 p-5">
+          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-accent">Lookbook</p>
+          <h3 className="font-serif text-xl font-semibold text-text">Discover Shanaya</h3>
+          <p className="text-xs leading-relaxed text-muted">Swipe portrait reels, outfits, and behind-the-scenes stories.</p>
+          <Link href="/discover" className="btn btn-outline block w-full text-center text-xs">Open Discover →</Link>
+        </div>
+        <div className="hidden md:grid gap-3">
+          {metrics.map(metric => (
+            <Link key={metric.label} href={metric.href} className="panel flex items-center gap-3.5 p-4 text-left transition hover:border-accent">
+              <div className="rounded-2xl bg-raised p-2.5 text-accent">{metric.icon}</div>
+              <div className="min-w-0">
+                <p className="text-[10px] tracking-[.14em] text-muted">{metric.label}</p>
+                <p className="mt-0.5 truncate text-base font-semibold text-text">{metric.value}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </aside>
+      <MediaDetailsModal item={selected} onClose={() => setSelected(null)}/>
+    </div>
+  );
 }
 
 export default function HomePage() {

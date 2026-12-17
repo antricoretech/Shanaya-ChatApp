@@ -68,14 +68,14 @@ export function ShanayaLogo({
 
       {showWordmark && (
         <span className="flex flex-col leading-none">
-          <span className="inline-flex items-baseline font-serif text-3xl font-semibold tracking-wide text-ivory">
+          <span className="inline-flex items-baseline font-serif text-3xl font-semibold tracking-wide text-text">
             Shanaya
             <span className="ml-0.5 text-sm text-champagne" aria-hidden="true">
               ✦
             </span>
           </span>
           {showTagline && (
-            <span className="mt-1 text-[10px] tracking-[0.2em] text-blush/75">
+            <span className="mt-1 text-[10px] tracking-[0.2em] text-muted">
               YOUR PRIVATE WORLD
             </span>
           )}

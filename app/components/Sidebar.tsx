@@ -52,8 +52,8 @@ export function Sidebar({ active }: { active: Page }) {
           }`}
         >
           <Crown size={19} />
-          <span>Plan</span>
-          <span className="hidden min-[1100px]:inline sr-only">Membership</span>
+          <span className="min-[1100px]:hidden">Plan</span>
+          <span className="hidden min-[1100px]:inline">Membership</span>
         </Link>
       </nav>
       <div className="mt-auto hidden rounded-3xl border border-border bg-raised/55 p-4 min-[1100px]:block">

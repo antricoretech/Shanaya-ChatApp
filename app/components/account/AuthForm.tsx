@@ -224,7 +224,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
   return (
     <div className="relative mx-auto max-w-5xl overflow-x-clip py-2">
       {/* Ambient Romantic Noir background orbs */}
-      <div className="pointer-events-none absolute -left-16 -top-12 h-64 w-64 rounded-full bg-[#C77D96]/15 blur-3xl animate-float-slow" />
+      <div className="pointer-events-none absolute -left-16 -top-12 h-64 w-64 rounded-full bg-accent/15 blur-3xl animate-float-slow" />
       <div className="pointer-events-none absolute -bottom-16 -right-12 h-72 w-72 rounded-full bg-[#D5AE78]/10 blur-3xl animate-float-delayed" />
 
       <div className="relative grid overflow-hidden rounded-[32px] border border-white/15 bg-gradient-to-br from-[#241b2f]/95 via-[#1a1423]/98 to-[#130e1a] shadow-[0_32px_100px_rgba(0,0,0,0.65)] backdrop-blur-2xl lg:grid-cols-[1.02fr_1.06fr]">
@@ -317,7 +317,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
         {/* Right Form Panel */}
         <section className="relative flex flex-col justify-center space-y-6 p-6 sm:p-9 lg:p-10">
           {/* Compact Mobile Companion Strip */}
-          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 lg:hidden">
+          <div className="flex items-center gap-3 rounded-2xl border border-border bg-raised/50 p-2.5 lg:hidden">
             <div className="relative shrink-0">
               <Image
                 src="/shanaya-auth.jpg"
@@ -335,12 +335,12 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
           </div>
 
           {(screen === 'sign-in' || screen === 'register') && (
-            <div className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-[#130e1a]/95 p-1 text-xs font-medium">
+            <div className="grid grid-cols-2 gap-1 rounded-2xl border border-border bg-bg p-1 text-xs font-medium">
               <Link
                 href="/sign-in"
                 className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all ${
                   screen === 'sign-in'
-                    ? 'border border-[#C77D96]/40 bg-gradient-to-r from-[#3b2745] to-[#2d1e36] text-ivory shadow-sm'
+                    ? 'border border-accent/40 bg-selected text-accent shadow-sm'
                     : 'text-lavender hover:text-ivory'
                 }`}
               >
@@ -351,7 +351,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                 href="/register"
                 className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all ${
                   screen === 'register'
-                    ? 'border border-[#C77D96]/40 bg-gradient-to-r from-[#3b2745] to-[#2d1e36] text-ivory shadow-sm'
+                    ? 'border border-accent/40 bg-selected text-accent shadow-sm'
                     : 'text-lavender hover:text-ivory'
                 }`}
               >
@@ -369,7 +369,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
 
           <form onSubmit={submit} className="space-y-4">
             {showNameField && (
-              <label className="block text-xs font-medium text-[#e4dae6]">
+              <label className="block text-xs font-medium text-text">
                 Your Name
                 <div className="relative mt-1.5">
                   <UserIcon
@@ -390,7 +390,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
             )}
 
             {!linkScreen && !(screen === 'reactivate' && token) && (
-              <label className="block text-xs font-medium text-[#e4dae6]">
+              <label className="block text-xs font-medium text-text">
                 Email (User ID)
                 <div className="relative mt-1.5">
                   <Mail
@@ -420,7 +420,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
             {hasPassword && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <label htmlFor="auth-password-input" className="font-medium text-[#e4dae6]">
+                  <label htmlFor="auth-password-input" className="font-medium text-text">
                     Password
                   </label>
                   {screen === 'sign-in' && (
@@ -458,7 +458,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                     type="button"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(prev => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-lavender/70 transition hover:bg-white/10 hover:text-ivory"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-lavender/70 transition hover:bg-raised hover:text-text"
                   >
                     {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
@@ -476,7 +476,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                                 : pwdSegments === 2
                                 ? 'bg-champagne'
                                 : 'bg-emerald-400'
-                              : 'bg-white/10'
+                              : 'bg-border'
                           }`}
                         />
                       ))}
@@ -507,11 +507,11 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
             )}
 
             {showConsent && (
-              <div className="space-y-2.5 rounded-2xl border border-white/10 bg-white/[0.02] p-3.5 text-xs">
+              <div className="space-y-2.5 rounded-2xl border border-border bg-bg/60 p-3.5 text-xs">
                 <p className="leading-relaxed text-lavender">
                   Private space notices ({policy}): conversations, profile preferences, and saved Moments are stored securely for your account.
                 </p>
-                <label className="flex cursor-pointer items-start gap-2.5 text-[#e4dae6]">
+                <label className="flex cursor-pointer items-start gap-2.5 text-text">
                   <input
                     type="checkbox"
                     checked={adult}
@@ -521,7 +521,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                   />
                   <span>I confirm I am at least 18 years old.</span>
                 </label>
-                <label className="flex cursor-pointer items-start gap-2.5 text-[#e4dae6]">
+                <label className="flex cursor-pointer items-start gap-2.5 text-text">
                   <input
                     type="checkbox"
                     checked={acknowledged}
