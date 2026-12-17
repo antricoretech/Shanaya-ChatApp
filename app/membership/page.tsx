@@ -8,7 +8,22 @@ import { AccountMembership } from '../components/account/AccountMembership';
 
 export default function MembershipPage() {
   const { user, loading } = useAuth();
-  if (loading) return <p role="status" className="muted">Checking account…</p>;
+  if (loading) {
+    return (
+      <div className="space-y-8" aria-busy="true" aria-label="Loading membership plans">
+        <div className="mx-auto max-w-2xl space-y-3 text-center">
+          <div className="mx-auto h-3 w-28 animate-pulse rounded bg-[var(--raised)]" />
+          <div className="mx-auto h-10 w-64 animate-pulse rounded bg-[var(--raised)]" />
+          <div className="mx-auto h-4 w-80 animate-pulse rounded bg-[var(--raised)]" />
+        </div>
+        <div className="grid gap-5 lg:grid-cols-3">
+          {[0, 1, 2].map((idx) => (
+            <div key={idx} className="min-h-[260px] animate-pulse rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm" />
+          ))}
+        </div>
+      </div>
+    );
+  }
   if (user) return <AccountMembership/>;
   const faqJsonLd = {
     '@context': 'https://schema.org',

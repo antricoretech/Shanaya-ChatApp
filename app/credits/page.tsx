@@ -170,7 +170,7 @@ export default function CreditsPage() {
 
       {/* Main Wallet + Desktop Sidebar Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-6">
+        <div className="min-h-[980px] space-y-6 sm:min-h-[680px]">
           {/* Balance & Allowances Summary */}
           {user && summary ? (
             <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
