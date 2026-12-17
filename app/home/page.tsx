@@ -7,6 +7,7 @@ import { CalendarDays, Crown, Image as ImageIcon, Video } from 'lucide-react';
 import { media, tiers } from '../../lib/data';
 import type { Media } from '../../lib/types';
 import { countUnlocked, useShanaya } from '../../lib/app-context';
+import { AutoScrollRow } from '../components/AutoScrollRow';
 import { MediaCard } from '../components/MediaCard';
 import { MediaDetailsModal } from '../components/MediaDetailsModal';
 import { AccountHome } from '../components/account/AccountHome';
@@ -51,7 +52,7 @@ function GuestHome() {
     />
     <HomeMoodSection tiles={guestMoodTiles} />
     <div className="grid gap-5 md:grid-cols-3">{metrics.map(metric => <Link key={metric.label} href={metric.href} className="panel flex items-center gap-4 p-5 text-left transition hover:border-rose/40"><div className="rounded-2xl bg-plum p-3 text-blush">{metric.icon}</div><div><p className="text-[10px] tracking-[.16em] text-lavender">{metric.label}</p><p className="mt-1 text-xl font-semibold">{metric.value}</p><p className="mt-1 text-xs text-blush">{metric.detail} →</p></div></Link>)}</div>
-    <div className="flex items-end justify-between"><div><p className="text-xs tracking-[.18em] text-rose">JUST FOR YOU</p><h2 className="mt-1 font-serif text-4xl">Featured Moments</h2></div><Link href="/moments" className="text-sm text-blush">View all →</Link></div><div className="grid grid-cols-2 gap-4 lg:grid-cols-3">{media.slice(0, 3).map(item => <MediaCard key={item.id} item={item} unlocked={state.unlocked.includes(item.id)} favorite={state.favorites.includes(item.id)} onOpen={() => setSelected(item)} onFavorite={() => toggleFavorite(item.id)}/>)}</div>
+    <div className="flex items-end justify-between"><div><p className="text-xs tracking-[.18em] text-rose">JUST FOR YOU</p><h2 className="mt-1 font-serif text-4xl">Featured Moments</h2></div><Link href="/moments" className="text-sm text-blush">View all →</Link></div><AutoScrollRow>{media.map(item => <div key={item.id} className="w-[230px] shrink-0 sm:w-[255px] lg:w-[270px]"><MediaCard item={item} unlocked={state.unlocked.includes(item.id)} favorite={state.favorites.includes(item.id)} onOpen={() => setSelected(item)} onFavorite={() => toggleFavorite(item.id)}/></div>)}</AutoScrollRow>
     <div className="panel flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs tracking-widest text-champagne">COMING SOON</p><h3 className="mt-2 font-serif text-3xl">Moonlit Stories</h3><p className="muted mt-1 text-sm">18 November · 7:00 PM IST · New photo collection</p></div><Link href="/discover" className="btn btn-outline flex items-center justify-center gap-2"><CalendarDays size={17}/> Explore releases</Link></div><MediaDetailsModal item={selected} onClose={() => setSelected(null)}/></div>;
 }
 

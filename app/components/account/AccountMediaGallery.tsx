@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '../../../lib/auth-context';
 import type { GeneratedChatPhoto, MediaRecord } from '../../../lib/api/catalog-client';
 import type { MediaUnlock } from '../../../lib/api/membership-client';
+import { AutoScrollRow } from '../AutoScrollRow';
 import { MediaCard } from '../MediaCard';
 import { AccountMediaModal } from './AccountMediaModal';
 
@@ -94,7 +95,7 @@ export function AccountMediaGallery() {
       ))}</div> : <div className="panel py-20 text-center space-y-3"><ImageIcon className="mx-auto text-lavender"/><p>No chat photos yet. Ask Shanaya for a selfie or look in Chat!</p><Link href="/chat?prompt=Send%20me%20a%20cute%20selfie%20pic" className="btn btn-primary inline-flex items-center gap-2">Ask Shanaya for a photo</Link></div>
     ) : (
       <>
-        {filtered.length ? <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{filtered.map(item => <MediaCard key={item.id} item={{ id: item.id, title: item.title, type: item.kind as 'photo' | 'video', collection: item.collection, tier: item.required_plan as 'Free' | 'Premium' | 'Premium Plus', image: item.image_url, description: item.description }} unlocked={item.is_unlocked} favorite={item.is_favorite} onOpen={() => setSelected(item)} onFavorite={() => { if (!busyId) void favorite(item); }}/>)}</div> : <div className="panel py-20 text-center"><Bookmark className="mx-auto mb-4 text-lavender"/><p>No Moments match your filters.</p><button className="mt-4 text-blush underline" onClick={() => { setTab('all'); setFilter('All'); setSearch(''); }}>Reset filters</button></div>}
+        {filtered.length ? <AutoScrollRow>{filtered.map(item => <div key={item.id} className="w-[230px] shrink-0 sm:w-[255px] lg:w-[270px]"><MediaCard item={{ id: item.id, title: item.title, type: item.kind as 'photo' | 'video', collection: item.collection, tier: item.required_plan as 'Free' | 'Premium' | 'Premium Plus', image: item.image_url, description: item.description }} unlocked={item.is_unlocked} favorite={item.is_favorite} onOpen={() => setSelected(item)} onFavorite={() => { if (!busyId) void favorite(item); }}/></div>)}</AutoScrollRow> : <div className="panel py-20 text-center"><Bookmark className="mx-auto mb-4 text-lavender"/><p>No Moments match your filters.</p><button className="mt-4 text-blush underline" onClick={() => { setTab('all'); setFilter('All'); setSearch(''); }}>Reset filters</button></div>}
         {tab === 'all' && chatPhotos.length > 0 && (
           <section className="space-y-4 pt-4">
             <div className="flex items-end justify-between">
