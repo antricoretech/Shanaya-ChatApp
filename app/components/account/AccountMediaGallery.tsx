@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bookmark, Crown, Image as ImageIcon, MessageCircle, Search, Sparkles, X } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '../../../lib/auth-context';
+import { trackEvent } from '../../../lib/analytics';
 import type { GeneratedChatPhoto, MediaRecord } from '../../../lib/api/catalog-client';
 import type { MediaUnlock } from '../../../lib/api/membership-client';
 import { AutoScrollRow } from '../AutoScrollRow';
@@ -57,6 +58,9 @@ export function AccountMediaGallery() {
     setBusyId(item.id);
     try {
       await transport.request<void>(`/media/${item.id}/favorite`, { method: item.is_favorite ? 'DELETE' : 'POST' });
+      if (!item.is_favorite) {
+        trackEvent('moment_favorited', { media_id: item.id, kind: item.kind, tier: item.required_plan });
+      }
       const updated = { ...item, is_favorite: !item.is_favorite };
       setItems(previous => tab === 'favorites' && item.is_favorite ? previous.filter(value => value.id !== item.id)
         : previous.map(value => value.id === item.id ? updated : value));
@@ -68,6 +72,7 @@ export function AccountMediaGallery() {
     setBusyId(item.id); setError('');
     try {
       await transport.request<MediaUnlock>(`/membership/media/${item.id}/unlock`, { method: 'POST' });
+      trackEvent('moment_unlocked', { media_id: item.id, kind: item.kind, tier: item.required_plan });
       const updated = { ...item, is_unlocked: true };
       setItems(previous => previous.map(value => value.id === item.id ? updated : value));
       setSelected(previous => previous?.id === item.id ? updated : previous);

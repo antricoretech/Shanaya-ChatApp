@@ -1,3 +1,4 @@
+import mimetypes
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import UUID
@@ -45,6 +46,21 @@ def asset_path(request: Request, key: str) -> Path:
     if root not in path.parents or not path.is_file():
         raise ApiError(404, "not_found", "Asset not found.")
     return path
+
+
+@router.get("/media/public", response_model=list[MediaOutput])
+async def list_public_media(request: Request, kind: str | None = Query(default=None, pattern="^(photo|video)$"),
+                            category: str | None = Query(default=None, max_length=60), search: str | None = Query(default=None, max_length=80)):
+    query = select(CatalogMedia).where(CatalogMedia.status == "published")
+    if kind:
+        query = query.where(CatalogMedia.kind == kind)
+    if category:
+        query = query.where(CatalogMedia.category == category)
+    if search:
+        query = query.where((CatalogMedia.title.ilike(f"%{search}%")) | (CatalogMedia.collection.ilike(f"%{search}%")))
+    async with request.app.state.resources.sessions() as db:
+        rows = (await db.scalars(query.order_by(CatalogMedia.created_at.desc(), CatalogMedia.id).limit(100))).all()
+        return [media_output(item, False, False) for item in rows]
 
 
 @router.get("/media", response_model=list[MediaOutput])
@@ -103,12 +119,14 @@ async def list_generated_chat_photos(request: Request, identity=Depends(authenti
 
 
 @router.get("/media/{media_id}/asset", name="media_asset")
-async def media_asset(media_id: UUID, request: Request, variant: str = Query(default="preview", pattern="^(preview|full)$"), identity=Depends(authenticated)):
+async def media_asset(media_id: UUID, request: Request, variant: str = Query(default="preview", pattern="^(preview|full)$"), identity=Depends(current_identity)):
     async with request.app.state.resources.sessions() as db:
         item = await db.scalar(select(CatalogMedia).where(CatalogMedia.id == media_id, CatalogMedia.status == "published"))
         if item is None:
             raise ApiError(404, "not_found", "Asset not found.")
         if variant == "full":
+            if identity is None or not identity.user_id:
+                raise ApiError(401, "authentication_required", "Sign in to view unlocked Moments.")
             subscription = await ensure_subscription(db, identity.user_id)
             unlocked = await db.scalar(select(MediaUnlock.id).where(
                 MediaUnlock.owner_id == identity.user_id, MediaUnlock.media_id == item.id))
@@ -120,7 +138,12 @@ async def media_asset(media_id: UUID, request: Request, variant: str = Query(def
                 raise ApiError(403, "unlock_required", "Unlock this Moment with an available account entitlement first.")
         key = item.preview_asset_key if variant == "preview" else item.full_asset_key
         path = asset_path(request, key)
-        return FileResponse(path, media_type=item.content_type, headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox"})
+        guessed, _ = mimetypes.guess_type(path.name)
+        media_type = guessed or item.content_type or "application/octet-stream"
+        headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+        if media_type == "image/svg+xml":
+            headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+        return FileResponse(path, media_type=media_type, headers=headers)
 
 
 @router.post("/media/{media_id}/favorite", status_code=204)
@@ -282,7 +305,12 @@ async def release_asset(release_id: UUID, request: Request):
     async with request.app.state.resources.sessions() as db:
         item = await db.scalar(select(Release).where(Release.id == release_id,
                                                      Release.status.in_(("scheduled", "published"))))
-        if item is None or not item.synthetic or not item.hero_asset_key:
+        if item is None or not item.hero_asset_key:
             raise ApiError(404, "not_found", "Asset not found.")
-        return FileResponse(asset_path(request, item.hero_asset_key), media_type="image/svg+xml",
-                            headers={"Cache-Control": "public, max-age=60", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox"})
+        path = asset_path(request, item.hero_asset_key)
+        guessed, _ = mimetypes.guess_type(path.name)
+        media_type = guessed or "image/svg+xml"
+        headers = {"Cache-Control": "public, max-age=60", "X-Content-Type-Options": "nosniff"}
+        if media_type == "image/svg+xml":
+            headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+        return FileResponse(path, media_type=media_type, headers=headers)

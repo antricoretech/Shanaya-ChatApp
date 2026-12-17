@@ -20,6 +20,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../../../lib/auth-context';
+import { trackEvent } from '../../../lib/analytics';
 import type { ApiModels } from '../../../lib/api/account-client';
 
 export type AuthScreen =
@@ -123,6 +124,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
           body: { email, password } satisfies ApiModels['LoginInput'],
         });
         accept(result);
+        trackEvent('login', { method: 'email' });
         router.push('/chat');
       } else if (screen === 'register') {
         if (!adult || !acknowledged) {
@@ -142,6 +144,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
           body,
         });
         accept(result);
+        trackEvent('sign_up', { method: 'email' });
         router.push('/chat');
       } else if (screen === 'verify-email') {
         if (!adult || !acknowledged) {

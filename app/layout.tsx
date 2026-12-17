@@ -18,6 +18,7 @@ const cormorant = Cormorant_Garamond({
 import { AuthProvider } from '../lib/auth-context';
 import { AppProvider } from '../lib/app-context';
 import { AppShell } from './components/AppShell';
+import { GoogleAnalytics } from './components/GoogleAnalytics';
 import { fetchSeoConfig, getSiteUrl } from '../lib/seo';
 
 export const viewport: Viewport = {
@@ -133,9 +134,27 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     ],
   };
 
+  const gtmId = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-KLV83JKV';
+  const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '';
+
   return (
     <html lang="en" className={`${plusJakarta.variable} ${cormorant.variable}`}>
+      <head>
+        <script async src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              window.gtag = gtag;
+              gtag('js', new Date());
+              ${gaMeasurementId ? `gtag('config', '${gaMeasurementId}', { send_page_view: false });` : ''}
+            `,
+          }}
+        />
+      </head>
       <body>
+        <GoogleAnalytics />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

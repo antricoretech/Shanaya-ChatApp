@@ -1,7 +1,19 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Image as ImageIcon, Plus, CheckCircle, Archive, X, RefreshCw } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Archive,
+  CheckCircle,
+  Edit3,
+  Film,
+  Image as ImageIcon,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import { adminFetch } from '../../../lib/admin-client';
 import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
 
@@ -9,23 +21,38 @@ interface MediaItem {
   id: string;
   title: string;
   collection: string;
+  kind: 'photo' | 'video';
   category: string;
-  required_plan: string;
-  status: string;
+  description: string;
+  duration?: string | null;
+  required_plan: 'Free' | 'Premium' | 'Premium Plus';
+  status: 'draft' | 'published' | 'archived';
+  synthetic?: boolean;
+  preview_url?: string;
   created_at: string;
 }
 
 export default function AdminMomentsPage() {
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [kindFilter, setKindFilter] = useState<'all' | 'photo' | 'video'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
+  const [search, setSearch] = useState('');
+
+  // Create / Edit modal state
+  const [modalMode, setModalMode] = useState<'create' | 'edit' | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  const [collection, setCollection] = useState('Noir Collection');
+  const [collection, setCollection] = useState("Shanaya's Looks");
+  const [kind, setKind] = useState<'photo' | 'video'>('photo');
   const [category, setCategory] = useState('lifestyle');
   const [requiredPlan, setRequiredPlan] = useState<'Free' | 'Premium' | 'Premium Plus'>('Free');
-  const [description, setDescription] = useState('Synthetic local companion media asset');
-  const [colorStart, setColorStart] = useState('#744d63');
-  const [colorEnd, setColorEnd] = useState('#dd9f9c');
+  const [description, setDescription] = useState('');
+  const [duration, setDuration] = useState('');
+  const [status, setStatus] = useState<'published' | 'draft' | 'archived'>('published');
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [previewFile, setPreviewFile] = useState<File | null>(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -48,39 +75,80 @@ export default function AdminMomentsPage() {
   }, []);
 
   useEffect(() => {
-    if (!createModalOpen) return;
+    if (!modalMode) return;
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCreateModalOpen(false);
+      if (e.key === 'Escape') setModalMode(null);
     };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
-  }, [createModalOpen]);
+  }, [modalMode]);
 
-  const handleCreateMedia = async (e: React.FormEvent) => {
+  const openCreateModal = () => {
+    setModalMode('create');
+    setEditingId(null);
+    setTitle('');
+    setCollection("Shanaya's Looks");
+    setKind('photo');
+    setCategory('lifestyle');
+    setRequiredPlan('Free');
+    setDescription('');
+    setDuration('');
+    setStatus('published');
+    setMediaFile(null);
+    setPreviewFile(null);
+  };
+
+  const openEditModal = (item: MediaItem) => {
+    setModalMode('edit');
+    setEditingId(item.id);
+    setTitle(item.title);
+    setCollection(item.collection);
+    setKind(item.kind || 'photo');
+    setCategory(item.category);
+    setRequiredPlan(item.required_plan);
+    setDescription(item.description || '');
+    setDuration(item.duration || '');
+    setStatus(item.status);
+    setMediaFile(null);
+    setPreviewFile(null);
+  };
+
+  const handleSaveMedia = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (modalMode === 'create' && !mediaFile) {
+      setError('Please select a photo or video file to upload.');
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
     setSuccess(null);
 
     try {
-      await adminFetch('/media', {
-        method: 'POST',
-        body: JSON.stringify({
-          title,
-          collection,
-          category,
-          required_plan: requiredPlan,
-          description,
-          color_start: colorStart,
-          color_end: colorEnd,
-        }),
-      });
-      setSuccess(`Media asset '${title}' created and published successfully.`);
-      setCreateModalOpen(false);
-      setTitle('');
+      const form = new FormData();
+      form.append('title', title);
+      form.append('collection', collection);
+      form.append('kind', kind);
+      form.append('category', category);
+      form.append('required_plan', requiredPlan);
+      form.append('description', description);
+      form.append('duration', kind === 'video' ? duration : '');
+      form.append('status', status);
+      if (mediaFile) form.append('file', mediaFile);
+      if (previewFile) form.append('preview_file', previewFile);
+
+      if (modalMode === 'create') {
+        await adminFetch('/media/upload', { method: 'POST', body: form });
+        setSuccess(`Moment '${title}' uploaded and ${status}.`);
+      } else if (modalMode === 'edit' && editingId) {
+        await adminFetch(`/media/${editingId}`, { method: 'PATCH', body: form });
+        setSuccess(`Moment '${title}' updated.`);
+      }
+
+      setModalMode(null);
       fetchMedia();
     } catch (err: any) {
-      setError(err.message || 'Failed to create media asset.');
+      setError(err.message || 'Failed to save media asset.');
     } finally {
       setSubmitting(false);
     }
@@ -90,25 +158,47 @@ export default function AdminMomentsPage() {
     const action = currentStatus === 'published' ? 'archive' : 'publish';
     try {
       await adminFetch(`/media/${mediaId}/${action}`, { method: 'POST' });
-      setSuccess(`Media status updated to ${action}d.`);
+      setSuccess(`Moment ${action}d.`);
       fetchMedia();
     } catch (err: any) {
-      setError(err.message || `Failed to ${action} media.`);
+      setError(err.message || `Failed to ${action} Moment.`);
     }
   };
+
+  const handleDelete = async (item: MediaItem) => {
+    if (!window.confirm(`Delete "${item.title}" permanently? This cannot be undone.`)) return;
+    try {
+      await adminFetch(`/media/${item.id}`, { method: 'DELETE' });
+      setSuccess(`Deleted Moment "${item.title}".`);
+      fetchMedia();
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete Moment.');
+    }
+  };
+
+  const filtered = useMemo(
+    () =>
+      media.filter(
+        (m) =>
+          (kindFilter === 'all' || m.kind === kindFilter) &&
+          (statusFilter === 'all' || m.status === statusFilter) &&
+          `${m.title} ${m.collection} ${m.category} ${m.required_plan}`.toLowerCase().includes(search.toLowerCase())
+      ),
+    [kindFilter, media, search, statusFilter]
+  );
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Moments Media Catalog"
-        subtitle="Manage companion photo stories, color palettes, and tier unlock requirements"
+        title="Moments & Exclusive Content"
+        subtitle="Upload, edit, publish, or archive exclusive photos and videos across Home and Moments"
         action={
           <button
-            onClick={() => setCreateModalOpen(true)}
+            onClick={openCreateModal}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blush hover:bg-blush/90 text-ivory text-xs font-medium transition-colors"
           >
             <Plus size={16} />
-            <span>Add Media Asset</span>
+            <span>Upload Moment</span>
           </button>
         }
       />
@@ -120,71 +210,164 @@ export default function AdminMomentsPage() {
         onClearSuccess={() => setSuccess(null)}
       />
 
+      {/* Filter & Search Bar */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-wrap gap-2">
+          {(['all', 'photo', 'video'] as const).map((k) => (
+            <button
+              key={k}
+              onClick={() => setKindFilter(k)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium capitalize border transition-colors ${
+                kindFilter === k
+                  ? 'bg-blush/20 text-ivory border-blush/40'
+                  : 'bg-[#1d1527] text-lavender border-white/10 hover:text-ivory'
+              }`}
+            >
+              {k === 'all' ? 'All Media' : `${k}s`}
+            </button>
+          ))}
+          <span className="mx-1 border-l border-white/10" />
+          {(['all', 'published', 'draft', 'archived'] as const).map((s) => (
+            <button
+              key={s}
+              onClick={() => setStatusFilter(s)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium capitalize border transition-colors ${
+                statusFilter === s
+                  ? 'bg-champagne/20 text-champagne border-champagne/40'
+                  : 'bg-[#1d1527] text-lavender border-white/10 hover:text-ivory'
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative md:w-64">
+          <Search size={14} className="absolute left-3 top-2.5 text-lavender" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search Moments…"
+            className="w-full rounded-xl bg-[#1d1527] border border-white/10 pl-8 pr-3 py-1.5 text-xs text-ivory focus:outline-none focus:border-blush"
+          />
+        </div>
+      </div>
+
       {/* Media Catalog Table */}
       <div className="rounded-2xl bg-[#1d1527] border border-white/10 overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#171020] text-lavender font-mono text-[11px] border-b border-white/10">
               <tr>
-                <th className="p-4">Title & Collection</th>
+                <th className="p-4">Preview & Title</th>
+                <th className="p-4">Type</th>
                 <th className="p-4">Category</th>
-                <th className="p-4">Required Plan</th>
+                <th className="p-4">Tier</th>
                 <th className="p-4">Status</th>
-                <th className="p-4">Created Date</th>
+                <th className="p-4">Created</th>
                 <th className="p-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-lavender">
+                  <td colSpan={7} className="p-8 text-center text-lavender">
                     <RefreshCw className="animate-spin inline-block mr-2" size={16} />
                     Loading Moments media catalog…
                   </td>
                 </tr>
-              ) : media.length === 0 ? (
+              ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-lavender">
-                    No media assets found in catalog.
+                  <td colSpan={7} className="p-8 text-center text-lavender">
+                    No media assets match your filters.
                   </td>
                 </tr>
               ) : (
-                media.map((m) => {
+                filtered.map((m) => {
                   const isPub = m.status === 'published';
                   return (
                     <tr key={m.id} className="hover:bg-white/5 transition-colors">
                       <td className="p-4">
-                        <div className="font-semibold text-ivory">{m.title}</div>
-                        <div className="text-[11px] text-lavender/70 font-mono">{m.collection}</div>
+                        <div className="flex items-center gap-3">
+                          <div className="h-12 w-10 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#130f1a]">
+                            {m.preview_url ? (
+                              <img
+                                src={m.preview_url}
+                                alt={m.title}
+                                className="h-full w-full object-cover object-top"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-lavender">
+                                <ImageIcon size={14} />
+                              </div>
+                            )}
+                          </div>
+                          <div>
+                            <div className="font-semibold text-ivory">{m.title}</div>
+                            <div className="text-[11px] text-lavender/70 font-mono">{m.collection}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-4">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-2 py-1 font-mono text-[11px] text-lavender capitalize">
+                          {m.kind === 'video' ? <Film size={12} className="text-blush" /> : <ImageIcon size={12} className="text-champagne" />}
+                          {m.kind}
+                          {m.duration ? ` · ${m.duration}` : ''}
+                        </span>
                       </td>
                       <td className="p-4 text-lavender font-mono">{m.category}</td>
                       <td className="p-4">
                         <span className="font-mono text-champagne">{m.required_plan}</span>
                       </td>
                       <td className="p-4">
-                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider ${
-                          isPub
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                            : 'bg-white/10 text-lavender border border-white/10'
-                        }`}>
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider ${
+                            isPub
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              : m.status === 'draft'
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                              : 'bg-white/10 text-lavender border border-white/10'
+                          }`}
+                        >
                           {m.status}
                         </span>
                       </td>
                       <td className="p-4 text-lavender/70 font-mono">
-                        {new Date(m.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {new Date(m.created_at).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
                       </td>
                       <td className="p-4 text-right">
-                        <button
-                          onClick={() => handleStatusToggle(m.id, m.status)}
-                          className={`px-3 py-1 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
-                            isPub
-                              ? 'bg-rose/10 hover:bg-rose/20 text-rose border-rose/30'
-                              : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                          }`}
-                        >
-                          {isPub ? <Archive size={12} /> : <CheckCircle size={12} />}
-                          <span>{isPub ? 'Archive' : 'Publish'}</span>
-                        </button>
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            onClick={() => openEditModal(m)}
+                            className="px-2.5 py-1 rounded-lg text-xs font-medium border border-white/10 bg-white/5 hover:bg-white/10 text-ivory inline-flex items-center gap-1 transition-colors"
+                          >
+                            <Edit3 size={12} />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            onClick={() => handleStatusToggle(m.id, m.status)}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-medium border inline-flex items-center gap-1 transition-colors ${
+                              isPub
+                                ? 'bg-rose/10 hover:bg-rose/20 text-rose border-rose/30'
+                                : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                            }`}
+                          >
+                            {isPub ? <Archive size={12} /> : <CheckCircle size={12} />}
+                            <span>{isPub ? 'Archive' : 'Publish'}</span>
+                          </button>
+                          <button
+                            onClick={() => handleDelete(m)}
+                            title="Delete Moment"
+                            className="p-1.5 rounded-lg border border-rose/20 bg-rose/10 hover:bg-rose/20 text-rose transition-colors"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -195,15 +378,50 @@ export default function AdminMomentsPage() {
         </div>
       </div>
 
-      {/* Create Modal */}
-      {createModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <form onSubmit={handleCreateMedia} className="w-full max-w-lg rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4">
+      {/* Create / Edit Modal */}
+      {modalMode && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto">
+          <form
+            onSubmit={handleSaveMedia}
+            className="w-full max-w-lg rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4 my-8"
+          >
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="font-serif text-lg font-semibold text-ivory">Add Moments Media</h3>
-              <button type="button" onClick={() => setCreateModalOpen(false)} className="text-lavender hover:text-ivory">
+              <h3 className="font-serif text-lg font-semibold text-ivory">
+                {modalMode === 'create' ? 'Upload Exclusive Moment' : 'Edit Moment'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalMode(null)}
+                className="text-lavender hover:text-ivory"
+              >
                 <X size={18} />
               </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Content Type</label>
+                <select
+                  value={kind}
+                  onChange={(e) => setKind(e.target.value as 'photo' | 'video')}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                >
+                  <option value="photo">Photo</option>
+                  <option value="video">Video</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Status</label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as 'published' | 'draft' | 'archived')}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                >
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </div>
             </div>
 
             <div>
@@ -241,60 +459,83 @@ export default function AdminMomentsPage() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-lavender mb-1">Required Membership Tier</label>
-              <select
-                value={requiredPlan}
-                onChange={(e: any) => setRequiredPlan(e.target.value)}
-                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
-              >
-                <option value="Free">Free</option>
-                <option value="Premium">Premium</option>
-                <option value="Premium Plus">Premium Plus</option>
-              </select>
-            </div>
-
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-lavender mb-1">Gradient Start (#HEX)</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={colorStart}
-                    onChange={(e) => setColorStart(e.target.value)}
-                    className="h-8 w-12 rounded border border-white/10 bg-transparent cursor-pointer"
-                  />
+                <label className="block text-xs font-medium text-lavender mb-1">Required Membership Tier</label>
+                <select
+                  value={requiredPlan}
+                  onChange={(e) => setRequiredPlan(e.target.value as 'Free' | 'Premium' | 'Premium Plus')}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                >
+                  <option value="Free">Free</option>
+                  <option value="Premium">Premium</option>
+                  <option value="Premium Plus">Premium Plus</option>
+                </select>
+              </div>
+              {kind === 'video' && (
+                <div>
+                  <label className="block text-xs font-medium text-lavender mb-1">Duration (e.g. 02:18)</label>
                   <input
                     type="text"
-                    value={colorStart}
-                    onChange={(e) => setColorStart(e.target.value)}
-                    className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-1.5 text-xs text-ivory font-mono"
+                    value={duration}
+                    onChange={(e) => setDuration(e.target.value)}
+                    placeholder="02:18"
+                    className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
                   />
                 </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-lavender mb-1">Gradient End (#HEX)</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={colorEnd}
-                    onChange={(e) => setColorEnd(e.target.value)}
-                    className="h-8 w-12 rounded border border-white/10 bg-transparent cursor-pointer"
-                  />
-                  <input
-                    type="text"
-                    value={colorEnd}
-                    onChange={(e) => setColorEnd(e.target.value)}
-                    className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-1.5 text-xs text-ivory font-mono"
-                  />
-                </div>
-              </div>
+              )}
             </div>
+
+            <div>
+              <label className="block text-xs font-medium text-lavender mb-1">Description</label>
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe this Moment…"
+                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-lavender mb-1">
+                {kind === 'video' ? 'Video File (.mp4, .webm, .mov)' : 'Photo File (.jpg, .png, .webp)'}
+                {modalMode === 'edit' && <span className="text-lavender/60"> (leave blank to keep existing)</span>}
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/20 bg-[#130f1a] px-4 py-2.5 text-xs text-lavender hover:border-blush/50">
+                <Upload size={14} className="text-blush" />
+                <span className="truncate">{mediaFile ? mediaFile.name : 'Choose media file…'}</span>
+                <input
+                  type="file"
+                  accept={kind === 'video' ? '.mp4,.webm,.mov' : '.jpg,.jpeg,.png,.webp'}
+                  onChange={(e) => setMediaFile(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            {kind === 'video' && (
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">
+                  Video Cover Thumbnail (.jpg, .png, .webp) <span className="text-lavender/60">(optional)</span>
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/20 bg-[#130f1a] px-4 py-2.5 text-xs text-lavender hover:border-blush/50">
+                  <ImageIcon size={14} className="text-champagne" />
+                  <span className="truncate">{previewFile ? previewFile.name : 'Choose cover image…'}</span>
+                  <input
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.webp"
+                    onChange={(e) => setPreviewFile(e.target.files?.[0] || null)}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            )}
 
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setCreateModalOpen(false)}
+                onClick={() => setModalMode(null)}
                 className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-lavender"
               >
                 Cancel
@@ -304,7 +545,7 @@ export default function AdminMomentsPage() {
                 disabled={submitting}
                 className="px-4 py-2 rounded-xl bg-blush hover:bg-blush/90 text-xs font-medium text-ivory"
               >
-                {submitting ? 'Creating SVG…' : 'Add to Catalog'}
+                {submitting ? 'Saving…' : modalMode === 'create' ? 'Upload Moment' : 'Save Changes'}
               </button>
             </div>
           </form>

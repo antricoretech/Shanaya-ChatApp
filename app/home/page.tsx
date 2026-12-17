@@ -4,7 +4,8 @@ import { useAuth } from '../../lib/auth-context';
 import { useState } from 'react';
 import Link from 'next/link';
 import { CalendarDays, Crown, Image as ImageIcon, Video } from 'lucide-react';
-import { media, tiers } from '../../lib/data';
+import { tiers } from '../../lib/data';
+import { usePublicCatalog } from '../../lib/api/use-public-catalog';
 import type { Media } from '../../lib/types';
 import { countUnlocked, useShanaya } from '../../lib/app-context';
 import { AutoScrollRow } from '../components/AutoScrollRow';
@@ -27,7 +28,9 @@ const GUEST_STARTER_HINTS: Record<string, { hint: string; accent: string }> = {
 function GuestHome() {
   const { state, toggleFavorite, sendMessage } = useShanaya();
   const { user } = useAuth();
+  const { media, releases } = usePublicCatalog();
   const [selected, setSelected] = useState<Media | null>(null);
+  const nextRelease = releases[0];
   const tier = tiers.find(item => item.name === state.plan)!;
   const photoCount = countUnlocked('photo', state.unlocked); const videoCount = countUnlocked('video', state.unlocked);
   const metrics = [
@@ -60,7 +63,7 @@ function GuestHome() {
       <div className="flex items-end justify-between"><div><p className="text-xs tracking-[.18em] text-rose">JUST FOR YOU</p><h2 className="mt-1 font-serif text-4xl">Featured Moments</h2></div><Link href="/moments" className="text-sm text-blush">View all →</Link></div>
       <AutoScrollRow>{media.map(item => <div key={item.id} className="w-[230px] shrink-0 sm:w-[255px] lg:w-[270px]"><MediaCard item={item} unlocked={state.unlocked.includes(item.id)} favorite={state.favorites.includes(item.id)} onOpen={() => setSelected(item)} onFavorite={() => toggleFavorite(item.id)}/></div>)}</AutoScrollRow>
     </section>
-    <div className="panel flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between md:order-4"><div><p className="text-xs tracking-widest text-champagne">COMING SOON</p><h3 className="mt-2 font-serif text-3xl">Moonlit Stories</h3><p className="muted mt-1 text-sm">18 November · 7:00 PM IST · New photo collection</p></div><Link href="/discover" className="btn btn-outline flex items-center justify-center gap-2"><CalendarDays size={17}/> Explore releases</Link></div>
+    <div className="panel flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between md:order-4"><div><p className="text-xs tracking-widest text-champagne">COMING SOON</p><h3 className="mt-2 font-serif text-3xl">{nextRelease?.title ?? 'Moonlit Stories'}</h3><p className="muted mt-1 text-sm">{nextRelease ? `${new Date(nextRelease.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })} · ${nextRelease.type}` : '18 November · 7:00 PM IST · New photo collection'}</p></div><Link href="/moments" className="btn btn-outline flex items-center justify-center gap-2"><CalendarDays size={17}/> Explore releases</Link></div>
     <MediaDetailsModal item={selected} onClose={() => setSelected(null)}/>
   </div>;
 }

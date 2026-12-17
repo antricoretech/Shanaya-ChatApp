@@ -3,10 +3,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import mimetypes
+from datetime import datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 
 from shanaya_api.auth.admin_security import AdminIdentity, log_admin_action, require_admin
@@ -29,6 +32,59 @@ from shanaya_api.schemas.admin import (
 )
 
 router = APIRouter()
+
+_VALID_PLANS = {"Free", "Premium", "Premium Plus"}
+_VALID_STATUSES = {"draft", "published", "archived"}
+_VALID_RELEASE_STATUSES = {"draft", "scheduled", "published", "archived"}
+
+
+def _build_svg(title: str, color_start: str, color_end: str) -> bytes:
+    safe = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000">'
+        f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+        f'<stop offset="0%" stop-color="{color_start}"/>'
+        f'<stop offset="100%" stop-color="{color_end}"/>'
+        f'</linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/>'
+        f'<text x="50%" y="50%" fill="#fff" font-size="24" text-anchor="middle">{safe}</text></svg>'
+    ).encode("utf-8")
+
+
+def _write_asset_bytes(media_root: Path, key: str, raw: bytes) -> None:
+    target = (media_root / key).resolve()
+    root = media_root.resolve()
+    if root not in target.parents:
+        raise ApiError(400, "invalid_asset_key", "Invalid asset storage key.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(raw)
+
+
+def _remove_managed_asset(media_root: Path, key: str | None) -> None:
+    if not key:
+        return
+    root = media_root.resolve()
+    target = (root / key).resolve()
+    if root in target.parents and target.is_file():
+        target.unlink(missing_ok=True)
+
+
+async def _save_uploaded_asset(
+    media_root: Path,
+    subdir: str,
+    file: UploadFile,
+    allowed_exts: set[str],
+    max_bytes: int,
+) -> tuple[str, str]:
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in allowed_exts:
+        raise ApiError(400, "unsupported_file_type", f"Unsupported file extension '{ext}'.")
+    raw = await file.read()
+    if not raw or len(raw) > max_bytes:
+        raise ApiError(400, "invalid_file_size", f"File must be non-empty and under {max_bytes // (1024 * 1024)} MB.")
+    key = f"{subdir}/{uuid4().hex}{ext}"
+    _write_asset_bytes(media_root, key, raw)
+    guessed, _ = mimetypes.guess_type(key)
+    return key, guessed or "application/octet-stream"
 
 
 @router.get("/membership/plans")
@@ -98,13 +154,38 @@ async def list_media_catalog(request: Request, admin: AdminIdentity = Depends(re
                 "id": str(m.id),
                 "title": m.title,
                 "collection": m.collection,
+                "kind": m.kind,
                 "category": m.category,
+                "description": m.description,
+                "duration": m.duration,
                 "required_plan": m.required_plan,
                 "status": m.status,
+                "synthetic": m.synthetic,
+                "preview_url": f"/api/v1/admin/media/{m.id}/preview",
                 "created_at": m.created_at.isoformat(),
             }
             for m in items
         ]
+
+
+@router.get("/media/{media_id}/preview")
+async def preview_admin_media_item(
+    request: Request,
+    media_id: UUID,
+    variant: str = "preview",
+    admin: AdminIdentity = Depends(require_admin("moments:read")),
+):
+    async with request.app.state.resources.sessions() as db:
+        item = await db.scalar(select(CatalogMedia).where(CatalogMedia.id == media_id))
+        if not item:
+            raise ApiError(404, "media_not_found", "Media record not found.")
+        key = item.full_asset_key if variant == "full" else item.preview_asset_key
+        media_root = request.app.state.settings.media_storage_dir.resolve()
+        target = (media_root / key).resolve()
+        if media_root not in target.parents or not target.is_file():
+            raise ApiError(404, "not_found", "Asset file not found.")
+        guessed, _ = mimetypes.guess_type(target.name)
+        return FileResponse(target, media_type=guessed or item.content_type or "application/octet-stream")
 
 
 @router.post("/media")
@@ -116,6 +197,8 @@ async def create_media_item(
     now = utcnow()
     media_id = uuid4()
     asset_key = f"moments/{media_id}.svg"
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    _write_asset_bytes(media_root, asset_key, _build_svg(payload.title, payload.color_start, payload.color_end))
 
     async with request.app.state.resources.sessions() as db, db.begin():
         item = CatalogMedia(
@@ -141,6 +224,171 @@ async def create_media_item(
         )
 
     return {"status": "created", "id": str(media_id), "title": payload.title}
+
+
+@router.post("/media/upload")
+async def upload_media_item(
+    request: Request,
+    title: str = Form(...),
+    collection: str = Form("Noir Collection"),
+    kind: str = Form("photo"),
+    category: str = Form("lifestyle"),
+    required_plan: str = Form("Free"),
+    description: str = Form(""),
+    duration: str = Form(""),
+    status: str = Form("published"),
+    file: UploadFile = File(...),
+    preview_file: UploadFile | None = File(default=None),
+    admin: AdminIdentity = Depends(require_admin("moments:write")),
+):
+    if kind not in {"photo", "video"}:
+        raise ApiError(400, "invalid_kind", "Kind must be photo or video.")
+    if required_plan not in _VALID_PLANS:
+        raise ApiError(400, "invalid_plan", "Required plan must be Free, Premium, or Premium Plus.")
+    if status not in _VALID_STATUSES:
+        raise ApiError(400, "invalid_status", "Status must be draft, published, or archived.")
+
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    allowed_exts = ALLOWED_VIDEO_EXTS if kind == "video" else ALLOWED_IMAGE_EXTS
+    max_bytes = 100 * 1024 * 1024 if kind == "video" else 25 * 1024 * 1024
+    full_key, content_type = await _save_uploaded_asset(media_root, "moments", file, allowed_exts, max_bytes)
+
+    if preview_file and preview_file.filename:
+        preview_key, _ = await _save_uploaded_asset(media_root, "moments", preview_file, ALLOWED_IMAGE_EXTS, 15 * 1024 * 1024)
+    elif kind == "photo":
+        preview_key = full_key
+    else:
+        preview_key = f"moments/{uuid4().hex}-cover.svg"
+        _write_asset_bytes(media_root, preview_key, _build_svg(title.strip() or "Video Moment", "#302642", "#9275a8"))
+
+    now = utcnow()
+    media_id = uuid4()
+    clean_title = title.strip()
+    async with request.app.state.resources.sessions() as db, db.begin():
+        item = CatalogMedia(
+            id=media_id,
+            title=clean_title,
+            collection=collection.strip() or "Noir Collection",
+            kind=kind,
+            category=category.strip() or "Moments",
+            description=description.strip() or clean_title,
+            required_plan=required_plan,
+            preview_asset_key=preview_key,
+            full_asset_key=full_key,
+            content_type=content_type,
+            duration=duration.strip() or None if kind == "video" else None,
+            status=status,
+            synthetic=False,
+            provenance="Admin uploaded media asset",
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(item)
+        await log_admin_action(
+            db, admin, "media_upload", "catalog_media", str(media_id),
+            {"title": clean_title, "kind": kind, "required_plan": required_plan, "status": status},
+            request,
+        )
+    return {"status": "created", "id": str(media_id), "title": clean_title}
+
+
+@router.patch("/media/{media_id}")
+async def update_media_item(
+    request: Request,
+    media_id: UUID,
+    title: str | None = Form(default=None),
+    collection: str | None = Form(default=None),
+    kind: str | None = Form(default=None),
+    category: str | None = Form(default=None),
+    required_plan: str | None = Form(default=None),
+    description: str | None = Form(default=None),
+    duration: str | None = Form(default=None),
+    status: str | None = Form(default=None),
+    file: UploadFile | None = File(default=None),
+    preview_file: UploadFile | None = File(default=None),
+    admin: AdminIdentity = Depends(require_admin("moments:write")),
+):
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    async with request.app.state.resources.sessions() as db, db.begin():
+        item = await db.scalar(select(CatalogMedia).where(CatalogMedia.id == media_id))
+        if not item:
+            raise ApiError(404, "media_not_found", "Media record not found.")
+
+        target_kind = kind if kind is not None else item.kind
+        if target_kind not in {"photo", "video"}:
+            raise ApiError(400, "invalid_kind", "Kind must be photo or video.")
+        if required_plan is not None and required_plan not in _VALID_PLANS:
+            raise ApiError(400, "invalid_plan", "Required plan must be Free, Premium, or Premium Plus.")
+        if status is not None and status not in _VALID_STATUSES:
+            raise ApiError(400, "invalid_status", "Status must be draft, published, or archived.")
+
+        if title is not None and title.strip():
+            item.title = title.strip()
+        if collection is not None and collection.strip():
+            item.collection = collection.strip()
+        item.kind = target_kind
+        if category is not None and category.strip():
+            item.category = category.strip()
+        if required_plan is not None:
+            item.required_plan = required_plan
+        if description is not None:
+            item.description = description.strip() or item.title
+        if duration is not None:
+            item.duration = duration.strip() or None if target_kind == "video" else None
+        if status is not None:
+            item.status = status
+
+        if file and file.filename:
+            allowed_exts = ALLOWED_VIDEO_EXTS if target_kind == "video" else ALLOWED_IMAGE_EXTS
+            max_bytes = 100 * 1024 * 1024 if target_kind == "video" else 25 * 1024 * 1024
+            new_full_key, new_ct = await _save_uploaded_asset(media_root, "moments", file, allowed_exts, max_bytes)
+            old_full = item.full_asset_key
+            item.full_asset_key = new_full_key
+            item.content_type = new_ct
+            item.synthetic = False
+            if target_kind == "photo" and not (preview_file and preview_file.filename):
+                if item.preview_asset_key != old_full:
+                    _remove_managed_asset(media_root, item.preview_asset_key)
+                item.preview_asset_key = new_full_key
+            if old_full != new_full_key:
+                _remove_managed_asset(media_root, old_full)
+
+        if preview_file and preview_file.filename:
+            new_preview_key, _ = await _save_uploaded_asset(media_root, "moments", preview_file, ALLOWED_IMAGE_EXTS, 15 * 1024 * 1024)
+            if item.preview_asset_key != item.full_asset_key:
+                _remove_managed_asset(media_root, item.preview_asset_key)
+            item.preview_asset_key = new_preview_key
+
+        item.updated_at = utcnow()
+        await log_admin_action(
+            db, admin, "media_update", "catalog_media", str(media_id),
+            {"title": item.title, "kind": item.kind, "required_plan": item.required_plan, "status": item.status},
+            request,
+        )
+    return {"status": "updated", "id": str(media_id)}
+
+
+@router.delete("/media/{media_id}")
+async def delete_media_item(
+    request: Request,
+    media_id: UUID,
+    admin: AdminIdentity = Depends(require_admin("moments:write")),
+):
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    async with request.app.state.resources.sessions() as db, db.begin():
+        item = await db.scalar(select(CatalogMedia).where(CatalogMedia.id == media_id))
+        if not item:
+            raise ApiError(404, "media_not_found", "Media record not found.")
+        title = item.title
+        preview_key = item.preview_asset_key
+        full_key = item.full_asset_key
+        await db.delete(item)
+        await log_admin_action(db, admin, "media_delete", "catalog_media", str(media_id), {"title": title}, request)
+
+    _remove_managed_asset(media_root, preview_key)
+    if full_key != preview_key:
+        _remove_managed_asset(media_root, full_key)
+    return {"status": "deleted", "id": str(media_id)}
 
 
 @router.post("/media/{media_id}/publish")
@@ -190,9 +438,12 @@ async def list_releases_catalog(request: Request, admin: AdminIdentity = Depends
                 "title": r.title,
                 "kind": r.kind,
                 "category": r.category,
+                "description": r.description,
                 "release_at": r.release_at.isoformat(),
                 "required_plan": r.required_plan,
                 "status": r.status,
+                "synthetic": r.synthetic,
+                "image_url": f"/api/v1/releases/{r.id}/asset" if r.hero_asset_key else None,
                 "created_at": r.created_at.isoformat(),
             }
             for r in items
@@ -207,15 +458,9 @@ async def create_release_item(
 ):
     now = utcnow()
     rel_id = uuid4()
-    svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000">'
-        f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
-        f'<stop offset="0%" stop-color="{payload.color_start}"/>'
-        f'<stop offset="100%" stop-color="{payload.color_end}"/>'
-        f'</linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/>'
-        f'<text x="50%" y="50%" fill="#fff" font-size="24" text-anchor="middle">{payload.title}</text></svg>'
-    )
-    sha = hashlib.sha256(svg.encode("utf-8")).hexdigest()
+    asset_key = f"releases/{rel_id}.svg"
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    _write_asset_bytes(media_root, asset_key, _build_svg(payload.title, payload.color_start, payload.color_end))
 
     async with request.app.state.resources.sessions() as db, db.begin():
         item = Release(
@@ -225,11 +470,12 @@ async def create_release_item(
             category=payload.category,
             release_at=payload.release_at,
             required_plan=payload.required_plan,
+            description=payload.title,
+            hero_asset_key=asset_key,
             status="scheduled",
-            content_type="image/svg+xml",
-            sha256=sha,
-            byte_size=len(svg.encode("utf-8")),
+            synthetic=True,
             created_at=now,
+            updated_at=now,
         )
         db.add(item)
         await log_admin_action(
@@ -238,6 +484,137 @@ async def create_release_item(
         )
 
     return {"status": "scheduled", "id": str(rel_id), "title": payload.title}
+
+
+@router.post("/releases/upload")
+async def upload_release_item(
+    request: Request,
+    title: str = Form(...),
+    kind: str = Form("Photo collection"),
+    category: str = Form("Stories"),
+    release_at: str = Form(...),
+    required_plan: str = Form("Free"),
+    description: str = Form(""),
+    status: str = Form("scheduled"),
+    image_file: UploadFile | None = File(default=None),
+    admin: AdminIdentity = Depends(require_admin("discover:write")),
+):
+    if required_plan not in _VALID_PLANS:
+        raise ApiError(400, "invalid_plan", "Required plan must be Free, Premium, or Premium Plus.")
+    if status not in _VALID_RELEASE_STATUSES:
+        raise ApiError(400, "invalid_status", "Status must be draft, scheduled, published, or archived.")
+    try:
+        parsed_release_at = datetime.fromisoformat(release_at.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ApiError(400, "invalid_release_at", "Invalid release_at timestamp.") from exc
+
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    rel_id = uuid4()
+    clean_title = title.strip()
+    if image_file and image_file.filename:
+        hero_key, _ = await _save_uploaded_asset(media_root, "releases", image_file, ALLOWED_IMAGE_EXTS, 20 * 1024 * 1024)
+        is_synthetic = False
+    else:
+        hero_key = f"releases/{rel_id}.svg"
+        _write_asset_bytes(media_root, hero_key, _build_svg(clean_title or "Coming Soon", "#5f3d58", "#c77d96"))
+        is_synthetic = True
+
+    now = utcnow()
+    async with request.app.state.resources.sessions() as db, db.begin():
+        item = Release(
+            id=rel_id,
+            title=clean_title,
+            kind=kind.strip() or "Photo collection",
+            category=category.strip() or "Stories",
+            release_at=parsed_release_at,
+            required_plan=required_plan,
+            description=description.strip() or clean_title,
+            hero_asset_key=hero_key,
+            status=status,
+            synthetic=is_synthetic,
+            provenance="Admin uploaded release" if not is_synthetic else "Admin scheduled release",
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(item)
+        await log_admin_action(
+            db, admin, "release_create", "release", str(rel_id),
+            {"title": clean_title, "release_at": parsed_release_at.isoformat(), "status": status}, request
+        )
+    return {"status": status, "id": str(rel_id), "title": clean_title}
+
+
+@router.patch("/releases/{release_id}")
+async def update_release_item(
+    request: Request,
+    release_id: UUID,
+    title: str | None = Form(default=None),
+    kind: str | None = Form(default=None),
+    category: str | None = Form(default=None),
+    release_at: str | None = Form(default=None),
+    required_plan: str | None = Form(default=None),
+    description: str | None = Form(default=None),
+    status: str | None = Form(default=None),
+    image_file: UploadFile | None = File(default=None),
+    admin: AdminIdentity = Depends(require_admin("discover:write")),
+):
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    async with request.app.state.resources.sessions() as db, db.begin():
+        rel = await db.scalar(select(Release).where(Release.id == release_id))
+        if not rel:
+            raise ApiError(404, "release_not_found", "Release record not found.")
+        if required_plan is not None and required_plan not in _VALID_PLANS:
+            raise ApiError(400, "invalid_plan", "Required plan must be Free, Premium, or Premium Plus.")
+        if status is not None and status not in _VALID_RELEASE_STATUSES:
+            raise ApiError(400, "invalid_status", "Status must be draft, scheduled, published, or archived.")
+        if release_at is not None and release_at.strip():
+            try:
+                rel.release_at = datetime.fromisoformat(release_at.replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise ApiError(400, "invalid_release_at", "Invalid release_at timestamp.") from exc
+
+        if title is not None and title.strip():
+            rel.title = title.strip()
+        if kind is not None and kind.strip():
+            rel.kind = kind.strip()
+        if category is not None and category.strip():
+            rel.category = category.strip()
+        if required_plan is not None:
+            rel.required_plan = required_plan
+        if description is not None:
+            rel.description = description.strip() or rel.title
+        if status is not None:
+            rel.status = status
+        if image_file and image_file.filename:
+            new_key, _ = await _save_uploaded_asset(media_root, "releases", image_file, ALLOWED_IMAGE_EXTS, 20 * 1024 * 1024)
+            _remove_managed_asset(media_root, rel.hero_asset_key)
+            rel.hero_asset_key = new_key
+            rel.synthetic = False
+        rel.updated_at = utcnow()
+        await log_admin_action(
+            db, admin, "release_update", "release", str(release_id),
+            {"title": rel.title, "status": rel.status}, request
+        )
+    return {"status": "updated", "id": str(release_id)}
+
+
+@router.delete("/releases/{release_id}")
+async def delete_release_item(
+    request: Request,
+    release_id: UUID,
+    admin: AdminIdentity = Depends(require_admin("discover:write")),
+):
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    async with request.app.state.resources.sessions() as db, db.begin():
+        rel = await db.scalar(select(Release).where(Release.id == release_id))
+        if not rel:
+            raise ApiError(404, "release_not_found", "Release record not found.")
+        title = rel.title
+        hero_key = rel.hero_asset_key
+        await db.delete(rel)
+        await log_admin_action(db, admin, "release_delete", "release", str(release_id), {"title": title}, request)
+    _remove_managed_asset(media_root, hero_key)
+    return {"status": "deleted", "id": str(release_id)}
 
 
 @router.post("/releases/{release_id}/publish")
@@ -356,6 +733,86 @@ async def create_admin_discover_post(
             request,
         )
     return post
+
+
+@router.patch("/discover/posts/{post_id}")
+async def update_admin_discover_post(
+    post_id: str,
+    request: Request,
+    title: str | None = Form(default=None),
+    caption: str | None = Form(default=None),
+    kind: str | None = Form(default=None),
+    audio_label: str | None = Form(default=None),
+    chat_prompt: str | None = Form(default=None),
+    status: str | None = Form(default=None),
+    files: list[UploadFile] = File(default=[]),
+    audio_file: UploadFile | None = File(default=None),
+    admin: AdminIdentity = Depends(require_admin("discover:write")),
+):
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    posts = load_discover_posts(media_root)
+    target = next((p for p in posts if p.get("id") == post_id), None)
+    if not target:
+        raise ApiError(404, "not_found", "Discover post not found.")
+
+    next_kind = kind if kind is not None else target.get("kind", "photo")
+    if next_kind not in {"photo", "reel", "carousel"}:
+        raise ApiError(400, "invalid_kind", "Kind must be photo, reel, or carousel.")
+    if status is not None and status not in {"published", "draft", "archived"}:
+        raise ApiError(400, "invalid_status", "Status must be published, draft, or archived.")
+
+    valid_files = [f for f in files if f and f.filename]
+    if valid_files:
+        if next_kind == "carousel" and len(valid_files) < 2:
+            raise ApiError(400, "carousel_requires_multiple", "Carousel posts require at least 2 images.")
+        dest = upload_dir(media_root)
+        saved_urls: list[str] = []
+        allowed = ALLOWED_VIDEO_EXTS if next_kind == "reel" else ALLOWED_IMAGE_EXTS
+        for f in valid_files:
+            ext = Path(f.filename or "").suffix.lower()
+            if ext not in allowed:
+                raise ApiError(400, "unsupported_file_type", f"Unsupported file extension '{ext}' for {next_kind}.")
+            raw = await f.read()
+            if not raw or len(raw) > 50 * 1024 * 1024:
+                raise ApiError(400, "invalid_file_size", "Each file must be non-empty and under 50 MB.")
+            out_name = f"{uuid4().hex}{ext}"
+            (dest / out_name).write_bytes(raw)
+            saved_urls.append(f"/api/v1/discover/media/{out_name}")
+        target["media_urls"] = saved_urls
+
+    if audio_file and audio_file.filename:
+        a_ext = Path(audio_file.filename).suffix.lower()
+        if a_ext not in ALLOWED_AUDIO_EXTS:
+            raise ApiError(400, "unsupported_audio_type", f"Unsupported audio extension '{a_ext}'.")
+        a_raw = await audio_file.read()
+        if a_raw:
+            if len(a_raw) > 20 * 1024 * 1024:
+                raise ApiError(400, "invalid_file_size", "Audio file must be under 20 MB.")
+            dest = upload_dir(media_root)
+            a_name = f"{uuid4().hex}{a_ext}"
+            (dest / a_name).write_bytes(a_raw)
+            target["audio_url"] = f"/api/v1/discover/media/{a_name}"
+
+    if title is not None and title.strip():
+        target["title"] = title.strip()
+    if caption is not None:
+        target["caption"] = caption.strip()
+    target["kind"] = next_kind
+    if audio_label is not None:
+        target["audio_label"] = audio_label.strip() or "Original audio · Shanaya Mehra"
+    if chat_prompt is not None:
+        target["chat_prompt"] = chat_prompt.strip() or f"Tell me about {target['title']}!"
+    if status is not None:
+        target["status"] = status
+
+    save_discover_posts(media_root, posts)
+    async with request.app.state.resources.sessions() as db, db.begin():
+        await log_admin_action(
+            db, admin, "discover_post_update", "discover_post", post_id,
+            {"title": target.get("title"), "kind": target.get("kind"), "status": target.get("status")},
+            request,
+        )
+    return target
 
 
 @router.post("/discover/posts/{post_id}/publish")

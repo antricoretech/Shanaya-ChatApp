@@ -14,6 +14,7 @@ import {
   Music2,
   Trash2,
   Upload,
+  Edit3,
 } from 'lucide-react';
 import { adminFetch } from '../../../lib/admin-client';
 import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
@@ -23,9 +24,11 @@ interface ReleaseItem {
   title: string;
   kind: string;
   category: string;
+  description?: string;
   release_at: string;
-  required_plan: string;
+  required_plan: 'Free' | 'Premium' | 'Premium Plus';
   status: string;
+  image_url?: string | null;
   created_at: string;
 }
 
@@ -50,17 +53,23 @@ export default function AdminDiscoverPage() {
 
   // Release schedule modal state
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [editingReleaseId, setEditingReleaseId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
-  const [kind, setKind] = useState('photo_story');
-  const [category, setCategory] = useState('lifestyle');
+  const [kind, setKind] = useState('Photo collection');
+  const [category, setCategory] = useState('Stories');
   const [releaseAt, setReleaseAt] = useState('');
   const [requiredPlan, setRequiredPlan] = useState<'Free' | 'Premium' | 'Premium Plus'>('Free');
+  const [releaseDescription, setReleaseDescription] = useState('');
+  const [releaseStatus, setReleaseStatus] = useState<'scheduled' | 'published' | 'draft' | 'archived'>('scheduled');
+  const [releaseImageFile, setReleaseImageFile] = useState<File | null>(null);
 
-  // Feed post upload modal state
+  // Feed post upload/edit modal state
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [postTitle, setPostTitle] = useState('');
   const [postCaption, setPostCaption] = useState('');
   const [postKind, setPostKind] = useState<'photo' | 'reel' | 'carousel'>('photo');
+  const [postStatus, setPostStatus] = useState<'published' | 'draft' | 'archived'>('published');
   const [audioLabel, setAudioLabel] = useState('Original audio · Shanaya Mehra');
   const [chatPrompt, setChatPrompt] = useState('');
   const [mediaFiles, setMediaFiles] = useState<FileList | null>(null);
@@ -104,42 +113,114 @@ export default function AdminDiscoverPage() {
     return () => window.removeEventListener('keydown', onEsc);
   }, [createModalOpen, uploadModalOpen]);
 
-  const handleCreateRelease = async (e: React.FormEvent) => {
+  const openCreateRelease = () => {
+    setEditingReleaseId(null);
+    setTitle('');
+    setKind('Photo collection');
+    setCategory('Stories');
+    setRequiredPlan('Free');
+    setReleaseDescription('');
+    setReleaseStatus('scheduled');
+    setReleaseImageFile(null);
+    const d = new Date(Date.now() + 86400000);
+    setReleaseAt(d.toISOString().slice(0, 16));
+    setCreateModalOpen(true);
+  };
+
+  const openEditRelease = (r: ReleaseItem) => {
+    setEditingReleaseId(r.id);
+    setTitle(r.title);
+    setKind(r.kind);
+    setCategory(r.category);
+    setRequiredPlan(r.required_plan);
+    setReleaseDescription(r.description || '');
+    setReleaseStatus((r.status as any) || 'scheduled');
+    setReleaseImageFile(null);
+    setReleaseAt(new Date(r.release_at).toISOString().slice(0, 16));
+    setCreateModalOpen(true);
+  };
+
+  const handleSaveRelease = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
     setSuccess(null);
 
     try {
-      await adminFetch('/releases', {
-        method: 'POST',
-        body: JSON.stringify({
-          title,
-          kind,
-          category,
-          release_at: new Date(releaseAt).toISOString(),
-          required_plan: requiredPlan,
-          description: `Scheduled release for ${title}`,
-        }),
-      });
-      setSuccess(`Release '${title}' scheduled successfully.`);
+      const form = new FormData();
+      form.append('title', title);
+      form.append('kind', kind);
+      form.append('category', category);
+      form.append('release_at', new Date(releaseAt).toISOString());
+      form.append('required_plan', requiredPlan);
+      form.append('description', releaseDescription || title);
+      form.append('status', releaseStatus);
+      if (releaseImageFile) form.append('image_file', releaseImageFile);
+
+      if (editingReleaseId) {
+        await adminFetch(`/releases/${editingReleaseId}`, { method: 'PATCH', body: form });
+        setSuccess(`Release '${title}' updated.`);
+      } else {
+        await adminFetch('/releases/upload', { method: 'POST', body: form });
+        setSuccess(`Release '${title}' scheduled successfully.`);
+      }
       setCreateModalOpen(false);
+      setEditingReleaseId(null);
       setTitle('');
+      setReleaseDescription('');
+      setReleaseImageFile(null);
       fetchAll();
     } catch (err: any) {
-      setError(err.message || 'Failed to schedule release.');
+      setError(err.message || 'Failed to save release.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleUploadPost = async (e: React.FormEvent) => {
+  const handleDeleteRelease = async (r: ReleaseItem) => {
+    if (!window.confirm(`Delete release '${r.title}'?`)) return;
+    try {
+      await adminFetch(`/releases/${r.id}`, { method: 'DELETE' });
+      setSuccess(`Deleted release '${r.title}'.`);
+      fetchAll();
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete release.');
+    }
+  };
+
+  const openUploadPost = () => {
+    setEditingPostId(null);
+    setPostTitle('');
+    setPostCaption('');
+    setPostKind('photo');
+    setPostStatus('published');
+    setAudioLabel('Original audio · Shanaya Mehra');
+    setChatPrompt('');
+    setMediaFiles(null);
+    setAudioFile(null);
+    setUploadModalOpen(true);
+  };
+
+  const openEditPost = (p: DiscoverPost) => {
+    setEditingPostId(p.id);
+    setPostTitle(p.title);
+    setPostCaption(p.caption || '');
+    setPostKind(p.kind);
+    setPostStatus((p.status as any) || 'published');
+    setAudioLabel(p.audio_label || 'Original audio · Shanaya Mehra');
+    setChatPrompt(p.chat_prompt || '');
+    setMediaFiles(null);
+    setAudioFile(null);
+    setUploadModalOpen(true);
+  };
+
+  const handleSavePost = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!mediaFiles || mediaFiles.length === 0) {
+    if (!editingPostId && (!mediaFiles || mediaFiles.length === 0)) {
       setError('Please select at least one image or video file.');
       return;
     }
-    if (postKind === 'carousel' && mediaFiles.length < 2) {
+    if (mediaFiles && mediaFiles.length > 0 && postKind === 'carousel' && mediaFiles.length < 2) {
       setError('Carousel posts require at least 2 images.');
       return;
     }
@@ -155,17 +236,22 @@ export default function AdminDiscoverPage() {
       form.append('kind', postKind);
       form.append('audio_label', audioLabel);
       form.append('chat_prompt', chatPrompt);
-      form.append('status', 'published');
-      Array.from(mediaFiles).forEach((file) => form.append('files', file));
+      form.append('status', postStatus);
+      if (mediaFiles) {
+        Array.from(mediaFiles).forEach((file) => form.append('files', file));
+      }
       if (audioFile) form.append('audio_file', audioFile);
 
-      await adminFetch('/discover/posts', {
-        method: 'POST',
-        body: form,
-      });
+      if (editingPostId) {
+        await adminFetch(`/discover/posts/${editingPostId}`, { method: 'PATCH', body: form });
+        setSuccess(`Discover ${postKind} '${postTitle}' updated.`);
+      } else {
+        await adminFetch('/discover/posts', { method: 'POST', body: form });
+        setSuccess(`Discover ${postKind} '${postTitle}' uploaded and ${postStatus}.`);
+      }
 
-      setSuccess(`Discover ${postKind} '${postTitle}' uploaded and published.`);
       setUploadModalOpen(false);
+      setEditingPostId(null);
       setPostTitle('');
       setPostCaption('');
       setChatPrompt('');
@@ -173,7 +259,7 @@ export default function AdminDiscoverPage() {
       setAudioFile(null);
       fetchAll();
     } catch (err: any) {
-      setError(err.message || 'Failed to upload Discover post.');
+      setError(err.message || 'Failed to save Discover post.');
     } finally {
       setSubmitting(false);
     }
@@ -220,14 +306,14 @@ export default function AdminDiscoverPage() {
         action={
           <div className="flex flex-wrap gap-2">
             <button
-              onClick={() => setUploadModalOpen(true)}
+              onClick={openUploadPost}
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blush hover:bg-blush/90 text-midnight text-xs font-semibold transition-colors"
             >
               <Upload size={15} />
               <span>Upload Reel / Post</span>
             </button>
             <button
-              onClick={() => setCreateModalOpen(true)}
+              onClick={openCreateRelease}
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-ivory text-xs font-medium transition-colors"
             >
               <Plus size={15} />
@@ -320,6 +406,13 @@ export default function AdminDiscoverPage() {
                         </td>
                         <td className="p-4 text-right space-x-2 whitespace-nowrap">
                           <button
+                            onClick={() => openEditPost(p)}
+                            className="px-2.5 py-1 rounded-lg text-xs font-medium border border-white/10 bg-white/5 hover:bg-white/10 text-ivory inline-flex items-center gap-1 transition-colors"
+                          >
+                            <Edit3 size={12} />
+                            <span>Edit</span>
+                          </button>
+                          <button
                             onClick={() => handlePostStatus(p.id, p.status)}
                             className={`px-3 py-1 rounded-lg text-xs font-medium border inline-flex items-center gap-1 transition-colors ${
                               isPub
@@ -385,7 +478,19 @@ export default function AdminDiscoverPage() {
                     return (
                       <tr key={r.id} className="hover:bg-white/5 transition-colors">
                         <td className="p-4">
-                          <div className="font-semibold text-ivory">{r.title}</div>
+                          <div className="flex items-center gap-3">
+                            {r.image_url ? (
+                              <img src={r.image_url} alt={r.title} className="h-11 w-14 rounded-lg object-cover border border-white/10 shrink-0" />
+                            ) : (
+                              <div className="grid h-11 w-14 place-items-center rounded-lg bg-[#130f1a] border border-white/10 text-purple-400 shrink-0">
+                                <Calendar size={15} />
+                              </div>
+                            )}
+                            <div className="min-w-0 max-w-xs">
+                              <div className="font-semibold text-ivory truncate">{r.title}</div>
+                              {r.description && <div className="text-[11px] text-lavender truncate">{r.description}</div>}
+                            </div>
+                          </div>
                         </td>
                         <td className="p-4 text-lavender font-mono">
                           {r.kind} · <span className="text-champagne">{r.category}</span>
@@ -408,7 +513,14 @@ export default function AdminDiscoverPage() {
                             {r.status}
                           </span>
                         </td>
-                        <td className="p-4 text-right">
+                        <td className="p-4 text-right space-x-2 whitespace-nowrap">
+                          <button
+                            onClick={() => openEditRelease(r)}
+                            className="px-2.5 py-1 rounded-lg text-xs font-medium border border-white/10 bg-white/5 hover:bg-white/10 text-ivory inline-flex items-center gap-1 transition-colors"
+                          >
+                            <Edit3 size={12} />
+                            <span>Edit</span>
+                          </button>
                           <button
                             onClick={() => handleStatusToggle(r.id, r.status)}
                             className={`px-3 py-1 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
@@ -419,6 +531,13 @@ export default function AdminDiscoverPage() {
                           >
                             {isPub ? <Archive size={12} /> : <CheckCircle size={12} />}
                             <span>{isPub ? 'Archive' : 'Publish'}</span>
+                          </button>
+                          <button
+                            onClick={() => handleDeleteRelease(r)}
+                            aria-label={`Delete ${r.title}`}
+                            className="p-1.5 rounded-lg bg-white/5 hover:bg-rose/20 text-lavender hover:text-rose border border-white/10 inline-flex items-center"
+                          >
+                            <Trash2 size={13} />
                           </button>
                         </td>
                       </tr>
@@ -431,12 +550,14 @@ export default function AdminDiscoverPage() {
         </div>
       </section>
 
-      {/* Upload Reel / Carousel / Photo / Audio Modal */}
+      {/* Upload / Edit Reel, Carousel, Photo or Audio Modal */}
       {uploadModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <form onSubmit={handleUploadPost} className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4">
+          <form onSubmit={handleSavePost} className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="font-serif text-lg font-semibold text-ivory">Upload Discover Reel, Carousel, Photo or Audio</h3>
+              <h3 className="font-serif text-lg font-semibold text-ivory">
+                {editingPostId ? 'Edit Discover Post' : 'Upload Discover Reel, Carousel, Photo or Audio'}
+              </h3>
               <button type="button" onClick={() => setUploadModalOpen(false)} className="text-lavender hover:text-ivory">
                 <X size={18} />
               </button>
@@ -491,10 +612,11 @@ export default function AdminDiscoverPage() {
             <div>
               <label className="block text-xs font-medium text-lavender mb-1">
                 {postKind === 'reel' ? 'Video File (.mp4, .webm, .mov)' : postKind === 'carousel' ? 'Images (select 2+ images)' : 'Image File (.jpg, .png, .webp)'}
+                {editingPostId && <span className="text-lavender/60"> (leave blank to keep existing)</span>}
               </label>
               <input
                 type="file"
-                required
+                required={!editingPostId}
                 multiple={postKind === 'carousel'}
                 accept={postKind === 'reel' ? 'video/mp4,video/webm,video/quicktime' : 'image/jpeg,image/png,image/webp'}
                 onChange={(e) => setMediaFiles(e.target.files)}
@@ -523,15 +645,29 @@ export default function AdminDiscoverPage() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-lavender mb-1">Chat Starter Prompt (when user taps Message)</label>
-              <input
-                type="text"
-                value={chatPrompt}
-                onChange={(e) => setChatPrompt(e.target.value)}
-                placeholder="Optional prompt pre-filled in Chat..."
-                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Status</label>
+                <select
+                  value={postStatus}
+                  onChange={(e) => setPostStatus(e.target.value as 'published' | 'draft' | 'archived')}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                >
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Chat Starter Prompt (when user taps Message)</label>
+                <input
+                  type="text"
+                  value={chatPrompt}
+                  onChange={(e) => setChatPrompt(e.target.value)}
+                  placeholder="Optional prompt pre-filled in Chat..."
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                />
+              </div>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
@@ -547,19 +683,21 @@ export default function AdminDiscoverPage() {
                 disabled={submitting}
                 className="px-4 py-2 rounded-xl bg-blush hover:bg-blush/90 text-xs font-semibold text-midnight"
               >
-                {submitting ? 'Uploading…' : 'Upload & Publish'}
+                {submitting ? 'Saving…' : editingPostId ? 'Save Changes' : 'Upload & Publish'}
               </button>
             </div>
           </form>
         </div>
       )}
 
-      {/* Schedule Modal */}
+      {/* Schedule / Edit Release Modal */}
       {createModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <form onSubmit={handleCreateRelease} className="w-full max-w-lg rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4">
+          <form onSubmit={handleSaveRelease} className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="font-serif text-lg font-semibold text-ivory">Schedule New Release</h3>
+              <h3 className="font-serif text-lg font-semibold text-ivory">
+                {editingReleaseId ? 'Edit Scheduled Release' : 'Schedule New Release'}
+              </h3>
               <button type="button" onClick={() => setCreateModalOpen(false)} className="text-lavender hover:text-ivory">
                 <X size={18} />
               </button>
@@ -600,15 +738,30 @@ export default function AdminDiscoverPage() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-lavender mb-1">Release Date &amp; Time (Local)</label>
-              <input
-                type="datetime-local"
-                required
-                value={releaseAt}
-                onChange={(e) => setReleaseAt(e.target.value)}
-                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Release Date &amp; Time (Local)</label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={releaseAt}
+                  onChange={(e) => setReleaseAt(e.target.value)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Status</label>
+                <select
+                  value={releaseStatus}
+                  onChange={(e) => setReleaseStatus(e.target.value as any)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                >
+                  <option value="scheduled">Scheduled (Coming Soon)</option>
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </div>
             </div>
 
             <div>
@@ -624,6 +777,29 @@ export default function AdminDiscoverPage() {
               </select>
             </div>
 
+            <div>
+              <label className="block text-xs font-medium text-lavender mb-1">Description</label>
+              <textarea
+                rows={2}
+                value={releaseDescription}
+                onChange={(e) => setReleaseDescription(e.target.value)}
+                placeholder="Teaser description for Coming Soon…"
+                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-lavender mb-1">
+                Cover Image (.jpg, .png, .webp) {editingReleaseId && <span className="text-lavender/60">(optional)</span>}
+              </label>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => setReleaseImageFile(e.target.files?.[0] ?? null)}
+                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-lavender file:mr-3 file:rounded-lg file:border-0 file:bg-purple-500/20 file:px-3 file:py-1 file:text-xs file:text-purple-200"
+              />
+            </div>
+
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
@@ -637,7 +813,7 @@ export default function AdminDiscoverPage() {
                 disabled={submitting}
                 className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-medium text-ivory"
               >
-                {submitting ? 'Scheduling…' : 'Schedule Drop'}
+                {submitting ? 'Saving…' : editingReleaseId ? 'Save Changes' : 'Schedule Drop'}
               </button>
             </div>
           </form>

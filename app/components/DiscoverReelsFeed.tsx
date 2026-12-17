@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { trackEvent } from '../../lib/analytics';
 import {
   ArrowUpRight,
   Bookmark,
@@ -426,6 +427,7 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
     const text = quickNote.trim();
     if (!text || !activePost) return;
     const prompt = `About "${activePost.title}": ${text}`;
+    trackEvent('discover_chat_clicked', { post_id: activePost.id, kind: activePost.kind });
     router.push(`/chat?prompt=${encodeURIComponent(prompt)}`);
   };
 
@@ -447,6 +449,9 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
   const handleLike = (postId: string) => {
     const alreadyLiked = Boolean(likedIds[postId]);
     setLikedIds((prev) => ({ ...prev, [postId]: !alreadyLiked }));
+    if (!alreadyLiked) {
+      trackEvent('discover_post_liked', { post_id: postId });
+    }
     if (authenticated && !alreadyLiked) {
       void fetch(`/api/v1/discover/feed/${encodeURIComponent(postId)}/like`, {
         method: 'POST',
