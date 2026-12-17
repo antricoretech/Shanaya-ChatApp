@@ -50,19 +50,19 @@ const subtitles: Record<AuthScreen, string> = {
 
 const SHOWCASE_LOOKS = [
   {
-    src: '/shanaya-auth.jpg',
-    tag: 'Evening Atelier · Delhi',
+    src: '/shanaya-auth-full-1.jpg',
+    tag: 'Evening Rooftop · Delhi',
     quote: 'Just wrapped up sketching by candlelight—how is your night going?',
   },
   {
-    src: '/shanaya-home-1.jpg',
-    tag: 'Design Studio · Delhi',
-    quote: 'Picking silk palettes for the new resort drop. Come say hi ✨',
+    src: '/shanaya-auth-full-2.jpg',
+    tag: 'Poolside Sunset · Resort',
+    quote: 'Golden hour by the pool in my new champagne resort wrap ✨',
   },
   {
-    src: '/shanaya-home-3.jpg',
-    tag: 'Golden Hour · Resort',
-    quote: 'Poolside breeze, warm tea, and waiting to hear about your day.',
+    src: '/shanaya-auth-full-3.jpg',
+    tag: 'South Delhi Atelier',
+    quote: 'Draping emerald silk silhouettes tonight—come keep me company.',
   },
 ];
 
@@ -225,16 +225,30 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
       <div className="pointer-events-none absolute -bottom-16 -right-12 h-72 w-72 rounded-full bg-[#D5AE78]/10 blur-3xl animate-float-delayed" />
 
       <div className="relative grid overflow-hidden rounded-[32px] border border-white/15 bg-gradient-to-br from-[#241b2f]/95 via-[#1a1423]/98 to-[#130e1a] shadow-[0_32px_100px_rgba(0,0,0,0.65)] backdrop-blur-2xl lg:grid-cols-[1.02fr_1.06fr]">
-        {/* Left Visual Showcase (Desktop) */}
-        <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-white/10 p-8 lg:flex">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(199,125,150,0.2),transparent_55%),radial-gradient(circle_at_bottom_left,rgba(213,174,120,0.14),transparent_55%)]" />
-          <div className="relative z-10 space-y-5">
-            <div className="flex items-center justify-between">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-medium text-champagne backdrop-blur-md">
-                <Sparkles size={13} className="text-rose" />
-                <span>Private Sanctuary</span>
-              </div>
-              <div className="flex items-center gap-1.5">
+        {/* Left Full-Height Visual Showcase (Desktop) */}
+        <aside className="group relative hidden min-h-[560px] flex-col justify-between overflow-hidden border-r border-white/10 bg-[#120d18] lg:flex">
+          <Image
+            key={activeLook.src}
+            src={activeLook.src}
+            alt={`Shanaya Mehra — ${activeLook.tag}`}
+            fill
+            sizes="(max-width: 1024px) 100vw, 480px"
+            priority
+            className="object-cover object-top transition duration-700 group-hover:scale-[1.03] animate-chat-in"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#120d18]/65 via-transparent to-[#120d18]/95" />
+
+          {/* Floating Top Bar */}
+          <div className="relative z-10 flex items-center justify-between gap-2 p-6">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/45 px-3 py-1 text-[11px] font-medium text-champagne backdrop-blur-md">
+              <Sparkles size={13} className="text-rose" />
+              <span>Private Sanctuary</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full border border-white/15 bg-black/45 px-2.5 py-0.5 text-[10px] font-medium text-ivory/90 backdrop-blur-md">
+                {activeLook.tag}
+              </span>
+              <div className="flex items-center gap-1.5 rounded-full bg-black/40 px-2 py-1 backdrop-blur-md">
                 {SHOWCASE_LOOKS.map((look, idx) => (
                   <button
                     key={look.src}
@@ -242,52 +256,37 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                     aria-label={`Preview ${look.tag}`}
                     onClick={() => setLookIndex(idx)}
                     className={`h-1.5 rounded-full transition-all duration-300 ${
-                      idx === lookIndex ? 'w-6 bg-[#F2EDE9]' : 'w-1.5 bg-white/30 hover:bg-white/60'
+                      idx === lookIndex ? 'w-5 bg-[#F2EDE9]' : 'w-1.5 bg-white/40 hover:bg-white/75'
                     }`}
                   />
                 ))}
               </div>
             </div>
+          </div>
 
-            <div className="group relative overflow-hidden rounded-2xl border border-white/15 bg-[#120d18] shadow-2xl">
-              <div className="relative aspect-[4/3] w-full overflow-hidden">
-                <Image
-                  key={activeLook.src}
-                  src={activeLook.src}
-                  alt={`Shanaya Mehra — ${activeLook.tag}`}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 440px"
-                  priority
-                  className="object-cover object-top transition duration-700 group-hover:scale-[1.03] animate-chat-in"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#120d18] via-[#120d18]/25 to-transparent" />
-                <div className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/45 px-2.5 py-0.5 text-[10px] font-medium text-ivory/90 backdrop-blur-md">
-                  {activeLook.tag}
-                </div>
-                <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
-                  <div>
-                    <p className="font-serif text-xl text-ivory">Shanaya Mehra</p>
-                    <p className="text-xs text-blush">Delhi · Swimwear &amp; Resort Designer</p>
-                  </div>
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 backdrop-blur-md">
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                    Online
-                  </span>
-                </div>
+          {/* Floating Bottom Overlay */}
+          <div className="relative z-10 space-y-3.5 bg-gradient-to-t from-[#120d18] via-[#120d18]/80 to-transparent p-6 pt-24">
+            <div className="flex items-end justify-between gap-2">
+              <div>
+                <p className="font-serif text-2xl text-ivory drop-shadow">Shanaya Mehra</p>
+                <p className="text-xs text-blush">Delhi · Swimwear &amp; Resort Designer</p>
               </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 backdrop-blur-md">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                Online
+              </span>
             </div>
 
-            {/* Live Companion Message Preview Bubble */}
-            <div className="rounded-2xl border border-[#C77D96]/25 bg-white/[0.04] p-3.5 backdrop-blur-md transition hover:border-[#C77D96]/45">
-              <div className="flex items-start gap-3">
-                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#C77D96]/20 text-blush">
-                  <MessageCircleHeart size={15} />
+            <div className="rounded-2xl border border-[#C77D96]/30 bg-black/45 p-3 backdrop-blur-md transition hover:border-[#C77D96]/55">
+              <div className="flex items-start gap-2.5">
+                <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#C77D96]/25 text-blush">
+                  <MessageCircleHeart size={14} />
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <p className="text-xs italic leading-relaxed text-[#ece2ef]">
+                  <p className="text-xs italic leading-relaxed text-[#f2eaf5]">
                     &ldquo;{activeLook.quote}&rdquo;
                   </p>
-                  <div className="flex items-center gap-1.5 text-[10px] text-lavender/75">
+                  <div className="flex items-center gap-1.5 text-[10px] text-lavender/80">
                     <span className="inline-flex gap-0.5">
                       <span className="h-1 w-1 rounded-full bg-rose animate-bounce" />
                       <span className="h-1 w-1 rounded-full bg-rose animate-bounce [animation-delay:120ms]" />
@@ -298,16 +297,16 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                 </div>
               </div>
             </div>
-          </div>
 
-          <div className="relative z-10 grid grid-cols-2 gap-2.5 pt-5 text-[11px] text-lavender">
-            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
-              <ShieldCheck size={14} className="shrink-0 text-champagne" />
-              <span>18+ Private Space</span>
-            </div>
-            <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
-              <Lock size={14} className="shrink-0 text-rose" />
-              <span>Encrypted Sessions</span>
+            <div className="grid grid-cols-2 gap-2 text-[11px] text-lavender">
+              <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/40 px-3 py-2 backdrop-blur-md">
+                <ShieldCheck size={14} className="shrink-0 text-champagne" />
+                <span>18+ Private Space</span>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/40 px-3 py-2 backdrop-blur-md">
+                <Lock size={14} className="shrink-0 text-rose" />
+                <span>Encrypted Sessions</span>
+              </div>
             </div>
           </div>
         </aside>
