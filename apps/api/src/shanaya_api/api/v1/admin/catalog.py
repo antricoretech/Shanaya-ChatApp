@@ -1002,6 +1002,8 @@ async def create_admin_discover_post(
             (dest / a_name).write_bytes(a_raw)
             saved_audio_url = f"/api/v1/discover/media/{a_name}"
 
+    from shanaya_api.discover_daily import initial_discover_likes
+
     post = {
         "id": new_post_id(),
         "title": title.strip(),
@@ -1011,7 +1013,7 @@ async def create_admin_discover_post(
         "audio_url": saved_audio_url,
         "audio_label": audio_label.strip() or "Original audio · Shanaya Mehra",
         "chat_prompt": chat_prompt.strip() or f"Tell me about {title.strip()}!",
-        "likes": 0,
+        "likes": initial_discover_likes(request.app.state.settings) if status == "published" else 0,
         "status": status,
         "created_at": now_iso(),
     }

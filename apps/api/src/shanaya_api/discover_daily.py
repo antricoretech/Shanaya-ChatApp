@@ -239,6 +239,7 @@ async def generate_and_save_daily_discover_post(
     status = force_status or ("published" if auto_publish else "draft")
     title = (custom_title or "").strip()[:90] or scene["title"]
     caption = (custom_caption or "").strip()[:400] or scene["caption"]
+    initial_likes = initial_discover_likes(effective) if status == "published" else 0
     post = {
         "id": new_post_id(),
         "title": title,
@@ -248,7 +249,7 @@ async def generate_and_save_daily_discover_post(
         "audio_url": None,
         "audio_label": scene["audio_label"],
         "chat_prompt": scene["chat_prompt"],
-        "likes": 0,
+        "likes": initial_likes,
         "status": status,
         "provider_used": provider_used,
         "created_at": now_iso(),
@@ -302,3 +303,40 @@ async def maybe_run_daily_discover_job(resources, settings: Settings) -> bool:
         except Exception as exc:
             logger.error("discover_daily.scheduled_run_failed", extra={"error": str(exc)})
             return False
+
+
+def initial_discover_likes(settings: Settings) -> int:
+    """Return initial random like count for a newly published Discover post."""
+    if not bool(getattr(settings, "discover_daily_likes_enabled", True)):
+        return 0
+    low = max(0, int(getattr(settings, "discover_daily_likes_min", 15) or 15))
+    high = max(low, int(getattr(settings, "discover_daily_likes_max", 20) or 20))
+    return random.randint(low, high)
+
+
+async def maybe_run_daily_discover_likes_job(resources, settings: Settings) -> bool:
+    """Once per IST day, add a random 15-20 likes to every published Discover post."""
+    now_ist = datetime.now(IST)
+    today_ist = now_ist.strftime("%Y-%m-%d")
+
+    async with resources.sessions() as db, db.begin():
+        effective, _ = await build_effective_settings(settings, db)
+        if not bool(getattr(effective, "discover_daily_likes_enabled", True)):
+            return False
+        last_run = await _get_setting_value(db, effective, "discover_daily_likes_last_run_ist", "")
+        if last_run == today_ist:
+            return False
+
+        low = max(0, int(getattr(effective, "discover_daily_likes_min", 15) or 15))
+        high = max(low, int(getattr(effective, "discover_daily_likes_max", 20) or 20))
+        media_root = effective.media_storage_dir.resolve()
+        posts = load_discover_posts(media_root)
+        updated = False
+        for post in posts:
+            if post.get("status", "published") == "published":
+                post["likes"] = int(post.get("likes", 0)) + random.randint(low, high)
+                updated = True
+        if updated:
+            save_discover_posts(media_root, posts)
+        await _set_setting_value(db, "discover_daily_likes_last_run_ist", today_ist)
+        return updated

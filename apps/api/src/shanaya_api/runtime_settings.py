@@ -78,6 +78,9 @@ SETTING_SPECS: tuple[SettingSpec, ...] = (
         "Default aspect ratio for admin-generated Discover, Moments, and Release images.",
         options=("3:4", "1:1", "4:5", "16:9"),
     ),
+    SettingSpec("discover_daily_likes_enabled", "image", "Daily Discover Auto-Likes", "bool", "Increase likes by a random daily amount on each published Discover post."),
+    SettingSpec("discover_daily_likes_min", "image", "Daily Discover Likes Min", "int", "Minimum random daily likes added per Discover post (default 15)."),
+    SettingSpec("discover_daily_likes_max", "image", "Daily Discover Likes Max", "int", "Maximum random daily likes added per Discover post (default 20)."),
     # --- Private Memory & Safety ---
     SettingSpec("private_memory_enabled", "memory", "Enable Private Memory", "bool", "Allow users to save and manage private memories."),
     SettingSpec("private_memory_semantic_enabled", "memory", "Enable Semantic Memory", "bool", "Enable vector embeddings for private memories."),
