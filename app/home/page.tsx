@@ -118,6 +118,36 @@ function GuestHome() {
 }
 
 export default function HomePage() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  if (loading) {
+    const loadingTiles: MoodTile[] = CHAT_STARTERS.map(starter => ({
+      id: starter.id,
+      emoji: starter.emoji,
+      label: starter.label,
+      hint: GUEST_STARTER_HINTS[starter.id]?.hint ?? 'Start chatting',
+      href: '/chat',
+      accent: GUEST_STARTER_HINTS[starter.id]?.accent ?? 'from-[#35253f]/70 to-[#1e1726]',
+    }));
+    return (
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
+        <div className="flex flex-col gap-5 sm:gap-7">
+          <HomeHeroShowcase
+            badgeText="YOUR PRIVATE WORLD"
+            greetingLine="Calm, grounded, and playfully teasing."
+            ctaLabel="Talk to Shanaya"
+          />
+          <div className="xl:hidden">
+            <FollowShanayaCard />
+          </div>
+          <HomeMoodSection tiles={loadingTiles} />
+          <div className="h-[260px] animate-pulse rounded-[24px] border border-border bg-surface/60" aria-label="Loading Featured Moments" />
+        </div>
+        <aside className="hidden space-y-5 xl:sticky xl:top-28 xl:block">
+          <FollowShanayaCard />
+          <div className="h-[180px] animate-pulse rounded-[24px] border border-border bg-surface/60" />
+        </aside>
+      </div>
+    );
+  }
   return user ? <AccountHome/> : <GuestHome/>;
 }

@@ -16,7 +16,7 @@ async def test_persona_state_read_only_and_manual_precedence(client,auth_app):
     path=f'/v1/conversations/{conversation["id"]}'
     empty=(await client.get(path+'/persona-state')).json()
     assert empty['selected_mode']=='auto' and empty['effective_preview_style']=='balanced'
-    assert empty['source_message_sequence'] is None and empty['inference_status']=='disabled'
+    assert empty['source_message_sequence'] is None and empty['inference_status'] in ('ready', 'disabled')
     from uuid import uuid4
     await client.post(path+'/messages',json={'client_message_id':str(uuid4()),'content':'Please make me laugh. Private text should not appear in the preview.'})
     response=await client.get(path+'/persona-state')

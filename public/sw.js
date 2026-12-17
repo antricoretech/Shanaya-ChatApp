@@ -1,5 +1,6 @@
 // Shanaya App — Safe Static-Asset-Only Service Worker
 // STRICT INVARIANT: Never cache HTML navigations, /api/*, /admin/*, protected media, or authenticated responses.
+const CACHE_PREFIX = 'shanaya-';
 const CACHE_NAME = 'shanaya-static-v1';
 
 const SAFE_STATIC_PREFIXES = [
@@ -26,7 +27,9 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+        Promise.all(
+          keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map((k) => caches.delete(k))
+        )
       )
       .then(() => self.clients.claim())
   );
@@ -36,12 +39,16 @@ self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') {
     self.skipWaiting();
   } else if (event.data === 'CLEAR_CACHES') {
-    event.waitUntil(caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))));
+    event.waitUntil(
+      caches
+        .keys()
+        .then((keys) => Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX)).map((k) => caches.delete(k))))
+    );
   } else if (event.data === 'RETIRE') {
     event.waitUntil(
       caches
         .keys()
-        .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+        .then((keys) => Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX)).map((k) => caches.delete(k))))
         .then(() => self.registration.unregister())
     );
   }

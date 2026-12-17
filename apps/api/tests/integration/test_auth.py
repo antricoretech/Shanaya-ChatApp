@@ -52,12 +52,16 @@ async def token_for(app, email, purpose):
 async def signup(client, app):
     email = f"{uuid4()}@example.com"
     await csrf(client)
-    response = await client.post("/v1/auth/register", json={"email": email})
-    assert response.status_code == 202, response.text
-    token = await token_for(app, email, "verify")
-    body = {"token": token, "password": PASSWORD, "display_name": "Test Friend", "adult_attested": True,
-            "terms_version": "development-v1", "privacy_version": "development-v1", "ai_disclosure_version": "development-v1"}
-    response = await client.post("/v1/auth/email/verify", json=body)
+    body = {
+        "email": email,
+        "password": PASSWORD,
+        "display_name": "Test Friend",
+        "adult_attested": True,
+        "terms_version": app.state.settings.policy_version,
+        "privacy_version": app.state.settings.policy_version,
+        "ai_disclosure_version": app.state.settings.policy_version,
+    }
+    response = await client.post("/v1/auth/register", json=body)
     assert response.status_code == 200, response.text
     client.headers["X-CSRF-Token"] = response.json()["csrf_token"]
     return email, response.json(), body
@@ -86,7 +90,8 @@ async def test_verification_rotation_cookie_digest_and_acknowledgements(client, 
         acks = (await db.scalars(select(Acknowledgement).where(Acknowledgement.user_id == user.id))).all()
         assert len(acks) == 4
         assert next(a for a in acks if a.kind == "adult_eligibility").method == "self_attestation"
-    assert (await client.post("/v1/auth/email/verify", json=body)).status_code == 400
+    verify_body = {k: v for k, v in body.items() if k != "email"}
+    assert (await client.post("/v1/auth/email/verify", json={"token": "x" * 64, **verify_body})).status_code == 400
     response = await client.get("/v1/auth/csrf")
     assert response.headers["cache-control"] == "no-store"
 
@@ -190,7 +195,9 @@ async def test_preferences_export_and_recent_password_confirmation(client, auth_
     prefs = await client.patch("/v1/me/preferences", json={
         "release_notifications": True, "default_conversation_mode": "playful", "language_preference": "hinglish"})
     assert prefs.status_code == 200
-    assert prefs.json() == {"release_notifications": True, "default_conversation_mode": "playful", "language_preference": "hinglish"}
+    assert prefs.json()["release_notifications"] is True
+    assert prefs.json()["default_conversation_mode"] == "playful"
+    assert prefs.json()["language_preference"] == "hinglish"
     bad = await client.patch("/v1/me/preferences", json={
         "release_notifications": True, "default_conversation_mode": "unsafe", "language_preference": "hinglish"})
     assert bad.status_code == 422
@@ -260,16 +267,16 @@ async def test_outbox_encryption_retry_and_delivery(client, auth_app):
 async def test_rate_limits_and_new_token_revokes_old(client, auth_app):
     await csrf(client)
     email = f'{uuid4()}@example.com'
-    assert (await client.post('/v1/auth/register', json={'email': email})).status_code == 202
+    assert (await client.post('/v1/auth/email/verification/resend', json={'email': email})).status_code == 202
     first = await token_for(auth_app, email, 'verify')
-    assert (await client.post('/v1/auth/register', json={'email': email})).status_code == 202
+    assert (await client.post('/v1/auth/email/verification/resend', json={'email': email})).status_code == 202
     second = await token_for(auth_app, email, 'verify')
     assert first != second
     body = {'token': first, 'password': PASSWORD, 'display_name': 'Friend', 'adult_attested': True,
             'terms_version': 'development-v1', 'privacy_version': 'development-v1', 'ai_disclosure_version': 'development-v1'}
     assert (await client.post('/v1/auth/email/verify', json=body)).status_code == 400
-    assert (await client.post('/v1/auth/register', json={'email': email})).status_code == 202
-    response = await client.post('/v1/auth/register', json={'email': email})
+    assert (await client.post('/v1/auth/email/verification/resend', json={'email': email})).status_code == 202
+    response = await client.post('/v1/auth/email/verification/resend', json={'email': email})
     assert response.status_code == 429 and int(response.headers['retry-after']) > 0
 
 

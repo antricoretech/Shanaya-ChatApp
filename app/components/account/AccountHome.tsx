@@ -35,7 +35,6 @@ export function AccountHome() {
     return () => { active = false; };
   }, [transport]);
   if (error) return <div role="alert" className="panel p-6 text-sm text-blush">{error}<button className="ml-3 underline" onClick={() => { setError(''); void Promise.all([transport.request<Dashboard>('/dashboard'), transport.request<Membership>('/membership/me')]).then(([value, plan]) => { setData(value); setMembership(plan); }).catch(() => setError('Your dashboard could not be loaded. Retry to reconnect.')); }}>Retry</button></div>;
-  if (!data || !membership) return <p role="status" className="muted">Loading your account dashboard…</p>;
   const moodTiles: MoodTile[] = CHAT_STARTERS.map(starter => ({
     id: starter.id,
     emoji: starter.emoji,
@@ -44,6 +43,29 @@ export function AccountHome() {
     href: `/chat?starter=${starter.id}`,
     accent: STARTER_STYLES[starter.id]?.accent ?? 'from-[#35253f]/70 to-[#1e1726]',
   }));
+  if (!data || !membership) {
+    return (
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start" aria-busy="true">
+        <div className="flex flex-col gap-5 sm:gap-7">
+          <HomeHeroShowcase
+            badgeText="YOUR ACCOUNT"
+            greetingLine={`Welcome back, ${user?.display_name || 'Friend'}.`}
+            ctaLabel="Continue a conversation"
+          />
+          <div className="xl:hidden">
+            <FollowShanayaCard />
+          </div>
+          <HomeMoodSection tiles={moodTiles} />
+          <div className="h-[140px] animate-pulse rounded-[24px] border border-border bg-surface/60" />
+          <div className="h-[260px] animate-pulse rounded-[24px] border border-border bg-surface/60" />
+        </div>
+        <aside className="hidden space-y-5 xl:sticky xl:top-28 xl:block">
+          <FollowShanayaCard />
+          <div className="h-[220px] animate-pulse rounded-[24px] border border-border bg-surface/60" />
+        </aside>
+      </div>
+    );
+  }
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
       <div className="flex flex-col gap-5 sm:gap-7">

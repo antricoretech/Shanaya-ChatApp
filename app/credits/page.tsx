@@ -17,9 +17,14 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useAuth } from '../../lib/auth-context';
 import type { CreditPack, CreditSummary, CreditTransaction } from '../../lib/api/credits-client';
-import { PurchaseReviewModal } from '../components/PurchaseReviewModal';
+
+const PurchaseReviewModal = dynamic(
+  () => import('../components/PurchaseReviewModal').then((m) => m.PurchaseReviewModal),
+  { ssr: false }
+);
 
 interface ContentPackItem {
   id: string;
@@ -69,20 +74,23 @@ export default function CreditsPage() {
     setLoading(true);
     setError('');
     try {
-      const packsRes = await transport.request<{ items: CreditPack[] }>('/credits/packs');
-      setPacks(packsRes.items || []);
-
+      const packsPromise = transport.request<{ items: CreditPack[] }>('/credits/packs');
       if (user) {
-        const [sumRes, txRes, cpRes, ordRes] = await Promise.all([
+        const [packsRes, sumRes, txRes, cpRes, ordRes] = await Promise.all([
+          packsPromise,
           transport.request<CreditSummary>('/credits/summary'),
           transport.request<{ items: CreditTransaction[] }>('/credits/transactions'),
           transport.request<{ items: ContentPackItem[] }>('/credits/content-packs').catch(() => ({ items: [] })),
           transport.request<{ items: PaymentOrderItem[] }>('/payments/orders').catch(() => ({ items: [] })),
         ]);
+        setPacks(packsRes.items || []);
         setSummary(sumRes);
         setTransactions(txRes.items || []);
         setContentPacks(cpRes.items || []);
         setOrders(ordRes.items || []);
+      } else {
+        const packsRes = await packsPromise;
+        setPacks(packsRes.items || []);
       }
     } catch (e: any) {
       setError(e?.message || 'Could not load wallet and credit packages.');
@@ -92,8 +100,8 @@ export default function CreditsPage() {
   }, [transport, user]);
 
   useEffect(() => {
-    if (!authLoading) void loadAll();
-  }, [authLoading, loadAll]);
+    void loadAll();
+  }, [loadAll]);
 
   const handleUnlockContentPack = async (packId: string) => {
     if (!user || unlockingPackId) return;
@@ -221,6 +229,19 @@ export default function CreditsPage() {
                 </div>
               </div>
             </section>
+          ) : authLoading || (user && loading && !summary) ? (
+            <section aria-label="Loading wallet summary" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {[0, 1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  className="min-h-[132px] animate-pulse rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm"
+                >
+                  <div className="h-3 w-24 rounded bg-[var(--raised)]" />
+                  <div className="mt-3 h-8 w-20 rounded bg-[var(--raised)]" />
+                  <div className="mt-3 h-3 w-36 rounded bg-[var(--raised)]" />
+                </div>
+              ))}
+            </section>
           ) : !authLoading && !user ? (
             <section className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
               <div>
@@ -248,9 +269,19 @@ export default function CreditsPage() {
               <span className="text-xs text-[var(--muted)]">Configured by admin</span>
             </div>
 
-            {loading ? (
-              <div className="flex min-h-[140px] items-center justify-center rounded-[24px] border border-[var(--border)] bg-[var(--surface)]">
-                <RefreshCw size={20} className="animate-spin text-[var(--accent)]" />
+            {loading && packs.length === 0 ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading credit packages">
+                {[0, 1, 2, 3].map((idx) => (
+                  <div
+                    key={idx}
+                    className="min-h-[232px] animate-pulse rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm"
+                  >
+                    <div className="h-5 w-28 rounded bg-[var(--raised)]" />
+                    <div className="mt-3 h-3 w-full rounded bg-[var(--raised)]" />
+                    <div className="mt-5 h-7 w-20 rounded bg-[var(--raised)]" />
+                    <div className="mt-6 h-9 w-full rounded-full bg-[var(--raised)]" />
+                  </div>
+                ))}
               </div>
             ) : packs.length === 0 ? (
               <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center text-xs text-[var(--muted)]">

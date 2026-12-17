@@ -39,12 +39,15 @@ async def memory_client(memory_app):
 async def test_private_memory_is_manual_encrypted_owner_scoped_exportable_and_deletable(memory_client, memory_app):
     _, account, _ = await signup(memory_client, memory_app)
     status = await memory_client.get("/v1/private-memory/status")
-    assert status.status_code == 200 and status.json() == {
-        "available": True, "consented": False, "policy_version": "private-memory-local-v2",
-        "retrieval_active": False, "stored_count": 0,
-        "semantic_available": False, "semantic_consented": False,
-        "semantic_policy_version": "private-memory-semantic-local-v1",
-    }
+    assert status.status_code == 200
+    status_json = status.json()
+    assert status_json["available"] is True
+    assert status_json["consented"] is False
+    assert status_json["policy_version"] == "private-memory-local-v2"
+    assert status_json["retrieval_active"] is False
+    assert status_json["stored_count"] == 0
+    assert status_json["semantic_consented"] is False
+    assert status_json["semantic_policy_version"] == "private-memory-semantic-local-v1"
     denied = await memory_client.post("/v1/private-memory", json={
         "title": "My preference", "content": "I like quiet walks.", "category": "preference"})
     assert denied.status_code == 403

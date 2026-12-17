@@ -173,9 +173,26 @@ export function MomentsLanding() {
       )}
 
       {loading ? (
-        <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
-          <RefreshCw size={22} className="animate-spin text-[var(--accent)]" />
-          <p className="text-xs text-[var(--muted)]">Loading Moments &amp; collections…</p>
+        <div className="space-y-8" aria-label="Loading Moments & collections" aria-busy="true">
+          <div className="overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+            <div className="grid grid-cols-1 md:grid-cols-[1.1fr_1fr]">
+              <div className="aspect-[4/3] w-full animate-pulse bg-[var(--raised)] md:aspect-auto md:min-h-[320px]" />
+              <div className="space-y-4 p-6 sm:p-8">
+                <div className="h-7 w-48 animate-pulse rounded bg-[var(--raised)]" />
+                <div className="h-4 w-full animate-pulse rounded bg-[var(--raised)]" />
+                <div className="h-4 w-3/4 animate-pulse rounded bg-[var(--raised)]" />
+                <div className="mt-6 h-10 w-36 animate-pulse rounded-full bg-[var(--raised)]" />
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="aspect-[4/5] animate-pulse rounded-[22px] border border-[var(--border)] bg-[var(--surface)]"
+              />
+            ))}
+          </div>
         </div>
       ) : error ? (
         <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
