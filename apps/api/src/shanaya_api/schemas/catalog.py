@@ -104,3 +104,30 @@ class DiscoverInteractionOutput(Schema):
     liked: bool
     saved: bool
     likes: int
+
+
+class MomentCollectionOutput(Schema):
+    id: UUID
+    slug: str
+    title: str
+    description: str
+    cover_image_url: str | None = None
+    featured: bool = False
+    featured_order: int = 0
+    sort_order: int = 0
+    status: str
+    publish_at: datetime | None = None
+    photo_count: int = 0
+    video_count: int = 0
+    total_count: int = 0
+
+
+class MomentCollectionDetailOutput(Schema):
+    collection: MomentCollectionOutput
+    items: list[MediaOutput]
+
+
+class MomentsPageOutput(Schema):
+    items: list[MediaOutput]
+    total: int = 0
+    next_cursor: str | None = None

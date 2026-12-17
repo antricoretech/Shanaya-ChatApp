@@ -111,6 +111,7 @@ def test_empty_metadata_and_single_baseline_revision():
         "credit_wallets", "credit_ledger", "credit_packs", "payment_orders", "payment_provider_events",
         "payment_provider_configs", "subscription_plans", "subscription_period_allowances",
         "content_packs", "content_pack_items", "content_pack_unlocks", "discover_user_interactions",
+        "moment_collections", "moment_collection_items",
     }
     assert set(Base.metadata.tables) == APP_TABLES
     assert expected_heads() in (
@@ -130,4 +131,5 @@ def test_empty_metadata_and_single_baseline_revision():
         {"0025_credits_and_payments"},
         {"0026_user_appearance_theme"},
         {"0027_discover_user_interactions"},
+        {"0028_moment_collections"},
     )

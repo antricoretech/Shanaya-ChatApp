@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import mimetypes
+import re
 from datetime import datetime
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -11,11 +12,12 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Body, Depends, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import case, func, select
+from sqlalchemy import case, delete, func, select
 
 from shanaya_api.auth.admin_security import AdminIdentity, log_admin_action, require_admin
 from shanaya_api.core.errors import ApiError
-from shanaya_api.db.models import CatalogMedia, DiscoverUserInteraction, Release, utcnow
+from shanaya_api.db.models import (CatalogMedia, DiscoverUserInteraction, MomentCollection,
+                                   MomentCollectionItem, Release, utcnow)
 from shanaya_api.discover_feed import (
     ALLOWED_AUDIO_EXTS,
     ALLOWED_IMAGE_EXTS,
@@ -472,6 +474,277 @@ async def delete_media_item(
         full_key = item.full_asset_key
         await db.delete(item)
         await log_admin_action(db, admin, "media_delete", "catalog_media", str(media_id), {"title": title}, request)
+    _remove_managed_asset(media_root, preview_key)
+    if full_key != preview_key:
+        _remove_managed_asset(media_root, full_key)
+    return {"status": "deleted", "id": str(media_id)}
+
+
+def _slugify_collection(value: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")
+    return slug[:90] or "collection"
+
+
+@router.get("/moments/collections")
+async def list_admin_moment_collections(
+    request: Request,
+    admin: AdminIdentity = Depends(require_admin("moments:read")),
+):
+    async with request.app.state.resources.sessions() as db:
+        cols = (
+            await db.scalars(
+                select(MomentCollection).order_by(
+                    MomentCollection.featured.desc(),
+                    MomentCollection.featured_order.asc(),
+                    MomentCollection.sort_order.asc(),
+                    MomentCollection.created_at.desc(),
+                )
+            )
+        ).all()
+        col_ids = [c.id for c in cols]
+        items_by_col: dict[UUID, list[tuple[UUID, str, str]]] = {cid: [] for cid in col_ids}
+        if col_ids:
+            rows = (
+                await db.execute(
+                    select(MomentCollectionItem.collection_id, CatalogMedia.id, CatalogMedia.kind, CatalogMedia.status)
+                    .join(CatalogMedia, CatalogMedia.id == MomentCollectionItem.media_id)
+                    .where(MomentCollectionItem.collection_id.in_(col_ids))
+                    .order_by(MomentCollectionItem.sort_order.asc(), MomentCollectionItem.created_at.asc())
+                )
+            ).all()
+            for cid, mid, mkind, mstatus in rows:
+                items_by_col.setdefault(cid, []).append((mid, mkind, mstatus))
+        result = []
+        for col in cols:
+            entries = items_by_col.get(col.id, [])
+            cover_url = None
+            if col.cover_asset_key:
+                cover_url = f"/api/v1/moments/collections/{col.id}/cover"
+            elif col.cover_media_id:
+                cover_url = f"/api/v1/media/{col.cover_media_id}/asset?variant=preview"
+            elif entries:
+                cover_url = f"/api/v1/media/{entries[0][0]}/asset?variant=preview"
+            result.append({
+                "id": str(col.id),
+                "slug": col.slug,
+                "title": col.title,
+                "description": col.description,
+                "cover_media_id": str(col.cover_media_id) if col.cover_media_id else None,
+                "cover_image_url": cover_url,
+                "featured": bool(col.featured),
+                "featured_order": int(col.featured_order),
+                "sort_order": int(col.sort_order),
+                "status": col.status,
+                "publish_at": col.publish_at.isoformat() if col.publish_at else None,
+                "media_ids": [str(mid) for mid, _, _ in entries],
+                "photo_count": sum(1 for _, k, s in entries if k == "photo" and s == "published"),
+                "video_count": sum(1 for _, k, s in entries if k == "video" and s == "published"),
+                "total_count": len(entries),
+                "created_at": col.created_at.isoformat(),
+            })
+        return result
+
+
+@router.post("/moments/collections")
+async def create_admin_moment_collection(
+    request: Request,
+    title: str = Form(...),
+    slug: str = Form(""),
+    description: str = Form(""),
+    cover_media_id: str | None = Form(default=None),
+    featured: bool = Form(False),
+    featured_order: int = Form(0),
+    sort_order: int = Form(0),
+    status: str = Form("published"),
+    publish_at: str | None = Form(default=None),
+    media_ids: str = Form("[]"),
+    cover_file: UploadFile | None = File(default=None),
+    admin: AdminIdentity = Depends(require_admin("moments:write")),
+):
+    if status not in _VALID_RELEASE_STATUSES:
+        raise ApiError(400, "invalid_status", "Status must be draft, scheduled, published, or archived.")
+    parsed_publish_at: datetime | None = None
+    if publish_at and publish_at.strip():
+        parsed_publish_at = parse_iso_datetime(publish_at.strip())
+        if parsed_publish_at is None:
+            raise ApiError(400, "invalid_publish_at", "publish_at must be a valid ISO-8601 timestamp.")
+    elif status == "scheduled":
+        raise ApiError(400, "missing_publish_at", "Scheduled collections require a publish_at timestamp.")
+
+    try:
+        raw_ids = json.loads(media_ids) if media_ids else []
+        ordered_media_ids = [UUID(str(x)) for x in raw_ids]
+    except Exception:
+        raise ApiError(400, "invalid_media_ids", "media_ids must be a JSON array of media UUIDs.")
+
+    parsed_cover_id: UUID | None = None
+    if cover_media_id and cover_media_id.strip():
+        try:
+            parsed_cover_id = UUID(cover_media_id.strip())
+        except ValueError:
+            raise ApiError(400, "invalid_cover_media_id", "cover_media_id must be a valid UUID.")
+
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    cover_key: str | None = None
+    if cover_file and cover_file.filename:
+        cover_key, _ = await _save_uploaded_asset(media_root, "moments", cover_file, ALLOWED_IMAGE_EXTS, 15 * 1024 * 1024)
+
+    async with request.app.state.resources.sessions() as db, db.begin():
+        if ordered_media_ids:
+            existing = set((await db.scalars(select(CatalogMedia.id).where(CatalogMedia.id.in_(ordered_media_ids)))).all())
+            missing = [str(mid) for mid in ordered_media_ids if mid not in existing]
+            if missing:
+                raise ApiError(400, "invalid_media_ids", f"Unknown media IDs: {', '.join(missing[:5])}")
+        if parsed_cover_id is not None:
+            exists_cover = await db.scalar(select(CatalogMedia.id).where(CatalogMedia.id == parsed_cover_id))
+            if exists_cover is None:
+                raise ApiError(400, "invalid_cover_media_id", "Cover media record not found.")
+
+        base_slug = _slugify_collection(slug or title)
+        candidate = base_slug
+        suffix = 2
+        while await db.scalar(select(MomentCollection.id).where(MomentCollection.slug == candidate)) is not None:
+            candidate = f"{base_slug[:84]}-{suffix}"
+            suffix += 1
+
+        col = MomentCollection(
+            slug=candidate,
+            title=title.strip()[:120],
+            description=description.strip()[:500],
+            cover_media_id=parsed_cover_id,
+            cover_asset_key=cover_key,
+            featured=bool(featured),
+            featured_order=int(featured_order),
+            sort_order=int(sort_order),
+            status=status,
+            publish_at=parsed_publish_at,
+        )
+        db.add(col)
+        await db.flush()
+        for idx, mid in enumerate(ordered_media_ids):
+            db.add(MomentCollectionItem(collection_id=col.id, media_id=mid, sort_order=idx))
+        await log_admin_action(
+            db, admin, "moment_collection_create", "moment_collection", str(col.id),
+            {"title": col.title, "slug": col.slug, "status": col.status, "items": len(ordered_media_ids)},
+            request,
+        )
+    return {"status": "created", "id": str(col.id), "slug": col.slug}
+
+
+@router.patch("/moments/collections/{collection_id}")
+async def update_admin_moment_collection(
+    collection_id: UUID,
+    request: Request,
+    title: str | None = Form(default=None),
+    slug: str | None = Form(default=None),
+    description: str | None = Form(default=None),
+    cover_media_id: str | None = Form(default=None),
+    featured: bool | None = Form(default=None),
+    featured_order: int | None = Form(default=None),
+    sort_order: int | None = Form(default=None),
+    status: str | None = Form(default=None),
+    publish_at: str | None = Form(default=None),
+    media_ids: str | None = Form(default=None),
+    cover_file: UploadFile | None = File(default=None),
+    admin: AdminIdentity = Depends(require_admin("moments:write")),
+):
+    if status is not None and status not in _VALID_RELEASE_STATUSES:
+        raise ApiError(400, "invalid_status", "Status must be draft, scheduled, published, or archived.")
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    new_cover_key: str | None = None
+    if cover_file and cover_file.filename:
+        new_cover_key, _ = await _save_uploaded_asset(media_root, "moments", cover_file, ALLOWED_IMAGE_EXTS, 15 * 1024 * 1024)
+
+    async with request.app.state.resources.sessions() as db, db.begin():
+        col = await db.scalar(select(MomentCollection).where(MomentCollection.id == collection_id))
+        if col is None:
+            raise ApiError(404, "not_found", "Collection not found.")
+        if title is not None and title.strip():
+            col.title = title.strip()[:120]
+        if slug is not None and slug.strip():
+            candidate = _slugify_collection(slug)
+            conflict = await db.scalar(select(MomentCollection.id).where(MomentCollection.slug == candidate, MomentCollection.id != collection_id))
+            if conflict is not None:
+                raise ApiError(409, "slug_conflict", "Collection slug already exists.")
+            col.slug = candidate
+        if description is not None:
+            col.description = description.strip()[:500]
+        if cover_media_id is not None:
+            if cover_media_id.strip() == "":
+                col.cover_media_id = None
+            else:
+                try:
+                    cid = UUID(cover_media_id.strip())
+                except ValueError:
+                    raise ApiError(400, "invalid_cover_media_id", "cover_media_id must be a valid UUID.")
+                if await db.scalar(select(CatalogMedia.id).where(CatalogMedia.id == cid)) is None:
+                    raise ApiError(400, "invalid_cover_media_id", "Cover media record not found.")
+                col.cover_media_id = cid
+        if new_cover_key is not None:
+            if col.cover_asset_key:
+                _remove_managed_asset(media_root, col.cover_asset_key)
+            col.cover_asset_key = new_cover_key
+        if featured is not None:
+            col.featured = bool(featured)
+        if featured_order is not None:
+            col.featured_order = int(featured_order)
+        if sort_order is not None:
+            col.sort_order = int(sort_order)
+        if publish_at is not None:
+            if publish_at.strip() == "":
+                col.publish_at = None
+            else:
+                parsed_dt = parse_iso_datetime(publish_at.strip())
+                if parsed_dt is None:
+                    raise ApiError(400, "invalid_publish_at", "publish_at must be a valid ISO-8601 timestamp.")
+                col.publish_at = parsed_dt
+        if status is not None:
+            col.status = status
+        if col.status == "scheduled" and col.publish_at is None:
+            raise ApiError(400, "missing_publish_at", "Scheduled collections require a publish_at timestamp.")
+
+        if media_ids is not None:
+            try:
+                raw_ids = json.loads(media_ids)
+                ordered_media_ids = [UUID(str(x)) for x in raw_ids]
+            except Exception:
+                raise ApiError(400, "invalid_media_ids", "media_ids must be a JSON array of media UUIDs.")
+            if ordered_media_ids:
+                existing = set((await db.scalars(select(CatalogMedia.id).where(CatalogMedia.id.in_(ordered_media_ids)))).all())
+                missing = [str(mid) for mid in ordered_media_ids if mid not in existing]
+                if missing:
+                    raise ApiError(400, "invalid_media_ids", f"Unknown media IDs: {', '.join(missing[:5])}")
+            await db.execute(delete(MomentCollectionItem).where(MomentCollectionItem.collection_id == col.id))
+            for idx, mid in enumerate(ordered_media_ids):
+                db.add(MomentCollectionItem(collection_id=col.id, media_id=mid, sort_order=idx))
+
+        col.updated_at = utcnow()
+        await log_admin_action(
+            db, admin, "moment_collection_update", "moment_collection", str(col.id),
+            {"title": col.title, "status": col.status, "featured": col.featured},
+            request,
+        )
+    return {"status": "updated", "id": str(collection_id)}
+
+
+@router.delete("/moments/collections/{collection_id}")
+async def delete_admin_moment_collection(
+    collection_id: UUID,
+    request: Request,
+    admin: AdminIdentity = Depends(require_admin("moments:write")),
+):
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    async with request.app.state.resources.sessions() as db, db.begin():
+        col = await db.scalar(select(MomentCollection).where(MomentCollection.id == collection_id))
+        if col is None:
+            raise ApiError(404, "not_found", "Collection not found.")
+        title = col.title
+        cover_key = col.cover_asset_key
+        await db.delete(col)
+        await log_admin_action(db, admin, "moment_collection_delete", "moment_collection", str(collection_id), {"title": title}, request)
+    if cover_key:
+        _remove_managed_asset(media_root, cover_key)
+    return {"status": "deleted", "id": str(collection_id)}
 
     _remove_managed_asset(media_root, preview_key)
     if full_key != preview_key:

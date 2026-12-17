@@ -746,4 +746,39 @@ class DiscoverUserInteraction(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class MomentCollection(Base):
+    __tablename__ = "moment_collections"
+    __table_args__ = (
+        CheckConstraint("status IN ('draft','scheduled','published','archived')", name="ck_moment_collection_status"),
+        Index("ix_moment_collections_status_order", "status", "sort_order", "created_at"),
+        Index("ix_moment_collections_featured", "featured", "featured_order"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    slug: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    cover_media_id: Mapped[UUID | None] = mapped_column(ForeignKey("catalog_media.id", ondelete="SET NULL"))
+    cover_asset_key: Mapped[str | None] = mapped_column(String(180))
+    featured: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    featured_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    status: Mapped[str] = mapped_column(String(16), default="published", server_default="published")
+    publish_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class MomentCollectionItem(Base):
+    __tablename__ = "moment_collection_items"
+    __table_args__ = (
+        UniqueConstraint("collection_id", "media_id", name="uq_moment_collection_item"),
+        Index("ix_moment_collection_items_order", "collection_id", "sort_order", "created_at"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    collection_id: Mapped[UUID] = mapped_column(ForeignKey("moment_collections.id", ondelete="CASCADE"), index=True)
+    media_id: Mapped[UUID] = mapped_column(ForeignKey("catalog_media.id", ondelete="CASCADE"), index=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 APP_TABLES = set(Base.metadata.tables)

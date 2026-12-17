@@ -334,3 +334,23 @@ async def test_discover_media_guard_and_interactions(tmp_path: Path):
         )
         assert unsave_resp.status_code == 200
         assert unsave_resp.json() == {"id": "post-pub", "liked": False, "saved": False, "likes": 0}
+
+        # Concurrent likes & saves from same user stay idempotent (likes == 1)
+        import asyncio
+        concurrent_likes = await asyncio.gather(*[
+            client.put(
+                "/v1/discover/feed/post-pub/like",
+                cookies={cookie_name: t1},
+                headers={**origin_headers, "X-CSRF-Token": "csrf-u1"},
+            )
+            for _ in range(5)
+        ])
+        assert all(r.status_code == 200 for r in concurrent_likes)
+        assert concurrent_likes[-1].json()["likes"] == 1
+
+        # Backward compatibility: feed items include legacy keys expected by older consumers
+        compat_feed = await client.get("/v1/discover/feed", cookies={cookie_name: t1})
+        assert compat_feed.status_code == 200
+        item = compat_feed.json()["items"][0]
+        for key in ("id", "title", "caption", "kind", "media_urls", "likes", "status", "created_at"):
+            assert key in item

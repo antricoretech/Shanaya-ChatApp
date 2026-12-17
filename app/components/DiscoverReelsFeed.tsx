@@ -191,13 +191,13 @@ function DiscoverCard({
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       aria-label={post.title}
-      className="relative h-full w-full snap-start overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-black shadow-2xl select-none"
+      className="relative h-full w-full snap-start overflow-hidden rounded-[24px] border border-[var(--border)] bg-black shadow-2xl select-none"
     >
       {mediaFailed ? (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[var(--color-surface)] p-6 text-center">
-          <ImageOff size={28} className="text-[var(--color-text-muted)]" />
-          <p className="text-sm font-medium text-[var(--color-text)]">Media unavailable</p>
-          <p className="text-xs text-[var(--color-text-muted)]">This item could not be loaded right now.</p>
+        <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[var(--surface)] p-6 text-center">
+          <ImageOff size={28} className="text-[var(--muted)]" />
+          <p className="text-sm font-medium text-[var(--text)]">Media unavailable</p>
+          <p className="text-xs text-[var(--muted)]">This item could not be loaded right now.</p>
         </div>
       ) : post.kind === 'reel' ? (
         isAdjacent ? (
@@ -219,7 +219,7 @@ function DiscoverCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="h-full w-full bg-[var(--color-surface)]" />
+          <div className="h-full w-full bg-[var(--surface)]" />
         )
       ) : (
         <img
@@ -235,7 +235,7 @@ function DiscoverCard({
         <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center">
           <Heart
             size={84}
-            className="animate-ping text-[var(--color-accent)] drop-shadow-[0_0_24px_rgba(199,125,150,0.85)]"
+            className="animate-ping text-[var(--accent)] drop-shadow-[0_0_24px_rgba(199,125,150,0.85)]"
             fill="currentColor"
           />
         </div>
@@ -384,7 +384,7 @@ function DiscoverCard({
           <span className="text-sm font-semibold drop-shadow">Shanaya Mehra</span>
           <Link
             href={chatHref}
-            className="rounded-full bg-[var(--color-accent)] px-3 py-1 text-xs font-semibold text-[var(--color-accent-ink)] shadow transition hover:brightness-110"
+            className="rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-semibold text-[var(--accent-ink)] shadow transition hover:brightness-110"
           >
             Message
           </Link>
@@ -637,7 +637,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
         <div
           role="tablist"
           aria-label="Discover filter"
-          className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-1 shadow-sm"
+          className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 shadow-sm"
         >
           {([
             ['all', 'All'],
@@ -653,8 +653,8 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
               onClick={() => handleFilterChange(key)}
               className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
                 filter === key
-                  ? 'bg-[var(--color-accent)] text-[var(--color-accent-ink)] shadow'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  ? 'bg-[var(--accent)] text-[var(--accent-ink)] shadow'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
               {label}
@@ -662,18 +662,18 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
           ))}
         </div>
         {filtered.length > 0 && (
-          <span className="hidden rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-[11px] font-medium text-[var(--color-text-muted)] md:inline-flex">
+          <span className="hidden rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-[11px] font-medium text-[var(--muted)] md:inline-flex">
             {Math.min(activeSlide + 1, filtered.length)} / {filtered.length}
           </span>
         )}
       </div>
 
       {authNotice && (
-        <div className="mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-xs text-[var(--color-text)] shadow-sm">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--text)] shadow-sm">
           <span>{authNotice}</span>
           <Link
             href="/sign-in?next=/discover"
-            className="shrink-0 rounded-full bg-[var(--color-accent)] px-3 py-1 font-semibold text-[var(--color-accent-ink)]"
+            className="shrink-0 rounded-full bg-[var(--accent)] px-3 py-1 font-semibold text-[var(--accent-ink)]"
           >
             Sign in
           </Link>
@@ -683,10 +683,10 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
       {/* Adaptive Discover Layout: Mobile single-card snap | Tablet 2-col | Desktop 3-col */}
       <div className="mx-auto grid w-full max-w-[1220px] grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,460px)_290px] md:justify-center lg:grid-cols-[270px_minmax(0,460px)_310px]">
         {/* Left Lookbook Queue Rail (Desktop only) */}
-        <aside className="hidden h-[calc(100dvh-12rem)] min-h-[500px] max-h-[760px] flex-col rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 shadow-sm lg:flex">
+        <aside className="hidden h-[calc(100dvh-12rem)] min-h-[500px] max-h-[760px] flex-col rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-sm lg:flex">
           <div className="mb-3 flex items-center justify-between px-1">
-            <span className="text-xs font-semibold tracking-wide text-[var(--color-text)]">Up Next · Lookbook</span>
-            <span className="rounded-full bg-[var(--color-surface-elevated)] px-2 py-0.5 text-[10px] text-[var(--color-text-muted)]">
+            <span className="text-xs font-semibold tracking-wide text-[var(--text)]">Up Next · Lookbook</span>
+            <span className="rounded-full bg-[var(--raised)] px-2 py-0.5 text-[10px] text-[var(--muted)]">
               {filtered.length} looks
             </span>
           </div>
@@ -702,11 +702,11 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
                   onClick={() => jumpToSlide(idx)}
                   className={`flex w-full items-center gap-2.5 rounded-2xl border p-2 text-left transition ${
                     isSelected
-                      ? 'border-[var(--color-accent)] bg-[var(--color-surface-elevated)] shadow-sm'
-                      : 'border-[var(--color-border)] bg-transparent hover:bg-[var(--color-surface-elevated)]/60'
+                      ? 'border-[var(--accent)] bg-[var(--raised)] shadow-sm'
+                      : 'border-[var(--border)] bg-transparent hover:bg-[var(--raised)]/60'
                   }`}
                 >
-                  <div className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg border border-[var(--color-border)] bg-black">
+                  <div className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg border border-[var(--border)] bg-black">
                     {isVideoThumb ? (
                       <video src={thumb} muted playsInline preload="metadata" className="h-full w-full object-cover" />
                     ) : (
@@ -714,8 +714,8 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium text-[var(--color-text)]">{item.title}</p>
-                    <p className="mt-0.5 truncate text-[10px] text-[var(--color-text-muted)]">
+                    <p className="truncate text-xs font-medium text-[var(--text)]">{item.title}</p>
+                    <p className="mt-0.5 truncate text-[10px] text-[var(--muted)]">
                       {item.kind === 'reel' ? 'Reel' : item.kind === 'carousel' ? 'Carousel' : 'Photo'} · {item.likes} likes
                     </p>
                   </div>
@@ -738,17 +738,17 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
             className="scrollbar touch-pan-y h-[calc(100dvh-13.5rem)] min-h-[440px] max-h-[760px] w-full max-w-[430px] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-[24px] pr-0.5 md:h-[calc(100dvh-12rem)]"
           >
             {loading ? (
-              <div className="flex h-full flex-col items-center justify-center gap-3 rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center">
-                <RefreshCw size={22} className="animate-spin text-[var(--color-accent)]" />
-                <p className="text-xs text-[var(--color-text-muted)]">Loading Discover feed…</p>
+              <div className="flex h-full flex-col items-center justify-center gap-3 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+                <RefreshCw size={22} className="animate-spin text-[var(--accent)]" />
+                <p className="text-xs text-[var(--muted)]">Loading Discover feed…</p>
               </div>
             ) : loadError ? (
-              <div className="flex h-full flex-col items-center justify-center gap-3 rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center">
-                <p className="text-sm font-medium text-[var(--color-text)]">{loadError}</p>
+              <div className="flex h-full flex-col items-center justify-center gap-3 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+                <p className="text-sm font-medium text-[var(--text)]">{loadError}</p>
                 <button
                   type="button"
                   onClick={() => void fetchFeed()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-accent)] px-4 py-2 text-xs font-semibold text-[var(--color-accent-ink)]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-ink)]"
                 >
                   <RefreshCw size={13} />
                   <span>Retry</span>
@@ -770,8 +770,8 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
                 />
               ))
             ) : (
-              <div className="flex h-full flex-col items-center justify-center rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center">
-                <p className="text-sm text-[var(--color-text-muted)]">
+              <div className="flex h-full flex-col items-center justify-center rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+                <p className="text-sm text-[var(--muted)]">
                   {filter === 'saved'
                     ? 'No saved reels or photos yet. Tap Save on any look.'
                     : `No ${filter === 'reel' ? 'Reels' : filter === 'photo' ? 'Photos' : 'Discover posts'} available yet.`}
@@ -780,7 +780,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
                   <button
                     type="button"
                     onClick={() => handleFilterChange('all')}
-                    className="mt-3 text-xs font-medium text-[var(--color-accent)] underline"
+                    className="mt-3 text-xs font-medium text-[var(--accent)] underline"
                   >
                     Show all posts
                   </button>
@@ -796,7 +796,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
                 aria-label="Previous post"
                 disabled={activeSlide <= 0}
                 onClick={() => scrollByStep(-1)}
-                className="grid h-10 w-10 place-items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-sm transition hover:border-[var(--color-accent)] disabled:opacity-30"
+                className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-sm transition hover:border-[var(--accent)] disabled:opacity-30"
               >
                 <ChevronUp size={18} />
               </button>
@@ -805,7 +805,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
                 aria-label="Next post"
                 disabled={activeSlide >= filtered.length - 1}
                 onClick={() => scrollByStep(1)}
-                className="grid h-10 w-10 place-items-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-sm transition hover:border-[var(--color-accent)] disabled:opacity-30"
+                className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-sm transition hover:border-[var(--accent)] disabled:opacity-30"
               >
                 <ChevronDown size={18} />
               </button>
@@ -814,7 +814,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
         </div>
 
         {/* Right Companion Context, Quick Reply, Related Moments & Releases Rail (Tablet & Desktop) */}
-        <aside className="hidden h-[calc(100dvh-12rem)] min-h-[500px] max-h-[760px] flex-col justify-between gap-4 overflow-y-auto scrollbar rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm md:flex">
+        <aside className="hidden h-[calc(100dvh-12rem)] min-h-[500px] max-h-[760px] flex-col justify-between gap-4 overflow-y-auto scrollbar rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm md:flex">
           {activePost ? (
             <div className="space-y-3.5">
               <div className="flex items-center justify-between gap-2">
@@ -822,53 +822,53 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
                   <img
                     src="/shanaya-portrait.jpg"
                     alt="Shanaya Mehra"
-                    className="h-9 w-9 rounded-full object-cover ring-2 ring-[var(--color-accent)]/40"
+                    className="h-9 w-9 rounded-full object-cover ring-2 ring-[var(--accent)]/40"
                   />
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-[var(--color-text)]">Shanaya Mehra</p>
-                    <p className="truncate text-[10px] text-[var(--color-text-muted)]">AI Companion · Visual Journal</p>
+                    <p className="truncate text-xs font-semibold text-[var(--text)]">Shanaya Mehra</p>
+                    <p className="truncate text-[10px] text-[var(--muted)]">AI Companion · Visual Journal</p>
                   </div>
                 </div>
                 <Link
                   href={`/chat?prompt=${encodeURIComponent(activePost.chat_prompt || `Tell me about "${activePost.title}"`)}`}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--color-accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-accent-ink)] transition hover:brightness-110"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-ink)] transition hover:brightness-110"
                 >
                   <span>Chat</span>
                   <ArrowUpRight size={12} />
                 </Link>
               </div>
 
-              <div className="space-y-1.5 border-t border-[var(--color-border)] pt-3">
+              <div className="space-y-1.5 border-t border-[var(--border)] pt-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-serif text-lg leading-snug text-[var(--color-text)]">{activePost.title}</h3>
-                  <span className="shrink-0 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-0.5 text-[10px] text-[var(--color-accent)]">
+                  <h3 className="font-serif text-lg leading-snug text-[var(--text)]">{activePost.title}</h3>
+                  <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--raised)] px-2 py-0.5 text-[10px] text-[var(--accent)]">
                     {activePost.likes} ♥
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed text-[var(--color-text-muted)]">{activePost.caption}</p>
-                <p className="flex items-center gap-1.5 pt-1 text-[11px] text-[var(--color-text-muted)]">
+                <p className="text-xs leading-relaxed text-[var(--muted)]">{activePost.caption}</p>
+                <p className="flex items-center gap-1.5 pt-1 text-[11px] text-[var(--muted)]">
                   <Music2 size={12} />
                   <span className="truncate">{activePost.audio_label || 'Original audio · Shanaya Mehra'}</span>
                 </p>
               </div>
 
               {/* Quick Reply to This Look */}
-              <form onSubmit={sendQuickReply} className="space-y-2 border-t border-[var(--color-border)] pt-3">
-                <label className="block text-[11px] font-medium text-[var(--color-text-muted)]">
+              <form onSubmit={sendQuickReply} className="space-y-2 border-t border-[var(--border)] pt-3">
+                <label className="block text-[11px] font-medium text-[var(--muted)]">
                   Message Shanaya about this look
                 </label>
-                <div className="flex items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-1.5 focus-within:border-[var(--color-accent)]">
+                <div className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-2.5 py-1.5 focus-within:border-[var(--accent)]">
                   <input
                     value={quickNote}
                     onChange={(e) => setQuickNote(e.target.value)}
                     placeholder="Say something sweet…"
-                    className="min-w-0 flex-1 bg-transparent text-xs text-[var(--color-text)] outline-none placeholder:text-[var(--color-text-muted)]/60"
+                    className="min-w-0 flex-1 bg-transparent text-xs text-[var(--text)] outline-none placeholder:text-[var(--muted)]/60"
                   />
                   <button
                     type="submit"
                     disabled={!quickNote.trim()}
                     aria-label="Send message to Shanaya"
-                    className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--color-accent)] text-[var(--color-accent-ink)] transition hover:brightness-110 disabled:opacity-35"
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] transition hover:brightness-110 disabled:opacity-35"
                   >
                     <Send size={12} />
                   </button>
@@ -877,12 +877,12 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
 
               {/* Related Moments */}
               {relatedMoments.length > 0 && (
-                <div className="space-y-2 border-t border-[var(--color-border)] pt-3">
+                <div className="space-y-2 border-t border-[var(--border)] pt-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
                       Related Moments
                     </span>
-                    <Link href="/moments" className="text-[11px] text-[var(--color-accent)] hover:underline">
+                    <Link href="/moments" className="text-[11px] text-[var(--accent)] hover:underline">
                       View all
                     </Link>
                   </div>
@@ -891,7 +891,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
                       <Link
                         key={m.id}
                         href="/moments"
-                        className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-[var(--color-border)] bg-black"
+                        className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-[var(--border)] bg-black"
                       >
                         <img
                           src={m.image_url}
@@ -909,12 +909,12 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
 
               {/* Upcoming Releases */}
               {upcomingReleases.length > 0 && (
-                <div className="space-y-2 border-t border-[var(--color-border)] pt-3">
+                <div className="space-y-2 border-t border-[var(--border)] pt-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
                       Coming Soon
                     </span>
-                    <Link href="/moments" className="text-[11px] text-[var(--color-accent)] hover:underline">
+                    <Link href="/moments" className="text-[11px] text-[var(--accent)] hover:underline">
                       Moments
                     </Link>
                   </div>
@@ -922,27 +922,27 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
                     <Link
                       key={rel.id}
                       href="/moments"
-                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2.5 py-2 text-xs transition hover:border-[var(--color-accent)]"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-2.5 py-2 text-xs transition hover:border-[var(--accent)]"
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-[var(--color-text)]">{rel.title}</p>
-                        <p className="text-[10px] text-[var(--color-text-muted)]">{rel.kind} · {rel.required_plan}</p>
+                        <p className="truncate font-medium text-[var(--text)]">{rel.title}</p>
+                        <p className="text-[10px] text-[var(--muted)]">{rel.kind} · {rel.required_plan}</p>
                       </div>
-                      <Calendar size={13} className="shrink-0 text-[var(--color-accent)]" />
+                      <Calendar size={13} className="shrink-0 text-[var(--accent)]" />
                     </Link>
                   ))}
                 </div>
               )}
             </div>
           ) : (
-            <div className="text-xs text-[var(--color-text-muted)]">Select a Discover post to view details.</div>
+            <div className="text-xs text-[var(--muted)]">Select a Discover post to view details.</div>
           )}
 
           {/* Saved Vault Summary */}
-          <div className="space-y-2 border-t border-[var(--color-border)] pt-3">
+          <div className="space-y-2 border-t border-[var(--border)] pt-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-[var(--color-text)]">Saved Looks</span>
-              <span className="rounded-full bg-[var(--color-surface-elevated)] px-2 py-0.5 text-[10px] text-[var(--color-accent)]">
+              <span className="font-medium text-[var(--text)]">Saved Looks</span>
+              <span className="rounded-full bg-[var(--raised)] px-2 py-0.5 text-[10px] text-[var(--accent)]">
                 {savedPosts.length} saved
               </span>
             </div>
@@ -953,7 +953,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
                     key={sp.id}
                     type="button"
                     onClick={() => handleFilterChange('saved')}
-                    className="aspect-[3/4] overflow-hidden rounded-lg border border-[var(--color-border)] bg-black"
+                    className="aspect-[3/4] overflow-hidden rounded-lg border border-[var(--border)] bg-black"
                   >
                     <img
                       src={sp.poster_url || sp.media_urls[0] || '/shanaya-portrait.jpg'}
@@ -964,7 +964,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
                 ))}
               </div>
             ) : (
-              <p className="text-[11px] leading-relaxed text-[var(--color-text-muted)]">
+              <p className="text-[11px] leading-relaxed text-[var(--muted)]">
                 Tap Bookmark on any look to save it here across sessions.
               </p>
             )}

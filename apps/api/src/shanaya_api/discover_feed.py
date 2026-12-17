@@ -1,7 +1,10 @@
 """Discover Reels, Carousel, Photo & Audio feed storage helper."""
 from __future__ import annotations
 
+import fcntl
 import json
+import os
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -201,10 +204,30 @@ def load_discover_posts(media_root: Path) -> list[dict[str, Any]]:
     return sort_discover_posts_newest_first([dict(item) for item in DEFAULT_DISCOVER_POSTS])
 
 
+def _lock_path(media_root: Path) -> Path:
+    return media_root / ".discover_posts.lock"
+
+
+@contextmanager
+def discover_store_lock(media_root: Path):
+    """Advisory file lock serializing read-modify-write cycles on discover_posts.json."""
+    media_root.mkdir(parents=True, exist_ok=True)
+    with open(_lock_path(media_root), "a+", encoding="utf-8") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+
 def save_discover_posts(media_root: Path, posts: list[dict[str, Any]]) -> None:
     media_root.mkdir(parents=True, exist_ok=True)
     ordered = sort_discover_posts_newest_first(posts)
-    _store_path(media_root).write_text(json.dumps(ordered, indent=2), encoding="utf-8")
+    target = _store_path(media_root)
+    tmp_path = media_root / f".discover_posts.{uuid4().hex}.tmp"
+    with discover_store_lock(media_root):
+        tmp_path.write_text(json.dumps(ordered, indent=2), encoding="utf-8")
+        os.replace(tmp_path, target)
 
 
 def new_post_id() -> str:
