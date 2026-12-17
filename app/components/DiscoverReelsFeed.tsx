@@ -607,9 +607,9 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
         </div>
 
         {/* Right Companion Story, Quick Reply & Saved Vault Rail (Tablet & Desktop only) */}
-        <aside className="hidden h-[calc(100dvh-13rem)] min-h-[500px] max-h-[760px] flex-col gap-3.5 overflow-y-auto scrollbar md:flex">
+        <aside className="hidden h-[calc(100dvh-13rem)] min-h-[500px] max-h-[760px] flex-col justify-between gap-4 overflow-y-auto scrollbar rounded-[24px] border border-white/10 bg-[#1a1423]/85 p-4 shadow-xl md:flex">
           {activePost && (
-            <div className="rounded-[24px] border border-white/10 bg-[#1a1423]/90 p-4 shadow-xl space-y-3">
+            <div className="space-y-3.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <img
@@ -632,7 +632,12 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
               </div>
 
               <div className="space-y-1.5 border-t border-white/10 pt-3">
-                <h3 className="font-serif text-lg leading-snug text-ivory">{activePost.title}</h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-serif text-lg leading-snug text-ivory">{activePost.title}</h3>
+                  <span className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-blush">
+                    {activePost.likes + (likedIds[activePost.id] ? 1 : 0)} ♥
+                  </span>
+                </div>
                 <p className="text-xs leading-relaxed text-[#dfd4e2]">{activePost.caption}</p>
                 <p className="flex items-center gap-1.5 pt-1 text-[11px] text-champagne/90">
                   <Music2 size={12} />
@@ -676,8 +681,8 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
             </div>
           )}
 
-          {/* Saved Vault Mini-Card */}
-          <div className="rounded-[24px] border border-white/10 bg-[#1a1423]/90 p-4 shadow-xl space-y-2.5">
+          {/* Saved Vault Section */}
+          <div className="flex-1 space-y-2.5 border-t border-white/10 pt-3.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-ivory">Saved Looks ({savedPosts.length})</span>
               {savedPosts.length > 0 && (
@@ -720,6 +725,29 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
                 Tap <strong className="text-ivory">Save</strong> on any reel or photo to collect your favourites here.
               </p>
             )}
+          </div>
+
+          {/* Bottom Quick Navigation & Controls */}
+          <div className="mt-auto space-y-2 border-t border-white/10 pt-3.5">
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                href="/moments"
+                className="flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2 text-[11px] font-medium text-ivory transition hover:border-rose/40 hover:bg-white/[0.07]"
+              >
+                <ImageIcon size={12} className="text-blush" />
+                <span>Moments</span>
+              </Link>
+              <Link
+                href="/membership"
+                className="flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2 text-[11px] font-medium text-ivory transition hover:border-champagne/40 hover:bg-white/[0.07]"
+              >
+                <Sparkles size={12} className="text-champagne" />
+                <span>Membership</span>
+              </Link>
+            </div>
+            <p className="text-center text-[10px] text-lavender/65">
+              Use ↑ / ↓ keys or scroll to browse looks
+            </p>
           </div>
         </aside>
       </div>
