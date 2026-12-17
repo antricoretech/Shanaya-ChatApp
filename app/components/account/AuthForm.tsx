@@ -197,7 +197,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
           <div className="overflow-hidden rounded-2xl border border-white/15 bg-[#120d18] shadow-xl">
             <div className="relative aspect-[4/3] w-full overflow-hidden">
               <img
-                src="/shanaya-portrait.jpg"
+                src="/shanaya-auth.jpg"
                 alt="Shanaya Mehra"
                 className="h-full w-full object-cover object-top"
               />
