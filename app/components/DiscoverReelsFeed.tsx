@@ -1,16 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   Bookmark,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Film,
   Heart,
+  Image as ImageIcon,
   MessageCircle,
   Music2,
+  Send,
   Share2,
   Sparkles,
   Volume2,
@@ -369,12 +374,14 @@ function DiscoverCard({
 }
 
 export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: boolean }) {
+  const router = useRouter();
   const [posts, setPosts] = useState<DiscoverFeedPost[]>(FALLBACK_POSTS);
   const [filter, setFilter] = useState<'all' | 'reel' | 'photo' | 'saved'>('all');
   const [muted, setMuted] = useState(true);
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
   const [activeSlide, setActiveSlide] = useState(0);
+  const [quickNote, setQuickNote] = useState('');
   const feedRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -399,12 +406,27 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
     return posts.filter((p) => p.kind === 'photo' || p.kind === 'carousel');
   }, [filter, posts, savedIds]);
 
-  const scrollByStep = (delta: number) => {
+  const jumpToSlide = (targetIndex: number) => {
     const el = feedRef.current;
     if (!el || filtered.length === 0) return;
-    const next = Math.max(0, Math.min(filtered.length - 1, activeSlide + delta));
-    setActiveSlide(next);
-    el.scrollTo({ top: next * el.clientHeight, behavior: 'smooth' });
+    const clamped = Math.max(0, Math.min(filtered.length - 1, targetIndex));
+    setActiveSlide(clamped);
+    el.scrollTo({ top: clamped * el.clientHeight, behavior: 'smooth' });
+  };
+
+  const scrollByStep = (delta: number) => {
+    jumpToSlide(activeSlide + delta);
+  };
+
+  const activePost = filtered[Math.min(activeSlide, Math.max(0, filtered.length - 1))] ?? posts[0];
+  const savedPosts = useMemo(() => posts.filter((p) => Boolean(savedIds[p.id])), [posts, savedIds]);
+
+  const sendQuickReply = (e: FormEvent) => {
+    e.preventDefault();
+    const text = quickNote.trim();
+    if (!text || !activePost) return;
+    const prompt = `About "${activePost.title}": ${text}`;
+    router.push(`/chat?prompt=${encodeURIComponent(prompt)}`);
   };
 
   useEffect(() => {
@@ -463,18 +485,76 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
         )}
       </div>
 
-      {/* Vertical Swipeable Reels Feed + Desktop Up/Down Controls */}
-      <div className="relative mx-auto flex max-w-[520px] items-center justify-center gap-3">
-        <div
-          ref={feedRef}
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            if (el.clientHeight > 0) {
-              setActiveSlide(Math.round(el.scrollTop / el.clientHeight));
-            }
-          }}
-          className="scrollbar h-[calc(100dvh-13rem)] min-h-[500px] max-h-[760px] w-full max-w-[430px] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-[24px] pr-0.5"
-        >
+      {/* 3-Column Editorial Cinema (Desktop) / 2-Column (Tablet) / Pure Reels (Mobile) */}
+      <div className="mx-auto grid max-w-6xl items-start gap-5 md:grid-cols-[minmax(0,470px)_minmax(250px,1fr)] xl:grid-cols-[260px_minmax(0,470px)_290px] xl:justify-center">
+        {/* Left Lookbook Queue Rail (Desktop only) */}
+        <aside className="hidden h-[calc(100dvh-13rem)] min-h-[500px] max-h-[760px] flex-col overflow-hidden rounded-[24px] border border-white/10 bg-[#1a1423]/85 p-3.5 shadow-xl xl:flex">
+          <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+            <span className="text-xs font-semibold text-ivory">Up Next · Lookbook</span>
+            <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-mono text-lavender">
+              {filtered.length} looks
+            </span>
+          </div>
+          <div className="scrollbar mt-2.5 flex-1 space-y-2 overflow-y-auto pr-1">
+            {filtered.map((item, idx) => {
+              const isCurrent = idx === activeSlide;
+              const thumb = item.media_urls[0] || '/shanaya-portrait.jpg';
+              const isVideoThumb = item.kind === 'reel' || thumb.endsWith('.mp4');
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => jumpToSlide(idx)}
+                  className={`flex w-full items-center gap-2.5 rounded-xl border p-2 text-left transition ${
+                    isCurrent
+                      ? 'border-[#C77D96]/60 bg-[#2d1e36] shadow-sm'
+                      : 'border-white/5 bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.05]'
+                  }`}
+                >
+                  <div className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#120d18]">
+                    {isVideoThumb ? (
+                      <video src={thumb} muted playsInline className="h-full w-full object-cover" />
+                    ) : (
+                      <img src={thumb} alt={item.title} className="h-full w-full object-cover" />
+                    )}
+                    <span className="absolute bottom-1 right-1 rounded bg-black/70 p-0.5 text-ivory">
+                      {item.kind === 'reel' ? <Film size={10} /> : <ImageIcon size={10} />}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-medium text-ivory">{item.title}</p>
+                    <p className="mt-0.5 truncate text-[10px] text-lavender/80">
+                      {item.kind === 'reel' ? 'Reel' : item.kind === 'carousel' ? 'Carousel' : 'Photo'} · {item.likes} likes
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+
+        {/* Center Ambient Reel Player + Desktop Up/Down Controls */}
+        <div className="relative mx-auto flex w-full max-w-[490px] items-center justify-center gap-3 overflow-hidden rounded-[28px] md:overflow-visible">
+          {activePost && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 -z-10 hidden scale-110 opacity-30 blur-3xl md:block"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 45%, rgba(199,125,150,0.45), rgba(213,174,120,0.18) 55%, transparent 75%)',
+              }}
+            />
+          )}
+          <div
+            ref={feedRef}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              if (el.clientHeight > 0) {
+                setActiveSlide(Math.round(el.scrollTop / el.clientHeight));
+              }
+            }}
+            className="scrollbar h-[calc(100dvh-13rem)] min-h-[500px] max-h-[760px] w-full max-w-[430px] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-[24px] pr-0.5"
+          >
         {filtered.length > 0 ? (
           filtered.map((post) => (
             <DiscoverCard
@@ -524,6 +604,124 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
             </button>
           </div>
         )}
+        </div>
+
+        {/* Right Companion Story, Quick Reply & Saved Vault Rail (Tablet & Desktop only) */}
+        <aside className="hidden h-[calc(100dvh-13rem)] min-h-[500px] max-h-[760px] flex-col gap-3.5 overflow-y-auto scrollbar md:flex">
+          {activePost && (
+            <div className="rounded-[24px] border border-white/10 bg-[#1a1423]/90 p-4 shadow-xl space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <img
+                    src="/shanaya-portrait.jpg"
+                    alt="Shanaya Mehra"
+                    className="h-9 w-9 rounded-full object-cover ring-2 ring-[#C77D96]/45"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-ivory">Shanaya Mehra</p>
+                    <p className="truncate text-[10px] text-emerald-300">Online · Delhi</p>
+                  </div>
+                </div>
+                <Link
+                  href={`/chat?prompt=${encodeURIComponent(activePost.chat_prompt || `Tell me about "${activePost.title}"`)}`}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#C77D96] px-2.5 py-1 text-[11px] font-semibold text-[#17131E] transition hover:brightness-110"
+                >
+                  <span>Chat</span>
+                  <ArrowUpRight size={12} />
+                </Link>
+              </div>
+
+              <div className="space-y-1.5 border-t border-white/10 pt-3">
+                <h3 className="font-serif text-lg leading-snug text-ivory">{activePost.title}</h3>
+                <p className="text-xs leading-relaxed text-[#dfd4e2]">{activePost.caption}</p>
+                <p className="flex items-center gap-1.5 pt-1 text-[11px] text-champagne/90">
+                  <Music2 size={12} />
+                  <span className="truncate">{activePost.audio_label || 'Original audio · Shanaya Mehra'}</span>
+                </p>
+              </div>
+
+              {/* Quick Reply to This Look */}
+              <form onSubmit={sendQuickReply} className="space-y-2 border-t border-white/10 pt-3">
+                <label className="block text-[11px] font-medium text-lavender">
+                  Message Shanaya about this look
+                </label>
+                <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#120d18] px-2.5 py-1.5 focus-within:border-[#C77D96]">
+                  <input
+                    value={quickNote}
+                    onChange={(e) => setQuickNote(e.target.value)}
+                    placeholder="Say something sweet…"
+                    className="min-w-0 flex-1 bg-transparent text-xs text-ivory outline-none placeholder:text-lavender/45"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!quickNote.trim()}
+                    aria-label="Send message to Shanaya"
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#C77D96] text-[#17131E] transition hover:brightness-110 disabled:opacity-35"
+                  >
+                    <Send size={12} />
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {['Love this outfit 😍', 'Send a selfie like this'].map((chip) => (
+                    <Link
+                      key={chip}
+                      href={`/chat?prompt=${encodeURIComponent(`${chip} (${activePost.title})`)}`}
+                      className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] text-ivory/90 transition hover:border-rose/45 hover:bg-white/[0.08]"
+                    >
+                      {chip}
+                    </Link>
+                  ))}
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* Saved Vault Mini-Card */}
+          <div className="rounded-[24px] border border-white/10 bg-[#1a1423]/90 p-4 shadow-xl space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-ivory">Saved Looks ({savedPosts.length})</span>
+              {savedPosts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => { setFilter('saved'); setActiveSlide(0); }}
+                  className="text-[11px] text-blush hover:underline"
+                >
+                  View all →
+                </button>
+              )}
+            </div>
+            {savedPosts.length > 0 ? (
+              <div className="grid grid-cols-3 gap-2">
+                {savedPosts.slice(0, 6).map((item) => {
+                  const thumb = item.media_urls[0] || '/shanaya-portrait.jpg';
+                  const isVid = item.kind === 'reel' || thumb.endsWith('.mp4');
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setFilter('all');
+                        const targetIdx = posts.findIndex((p) => p.id === item.id);
+                        if (targetIdx >= 0) window.setTimeout(() => jumpToSlide(targetIdx), 50);
+                      }}
+                      className="group overflow-hidden rounded-xl border border-white/10 bg-[#120d18] transition hover:border-rose/50"
+                    >
+                      {isVid ? (
+                        <video src={thumb} muted playsInline className="aspect-[3/4] w-full object-cover" />
+                      ) : (
+                        <img src={thumb} alt={item.title} className="aspect-[3/4] w-full object-cover transition group-hover:scale-105" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-[11px] leading-relaxed text-lavender/75">
+                Tap <strong className="text-ivory">Save</strong> on any reel or photo to collect your favourites here.
+              </p>
+            )}
+          </div>
+        </aside>
       </div>
     </div>
   );
