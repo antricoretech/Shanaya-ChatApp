@@ -85,6 +85,24 @@ class ProfileInput(Schema):
     display_name: str = Field(min_length=1, max_length=30)
 
 
+class ChangePasswordInput(Schema):
+    current_password: SecretStr = Field(min_length=1, max_length=128)
+    new_password: SecretStr = Field(min_length=8, max_length=128)
+
+
+class ProfileSummaryOutput(Schema):
+    conversation_count: int
+    favorite_count: int
+    unlocked_media_count: int
+    private_memory_count: int
+    membership_tier: str
+    photos_used: int
+    photos_limit: int
+    videos_used: int
+    videos_limit: int
+    member_since: datetime
+
+
 class PreferencesOutput(Schema):
     model_config = ConfigDict(extra="forbid", from_attributes=True)
     release_notifications: bool

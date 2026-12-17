@@ -3,18 +3,19 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from shanaya_api.auth.security import random_token, token_digest
+from shanaya_api.auth.security import hash_password, random_token, token_digest, validated_password, verify_password
 from shanaya_api.auth.sessions import authenticated, mutation, lock_identity, user_output, clear_cookie, revoke_all
 from shanaya_api.core.errors import ApiError
 from shanaya_api.db.models import (AccountDeletionRequest, Acknowledgement, CatalogMedia,
     Conversation, Generation, MediaFavorite, MediaUnlock, MembershipEvent,
     MembershipSubscription, Message, Release, ReleaseInterest, ReleaseReminder,
     PrivateMemory, Session, User, UserPreferences, utcnow)
+from shanaya_api.membership.service import ensure_subscription, membership_output
 from shanaya_api.private_memory.crypto import decrypt as decrypt_memory
-from shanaya_api.schemas.accounts import (DeletionStatusOutput, PreferencesOutput,
-    ProfileInput, UserOutput)
+from shanaya_api.schemas.accounts import (Accepted, ChangePasswordInput, DeletionStatusOutput,
+    PreferencesOutput, ProfileInput, ProfileSummaryOutput, UserOutput)
 
 router = APIRouter(prefix="/me", tags=["Account"])
 
@@ -34,6 +35,50 @@ async def edit(body: ProfileInput, request: Request, identity=Depends(mutation))
         user, _ = await lock_identity(db, identity, request.app.state.settings)
         user.display_name, user.updated_at = body.display_name.strip() or "Friend", utcnow()
         return user_output(user)
+
+
+@router.get("/summary", response_model=ProfileSummaryOutput)
+async def summary(request: Request, identity=Depends(authenticated)):
+    async with request.app.state.resources.sessions() as db, db.begin():
+        user, _ = await lock_identity(db, identity, request.app.state.settings)
+        conv_count = (await db.scalar(select(func.count(Conversation.id)).where(Conversation.owner_id == identity.user_id))) or 0
+        fav_count = (await db.scalar(select(func.count(MediaFavorite.id)).where(MediaFavorite.owner_id == identity.user_id))) or 0
+        unlock_count = (await db.scalar(select(func.count(MediaUnlock.id)).where(MediaUnlock.owner_id == identity.user_id))) or 0
+        mem_count = (await db.scalar(select(func.count(PrivateMemory.id)).where(PrivateMemory.owner_id == identity.user_id))) or 0
+        subscription = await ensure_subscription(db, identity.user_id, lock=False)
+        mem_out = await membership_output(
+            db, subscription, identity.user_id,
+            request.app.state.settings.billing_simulator_enabled,
+            request.app.state.plan_catalog,
+        )
+        return ProfileSummaryOutput(
+            conversation_count=conv_count,
+            favorite_count=fav_count,
+            unlocked_media_count=unlock_count,
+            private_memory_count=mem_count,
+            membership_tier=mem_out.plan.name,
+            photos_used=mem_out.usage.photos_used,
+            photos_limit=mem_out.usage.photos_limit,
+            videos_used=mem_out.usage.videos_used,
+            videos_limit=mem_out.usage.videos_limit,
+            member_since=user.created_at,
+        )
+
+
+@router.post("/password", response_model=Accepted)
+async def change_password(body: ChangePasswordInput, request: Request, identity=Depends(mutation)):
+    async with request.app.state.resources.sessions() as db, db.begin():
+        user, _ = await lock_identity(db, identity, request.app.state.settings)
+        matched = await verify_password(body.current_password.get_secret_value(), user.password_hash)
+        if not matched:
+            raise ApiError(401, "invalid_credentials", "Current password is incorrect.")
+        new_raw = validated_password(body.new_password.get_secret_value(), user.email_normalized)
+        user.password_hash = await hash_password(new_raw)
+        user.credential_version += 1
+        user.updated_at = utcnow()
+        from sqlalchemy import delete
+        await db.execute(delete(Session).where(Session.user_id == user.id, Session.id != identity.session_id))
+    return Accepted(message="Password updated. Other sessions have been signed out.")
 
 
 @router.get("/preferences", response_model=PreferencesOutput)

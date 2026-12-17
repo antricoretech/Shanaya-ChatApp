@@ -1392,6 +1392,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Password */
+        post: operations["change_password_v1_me_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/preferences": {
         parameters: {
             query?: never;
@@ -1408,6 +1425,23 @@ export interface paths {
         head?: never;
         /** Edit Preferences */
         patch: operations["edit_preferences_v1_me_preferences_patch"];
+        trace?: never;
+    };
+    "/v1/me/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_v1_me_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/media": {
@@ -2342,12 +2376,20 @@ export interface components {
         };
         /** AdminUserUpdateInput */
         AdminUserUpdateInput: {
+            /** Adult Intimacy Opt In */
+            adult_intimacy_opt_in?: boolean | null;
+            /** Default Conversation Mode */
+            default_conversation_mode?: ("auto" | "romantic" | "playful" | "deep_connection" | "sensual_romance" | "adult_intimacy") | null;
             /** Display Name */
             display_name?: string | null;
             /** Email */
             email?: string | null;
+            /** Language Preference */
+            language_preference?: string | null;
             /** Membership Tier */
             membership_tier?: ("free" | "premium" | "premium_plus") | null;
+            /** Release Notifications */
+            release_notifications?: boolean | null;
             /** Status */
             status?: ("active" | "pending_verification" | "deactivated") | null;
         };
@@ -2424,8 +2466,26 @@ export interface components {
             /** File */
             file: string;
         };
+        /** ChangePasswordInput */
+        ChangePasswordInput: {
+            /**
+             * Current Password
+             * Format: password
+             */
+            current_password: string;
+            /**
+             * New Password
+             * Format: password
+             */
+            new_password: string;
+        };
         /** ConsumerUserDetail */
         ConsumerUserDetail: {
+            /**
+             * Adult Intimacy Opt In
+             * @default false
+             */
+            adult_intimacy_opt_in: boolean;
             /** Conversation Count */
             conversation_count: number;
             /**
@@ -2433,6 +2493,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Default Conversation Mode
+             * @default auto
+             */
+            default_conversation_mode: string;
             /** Deletion Requested At */
             deletion_requested_at?: string | null;
             /** Display Name */
@@ -2448,8 +2513,18 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Language Preference
+             * @default auto
+             */
+            language_preference: string;
             /** Membership Tier */
             membership_tier: string;
+            /**
+             * Release Notifications
+             * @default false
+             */
+            release_notifications: boolean;
             /** Status */
             status: string;
             /** Unlocked Media Count */
@@ -3258,6 +3333,32 @@ export interface components {
         ProfileInput: {
             /** Display Name */
             display_name: string;
+        };
+        /** ProfileSummaryOutput */
+        ProfileSummaryOutput: {
+            /** Conversation Count */
+            conversation_count: number;
+            /** Favorite Count */
+            favorite_count: number;
+            /**
+             * Member Since
+             * Format: date-time
+             */
+            member_since: string;
+            /** Membership Tier */
+            membership_tier: string;
+            /** Photos Limit */
+            photos_limit: number;
+            /** Photos Used */
+            photos_used: number;
+            /** Private Memory Count */
+            private_memory_count: number;
+            /** Unlocked Media Count */
+            unlocked_media_count: number;
+            /** Videos Limit */
+            videos_limit: number;
+            /** Videos Used */
+            videos_used: number;
         };
         PublicGenerationEvent: components["schemas"]["GenerationStarted"] | components["schemas"]["ApprovedTextDelta"] | components["schemas"]["GenerationCompleted"] | components["schemas"]["GenerationFailed"] | components["schemas"]["GenerationCancelled"];
         /** ReactivateInput */
@@ -13463,6 +13564,111 @@ export interface operations {
             };
         };
     };
+    change_password_v1_me_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Accepted"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     preferences_v1_me_preferences_get: {
         parameters: {
             query?: never;
@@ -13584,6 +13790,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreferencesOutput"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    summary_v1_me_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileSummaryOutput"];
                 };
             };
             /** @description Bad Request */

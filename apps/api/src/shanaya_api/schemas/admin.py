@@ -99,6 +99,10 @@ class ConsumerUserDetail(ConsumerUserSummary):
     favorite_count: int
     unlocked_media_count: int
     deletion_requested_at: datetime | None = None
+    language_preference: str = "auto"
+    default_conversation_mode: str = "auto"
+    release_notifications: bool = False
+    adult_intimacy_opt_in: bool = False
 
 
 class AdminUserActionInput(BaseModel):
@@ -121,6 +125,10 @@ class AdminUserUpdateInput(BaseModel):
     display_name: str | None = Field(default=None, min_length=1, max_length=30)
     membership_tier: Literal["free", "premium", "premium_plus"] | None = None
     status: Literal["active", "pending_verification", "deactivated"] | None = None
+    language_preference: str | None = Field(default=None, max_length=32)
+    default_conversation_mode: Literal["auto", "romantic", "playful", "deep_connection", "sensual_romance", "adult_intimacy"] | None = None
+    release_notifications: bool | None = None
+    adult_intimacy_opt_in: bool | None = None
 
 
 class AdminUserResetPasswordInput(BaseModel):

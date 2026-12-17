@@ -91,6 +91,7 @@ async def get_user_detail(
             select(MembershipSubscription.plan_code)
             .where(MembershipSubscription.user_id == user_id, MembershipSubscription.status == "active")
         ))
+        prefs = await db.get(UserPreferences, user_id)
 
         return ConsumerUserDetail(
             id=user.id,
@@ -105,6 +106,10 @@ async def get_user_detail(
             favorite_count=fav_count,
             unlocked_media_count=unlock_count,
             deletion_requested_at=user.deletion_requested_at,
+            language_preference=prefs.language_preference if prefs else "auto",
+            default_conversation_mode=prefs.default_conversation_mode if prefs else "auto",
+            release_notifications=prefs.release_notifications if prefs else False,
+            adult_intimacy_opt_in=prefs.adult_intimacy_opt_in if prefs else False,
         )
 
 
@@ -265,6 +270,38 @@ async def update_user(
                     updated_at=now,
                 ))
             changes["membership_tier"] = payload.membership_tier
+
+        if any(
+            v is not None
+            for v in (
+                payload.language_preference,
+                payload.default_conversation_mode,
+                payload.release_notifications,
+                payload.adult_intimacy_opt_in,
+            )
+        ):
+            prefs = await db.get(UserPreferences, user.id)
+            if prefs is None:
+                prefs = UserPreferences(user_id=user.id)
+                db.add(prefs)
+            if payload.language_preference is not None:
+                prefs.language_preference = payload.language_preference
+                changes["language_preference"] = payload.language_preference
+            if payload.default_conversation_mode is not None:
+                prefs.default_conversation_mode = payload.default_conversation_mode
+                changes["default_conversation_mode"] = payload.default_conversation_mode
+            if payload.release_notifications is not None:
+                prefs.release_notifications = payload.release_notifications
+                changes["release_notifications"] = str(payload.release_notifications)
+            if payload.adult_intimacy_opt_in is not None:
+                prefs.adult_intimacy_opt_in = payload.adult_intimacy_opt_in
+                if payload.adult_intimacy_opt_in and prefs.adult_intimacy_confirmed_at is None:
+                    prefs.adult_intimacy_confirmed_at = now
+                elif not payload.adult_intimacy_opt_in:
+                    prefs.adult_intimacy_confirmed_at = None
+                    if prefs.default_conversation_mode == "adult_intimacy":
+                        prefs.default_conversation_mode = "auto"
+                changes["adult_intimacy_opt_in"] = str(payload.adult_intimacy_opt_in)
 
         user.updated_at = now
         await log_admin_action(db, admin, "user_update", "user", str(user_id), changes, request)

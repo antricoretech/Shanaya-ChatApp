@@ -35,6 +35,10 @@ interface UserDetail extends UserSummary {
   favorite_count: number;
   unlocked_media_count: number;
   deletion_requested_at: string | null;
+  language_preference: string;
+  default_conversation_mode: string;
+  release_notifications: boolean;
+  adult_intimacy_opt_in: boolean;
 }
 
 function tierToCode(tierLabel: string): 'free' | 'premium' | 'premium_plus' {
@@ -73,6 +77,9 @@ export default function AdminUsersPage() {
     email: string;
     membership_tier: 'free' | 'premium' | 'premium_plus';
     status: 'active' | 'pending_verification' | 'deactivated';
+    language_preference: string;
+    default_conversation_mode: string;
+    adult_intimacy_opt_in: boolean;
   } | null>(null);
 
   const [resetPwdUser, setResetPwdUser] = useState<{ id: string; email: string } | null>(null);
@@ -202,6 +209,9 @@ export default function AdminUsersPage() {
           email: editUser.email,
           membership_tier: editUser.membership_tier,
           status: editUser.status,
+          language_preference: editUser.language_preference,
+          default_conversation_mode: editUser.default_conversation_mode,
+          adult_intimacy_opt_in: editUser.adult_intimacy_opt_in,
         }),
       });
       setSuccess(`Updated user ${updated.email}.`);
@@ -407,7 +417,16 @@ export default function AdminUsersPage() {
                           </button>
 
                           <button
-                            onClick={() =>
+                            onClick={async () => {
+                              let lang = 'auto';
+                              let mode = 'auto';
+                              let adult = false;
+                              try {
+                                const detail = await adminFetch<UserDetail>(`/users/${u.id}`);
+                                lang = detail.language_preference || 'auto';
+                                mode = detail.default_conversation_mode || 'auto';
+                                adult = Boolean(detail.adult_intimacy_opt_in);
+                              } catch {}
                               setEditUser({
                                 id: u.id,
                                 display_name: u.display_name,
@@ -417,8 +436,11 @@ export default function AdminUsersPage() {
                                   u.status === 'pending_verification' || u.status === 'deactivated'
                                     ? u.status
                                     : 'active',
-                              })
-                            }
+                                language_preference: lang,
+                                default_conversation_mode: mode,
+                                adult_intimacy_opt_in: adult,
+                              });
+                            }}
                             title="Edit user"
                             className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-champagne text-xs border border-white/10 inline-flex items-center gap-1"
                           >
@@ -656,6 +678,45 @@ export default function AdminUsersPage() {
                   </select>
                 </label>
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-lavender">
+                  Preferred Language
+                  <select
+                    value={editUser.language_preference}
+                    onChange={(e) => setEditUser({ ...editUser, language_preference: e.target.value })}
+                    className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
+                  >
+                    <option value="auto">Auto</option>
+                    <option value="hinglish">Hinglish</option>
+                    <option value="english">English</option>
+                    <option value="hindi">Hindi</option>
+                  </select>
+                </label>
+                <label className="block text-lavender">
+                  Default Mode
+                  <select
+                    value={editUser.default_conversation_mode}
+                    onChange={(e) => setEditUser({ ...editUser, default_conversation_mode: e.target.value })}
+                    className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
+                  >
+                    <option value="auto">Auto</option>
+                    <option value="romantic">Romantic</option>
+                    <option value="sensual_romance">Sensual Romance</option>
+                    <option value="adult_intimacy">Adult Intimacy (18+)</option>
+                    <option value="playful">Playful</option>
+                    <option value="deep_connection">Deep Connection</option>
+                  </select>
+                </label>
+              </div>
+              <label className="flex items-center gap-2 text-lavender pt-1">
+                <input
+                  type="checkbox"
+                  checked={editUser.adult_intimacy_opt_in}
+                  onChange={(e) => setEditUser({ ...editUser, adult_intimacy_opt_in: e.target.checked })}
+                  className="accent-[#C77D96]"
+                />
+                <span>Adult Intimacy (18+) Opt-In Enabled</span>
+              </label>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
@@ -813,6 +874,18 @@ export default function AdminUsersPage() {
               <div className="p-3 rounded-xl bg-[#130f1a] border border-white/5">
                 <p className="text-lavender text-[11px]">Media Assets Unlocked</p>
                 <p className="font-mono font-semibold text-ivory mt-0.5">{selectedUser.unlocked_media_count} assets</p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#130f1a] border border-white/5">
+                <p className="text-lavender text-[11px]">Language / Mode</p>
+                <p className="font-mono font-semibold text-ivory mt-0.5">
+                  {selectedUser.language_preference} · {selectedUser.default_conversation_mode}
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#130f1a] border border-white/5">
+                <p className="text-lavender text-[11px]">18+ Opt-In / Alerts</p>
+                <p className="font-mono font-semibold text-ivory mt-0.5">
+                  {selectedUser.adult_intimacy_opt_in ? '18+ Enabled' : 'Standard'} · {selectedUser.release_notifications ? 'Alerts On' : 'Alerts Off'}
+                </p>
               </div>
             </div>
 
