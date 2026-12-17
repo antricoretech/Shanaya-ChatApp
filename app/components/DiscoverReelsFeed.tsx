@@ -522,9 +522,6 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
                     ) : (
                       <img src={thumb} alt={item.title} className="h-full w-full object-cover" />
                     )}
-                    <span className="absolute bottom-1 right-1 rounded bg-black/70 p-0.5 text-ivory">
-                      {item.kind === 'reel' ? <Film size={10} /> : <ImageIcon size={10} />}
-                    </span>
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-medium text-ivory">{item.title}</p>
