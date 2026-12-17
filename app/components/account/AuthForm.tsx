@@ -21,6 +21,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
   const [adult, setAdult] = useState(false);
   const [busy, setBusy] = useState(false);
   const [interactive, setInteractive] = useState(false);
+  const [isLocalhost, setIsLocalhost] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
@@ -31,6 +32,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
     };
     consumeFragment();
     setInteractive(true);
+    setIsLocalhost(window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
     window.addEventListener('hashchange', consumeFragment);
     return () => window.removeEventListener('hashchange', consumeFragment);
   }, []);
@@ -74,9 +76,11 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
     {message && (
       <div className="space-y-2 rounded-xl bg-plum/40 p-3 text-sm text-blush">
         <p role="status">{message}</p>
-        <p className="text-xs text-lavender">
-          Local testing note: Open <a href="http://127.0.0.1:19050" target="_blank" rel="noreferrer" className="underline text-champagne font-medium">Mailpit Web UI (port 19050)</a> to view your verification message and link.
-        </p>
+        {isLocalhost && (
+          <p className="text-xs text-lavender">
+            Local testing note: Open <a href="http://127.0.0.1:19050" target="_blank" rel="noreferrer" className="underline text-champagne font-medium">Mailpit Web UI (port 19050)</a> to view your verification message and link.
+          </p>
+        )}
       </div>
     )}
     <nav className="flex flex-wrap gap-4 text-xs text-blush" aria-label="Account navigation"><Link href="/sign-in">Sign in</Link><Link href="/register">Create account</Link><Link href="/forgot-password">Reset password</Link><Link href="/reactivate">Reactivate account</Link><Link href="/chat">Guest demo</Link></nav>
