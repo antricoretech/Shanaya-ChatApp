@@ -3,53 +3,31 @@
 import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 import {
-  Bell,
-  Brain,
   CheckCircle2,
   Crown,
-  Download,
   Eye,
   EyeOff,
-  Flame,
   Heart,
   Image as ImageIcon,
   KeyRound,
-  Languages,
   Laptop,
   Lock,
   LogOut,
   MessageSquare,
   ShieldCheck,
-  Sparkles,
   Trash2,
   User as UserIcon,
+  Video,
 } from 'lucide-react';
 import { useAuth } from '../../../lib/auth-context';
 import type { ApiModels, AccountUser } from '../../../lib/api/account-client';
 import { Modal } from '../Modal';
-import { AccountPrivateMemory } from './AccountPrivateMemory';
-
-const QUICK_LANGUAGES: {
-  code: ApiModels['PreferencesOutput']['language_preference'];
-  label: string;
-}[] = [
-  { code: 'auto', label: 'Follow chat' },
-  { code: 'hinglish', label: 'Hinglish' },
-  { code: 'english', label: 'English' },
-  { code: 'hindi', label: 'Hindi' },
-];
 
 export function AccountProfile() {
   const { user, transport, refresh, logout, clear } = useAuth();
   const [name, setName] = useState(user?.display_name ?? '');
   const [sessions, setSessions] = useState<ApiModels['SessionOutput'][]>([]);
   const [summary, setSummary] = useState<ApiModels['ProfileSummaryOutput'] | null>(null);
-  const [notifications, setNotifications] = useState(false);
-  const [defaultMode, setDefaultMode] =
-    useState<ApiModels['PreferencesOutput']['default_conversation_mode']>('auto');
-  const [languagePreference, setLanguagePreference] =
-    useState<ApiModels['PreferencesOutput']['language_preference']>('auto');
-  const [adultOptIn, setAdultOptIn] = useState(false);
 
   const [currentPwd, setCurrentPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
@@ -80,16 +58,11 @@ export function AccountProfile() {
     let active = true;
     void Promise.all([
       transport.request<ApiModels['SessionOutput'][]>('/auth/sessions'),
-      transport.request<ApiModels['PreferencesOutput']>('/me/preferences'),
       transport.request<ApiModels['ProfileSummaryOutput']>('/me/summary').catch(() => null),
     ])
-      .then(([items, prefs, sum]) => {
+      .then(([items, sum]) => {
         if (!active) return;
         setSessions(items);
-        setNotifications(prefs.release_notifications);
-        setDefaultMode(prefs.default_conversation_mode);
-        setLanguagePreference(prefs.language_preference);
-        setAdultOptIn(Boolean(prefs.adult_intimacy_opt_in));
         if (sum) setSummary(sum);
       })
       .catch(reason => {
@@ -153,45 +126,6 @@ export function AccountProfile() {
       clear(true);
     });
 
-  const updatePreferences = (patch: Partial<ApiModels['PreferencesOutput']>) =>
-    void perform(async () => {
-      const result = await transport.request<ApiModels['PreferencesOutput']>('/me/preferences', {
-        method: 'PATCH',
-        body: {
-          release_notifications: notifications,
-          default_conversation_mode: defaultMode,
-          language_preference: languagePreference,
-          adult_intimacy_opt_in: adultOptIn,
-          ...patch,
-        },
-      });
-      setNotifications(result.release_notifications);
-      setDefaultMode(result.default_conversation_mode);
-      setLanguagePreference(result.language_preference);
-      setAdultOptIn(Boolean(result.adult_intimacy_opt_in));
-      setMessage('Preference saved.');
-    });
-
-  const downloadExport = () =>
-    void perform(async () => {
-      if (!password) throw new Error('Enter your current password to confirm the export.');
-      const auth = await transport.request<ApiModels['AuthOutput']>('/auth/reauthenticate', {
-        method: 'POST',
-        body: { password },
-      });
-      transport.setCsrf(auth.csrf_token);
-      const payload = await transport.request<Record<string, unknown>>('/me/export');
-      const href = URL.createObjectURL(
-        new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-      );
-      const anchor = document.createElement('a');
-      anchor.href = href;
-      anchor.download = `shanaya-account-export-${new Date().toISOString().slice(0, 10)}.json`;
-      anchor.click();
-      URL.revokeObjectURL(href);
-      setMessage('Your account export has been downloaded.');
-    });
-
   const initial = (user.display_name || user.email || 'F').slice(0, 1).toUpperCase();
   const memberSince = summary?.member_since
     ? new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' }).format(
@@ -201,7 +135,7 @@ export function AccountProfile() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      {/* Modern Profile Hero Card */}
+      {/* Profile Hero Card */}
       <section className="relative overflow-hidden rounded-[28px] border border-white/15 bg-gradient-to-br from-[#35223d] via-[#22192c] to-[#17131e] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.45)] sm:p-8">
         <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-[#C77D96]/15 blur-3xl" />
         <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
@@ -260,17 +194,19 @@ export function AccountProfile() {
           </div>
           <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 backdrop-blur-sm">
             <div className="flex items-center gap-1.5 text-[11px] text-lavender">
+              <Video size={13} className="text-emerald-300" />
+              <span>Videos Unlocked</span>
+            </div>
+            <p className="mt-1 font-serif text-2xl text-ivory">
+              {summary ? `${summary.videos_used}/${summary.videos_limit}` : '—'}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 backdrop-blur-sm">
+            <div className="flex items-center gap-1.5 text-[11px] text-lavender">
               <Heart size={13} className="text-rose" />
               <span>Favorites</span>
             </div>
             <p className="mt-1 font-serif text-2xl text-ivory">{summary?.favorite_count ?? '—'}</p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 backdrop-blur-sm">
-            <div className="flex items-center gap-1.5 text-[11px] text-lavender">
-              <Brain size={13} className="text-emerald-300" />
-              <span>Saved Memories</span>
-            </div>
-            <p className="mt-1 font-serif text-2xl text-ivory">{summary?.private_memory_count ?? '—'}</p>
           </div>
         </div>
 
@@ -279,14 +215,11 @@ export function AccountProfile() {
           <a href="#profile-details" className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-ivory hover:border-rose/40">
             Personal Details
           </a>
-          <a href="#profile-preferences" className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-ivory hover:border-rose/40">
-            Companion &amp; Language
-          </a>
           <a href="#profile-security" className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-ivory hover:border-rose/40">
             Password &amp; Sessions
           </a>
           <a href="#profile-privacy" className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-ivory hover:border-rose/40">
-            Privacy &amp; Data
+            Privacy &amp; Account Controls
           </a>
         </nav>
       </section>
@@ -332,136 +265,6 @@ export function AccountProfile() {
             Save profile
           </button>
         </form>
-
-        {/* Conversation Preferences */}
-        <section id="profile-preferences" className="panel space-y-4 p-6">
-          <div className="flex items-center gap-2.5">
-            <Sparkles size={18} className="text-champagne" />
-            <h3 className="font-serif text-2xl text-ivory">Conversation preferences</h3>
-          </div>
-
-          <div className="space-y-2">
-            <span className="flex items-center gap-1.5 text-xs font-medium text-lavender">
-              <Languages size={13} className="text-blush" />
-              Quick language preset
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {QUICK_LANGUAGES.map(item => (
-                <button
-                  key={item.code}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => updatePreferences({ language_preference: item.code })}
-                  className={`rounded-full border px-3 py-1 text-xs transition ${
-                    languagePreference === item.code
-                      ? 'border-[#C77D96] bg-[#C77D96] font-semibold text-[#17131E]'
-                      : 'border-white/15 bg-white/[0.03] text-ivory hover:border-rose/40'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <label className="block text-sm">
-            Default conversation mode
-            <select
-              className="input mt-2"
-              value={defaultMode}
-              disabled={busy}
-              onChange={e =>
-                updatePreferences({
-                  default_conversation_mode:
-                    e.target.value as ApiModels['PreferencesOutput']['default_conversation_mode'],
-                })
-              }
-            >
-              <option value="auto">Auto</option>
-              <option value="romantic">Romantic</option>
-              <option value="sensual_romance">Sensual Romance</option>
-              <option value="adult_intimacy" disabled={!adultOptIn}>
-                Adult Intimacy (18+){!adultOptIn ? ' — Opt-in required below' : ''}
-              </option>
-              <option value="playful">Playful</option>
-              <option value="deep_connection">Deep Connection</option>
-            </select>
-          </label>
-
-          <label className="block text-sm">
-            Preferred language
-            <select
-              className="input mt-2"
-              value={languagePreference}
-              disabled={busy}
-              onChange={e =>
-                updatePreferences({
-                  language_preference:
-                    e.target.value as ApiModels['PreferencesOutput']['language_preference'],
-                })
-              }
-            >
-              <option value="auto">Follow the conversation</option>
-              <option value="english">English</option>
-              <option value="hindi">Hindi</option>
-              <option value="hinglish">Hinglish</option>
-              <option value="gujarati">Gujarati</option>
-              <option value="marathi">Marathi</option>
-              <option value="punjabi">Punjabi</option>
-              <option value="bengali">Bengali</option>
-              <option value="tamil">Tamil</option>
-              <option value="telugu">Telugu</option>
-              <option value="urdu">Urdu</option>
-              <option value="spanish">Spanish</option>
-              <option value="french">French</option>
-              <option value="german">German</option>
-              <option value="portuguese">Portuguese</option>
-              <option value="arabic">Arabic</option>
-            </select>
-          </label>
-
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-charcoal/50 p-3 text-sm">
-            <input
-              type="checkbox"
-              checked={adultOptIn}
-              disabled={busy}
-              onChange={e =>
-                updatePreferences({
-                  adult_intimacy_opt_in: e.target.checked,
-                  ...(e.target.checked
-                    ? {}
-                    : defaultMode === 'adult_intimacy'
-                    ? { default_conversation_mode: 'auto' }
-                    : {}),
-                })
-              }
-              className="mt-1 accent-[#C77D96]"
-            />
-            <div>
-              <span className="inline-flex items-center gap-1.5 font-medium text-ivory">
-                <Flame size={14} className="text-rose" />
-                Adult Intimacy Mode (18+)
-              </span>
-              <p className="muted mt-1 text-xs leading-5">
-                Permits consensual adult relationship and intimacy discussions within companion roleplay. Can be turned off at any time.
-              </p>
-            </div>
-          </label>
-
-          <label className="flex cursor-pointer items-center gap-3 text-sm">
-            <input
-              type="checkbox"
-              checked={notifications}
-              disabled={busy}
-              onChange={e => updatePreferences({ release_notifications: e.target.checked })}
-              className="accent-[#C77D96]"
-            />
-            <span className="inline-flex items-center gap-1.5">
-              <Bell size={14} className="text-champagne" />
-              Release notifications
-            </span>
-          </label>
-        </section>
 
         {/* Security & Password Change */}
         <section id="profile-security" className="panel space-y-5 p-6">
@@ -572,9 +375,6 @@ export function AccountProfile() {
           </div>
         </section>
 
-        {/* Private Memory */}
-        <AccountPrivateMemory />
-
         {/* Privacy & Account Controls */}
         <section id="profile-privacy" className="panel space-y-4 p-6 md:col-span-2">
           <div className="flex items-center gap-2.5">
@@ -582,7 +382,7 @@ export function AccountProfile() {
             <h3 className="font-serif text-2xl text-ivory">Privacy &amp; account controls</h3>
           </div>
           <p className="muted text-xs leading-6">
-            Export a complete JSON copy of your profile, preferences, conversations, saved memories, and unlocks, or deactivate/delete your account. Confirm your current password below before running a sensitive action.
+            Deactivating your account revokes active sessions while retaining your profile for reactivation. Deleting your account permanently removes your primary data and revokes access immediately. Confirm your current password below before continuing.
           </p>
           <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
             <label className="block text-sm">
@@ -597,14 +397,6 @@ export function AccountProfile() {
               />
             </label>
             <div className="flex flex-wrap items-center gap-3">
-              <button
-                className="btn btn-outline inline-flex items-center gap-1.5"
-                disabled={busy || !password}
-                onClick={() => void downloadExport()}
-              >
-                <Download size={15} />
-                Download my data
-              </button>
               <button
                 disabled={busy || !password}
                 className="rounded-xl border border-white/15 px-4 py-2.5 text-xs font-medium text-blush transition hover:bg-white/5 disabled:opacity-40"
