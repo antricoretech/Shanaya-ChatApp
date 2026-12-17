@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, CalendarDays, MessageCircle, Search } from 'lucide-react';
+import { Bell, CalendarDays, LockKeyhole, MessageCircle, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../../lib/auth-context';
@@ -193,8 +193,20 @@ export function AccountDiscover() {
         <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
           {filtered.map(item => (
             <article key={item.id} className="panel overflow-hidden">
-              <div className="cover h-48 bg-plum">
-                {item.image_url && <img src={item.image_url} alt={item.title} />}
+              <div className="cover relative h-48 overflow-hidden bg-plum">
+                {item.image_url && (
+                  <img
+                    src={item.image_url}
+                    alt={item.title}
+                    className="h-full w-full scale-110 object-cover object-top blur-md brightness-75"
+                  />
+                )}
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/25 backdrop-blur-[2px]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-midnight/75 px-3 py-1 text-xs font-medium text-champagne shadow-lg">
+                    <LockKeyhole size={12} />
+                    Preview Locked
+                  </span>
+                </div>
                 <span className="absolute left-4 top-4 z-10 rounded-full bg-midnight/80 px-3 py-1 text-xs text-champagne">
                   {item.synthetic ? 'CURATED DROP' : 'COMING SOON'}
                 </span>
