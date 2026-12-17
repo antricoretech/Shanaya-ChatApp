@@ -57,30 +57,34 @@ async def seed() -> tuple[int, int]:
             for raw in ITEMS:
                 identifier, title, collection, kind, plan, description, color_a, color_b, duration = raw
                 key = f"synthetic-{identifier[-12:]}.svg"
-                content = svg(title, color_a, color_b)
                 path = root / key
-                if path.exists():
-                    if path.read_bytes() != content:
-                        raise RuntimeError("Existing local media asset differs from the seeded synthetic asset; no file was overwritten.")
-                else:
-                    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-                    with os.fdopen(descriptor, "wb") as stream:
-                        stream.write(content)
                 existing = await db.get(CatalogMedia, UUID(identifier))
                 if existing is None:
+                    content = svg(title, color_a, color_b)
+                    if not path.exists():
+                        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                        with os.fdopen(descriptor, "wb") as stream:
+                            stream.write(content)
                     db.add(CatalogMedia(id=UUID(identifier), title=title, collection=collection, kind=kind,
                         required_plan=plan, category=collection, description=description,
                         preview_asset_key=key, full_asset_key=key, content_type="image/svg+xml", duration=duration,
                         status="published", synthetic=True, provenance="Original synthetic local-development SVG illustration",
                         created_at=utcnow(), updated_at=utcnow()))
                     media_count += 1
-                elif existing.kind == "video" and kind == "photo" and not (existing.content_type or "").startswith("video/"):
-                    existing.kind = "photo"
-                    existing.duration = None
-                    if existing.collection == "Video Diaries":
-                        existing.collection = collection
-                        existing.category = collection
-                    existing.updated_at = utcnow()
+
+            # Fix any existing image-only CatalogMedia rows that were still tagged as video
+            video_rows = (await db.scalars(select(CatalogMedia).where(CatalogMedia.kind == "video"))).all()
+            for vrow in video_rows:
+                asset_name = (vrow.full_asset_key or vrow.preview_asset_key or "").lower()
+                is_video_file = asset_name.endswith((".mp4", ".webm", ".mov"))
+                if not is_video_file:
+                    vrow.kind = "photo"
+                    vrow.duration = None
+                    if vrow.collection == "Video Diaries":
+                        new_col = "Daily Moments" if vrow.title == "Sunday Diary" else "Date Night"
+                        vrow.collection = new_col
+                        vrow.category = new_col
+                    vrow.updated_at = utcnow()
             await db.flush()
             repo_moments_dir = Path(__file__).resolve().parents[5] / "public" / "moments"
             moments_dest_dir = root / "moments"
