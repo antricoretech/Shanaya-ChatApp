@@ -33,10 +33,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const siteName = globalCfg.extra_meta?.site_name || 'Shanaya';
   const titleTemplate = globalCfg.extra_meta?.title_template || '%s | Shanaya';
   const ogImage = globalCfg.og_image_url || '/shanaya-portrait.jpg';
-  const googleVerification =
-    globalCfg.extra_meta?.google_verification ||
-    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
-    'vEUNPrb7wM9jr7W9_gqBvN-bBU_wjEp7zrIoNgbaUKc';
   const bingVerification = globalCfg.extra_meta?.bing_verification || undefined;
 
   return {
@@ -87,13 +83,11 @@ export async function generateMetadata(): Promise<Metadata> {
         'max-video-preview': -1,
       },
     },
-    verification:
-      googleVerification || bingVerification
-        ? {
-            google: googleVerification,
-            other: bingVerification ? { 'msvalidate.01': bingVerification } : undefined,
-          }
-        : undefined,
+    verification: bingVerification
+      ? {
+          other: { 'msvalidate.01': bingVerification },
+        }
+      : undefined,
     icons: {
       icon: [
         { url: '/logo.svg', type: 'image/svg+xml' },
@@ -139,10 +133,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
 
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-WZS2F6VG';
   const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '';
+  const googleSiteVerification =
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || 'vEUNPrb7wM9jr7W9_gqBvN-bBU_wjEp7zrIoNgbaUKc';
 
   return (
     <html lang="en" className={`${plusJakarta.variable} ${cormorant.variable}`}>
       <head>
+        <meta name="google-site-verification" content={googleSiteVerification} />
         <script async src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`} />
         <script
           dangerouslySetInnerHTML={{
