@@ -134,7 +134,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     ],
   };
 
-  const gtmId = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-KLV83JKV';
+  const gtmId = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-WZS2F6VG';
   const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '';
 
   return (
