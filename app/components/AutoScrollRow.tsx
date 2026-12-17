@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 export function AutoScrollRow({
   children,
   className = '',
-  speed = 0.65,
+  speed = 0.75,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -31,10 +31,16 @@ export function AutoScrollRow({
           if (accum >= 1) {
             const step = Math.floor(accum);
             accum -= step;
-            if (el.scrollLeft + step >= maxScroll) {
-              el.scrollLeft = 0;
-            } else {
-              el.scrollLeft += step;
+            el.scrollLeft += step;
+
+            const first = el.firstElementChild as HTMLElement | null;
+            if (first) {
+              const gap = parseFloat(window.getComputedStyle(el).columnGap || '16') || 16;
+              const stride = first.offsetWidth + gap;
+              if (stride > 0 && el.scrollLeft >= stride) {
+                el.appendChild(first);
+                el.scrollLeft -= stride;
+              }
             }
           }
         }
@@ -55,7 +61,7 @@ export function AutoScrollRow({
       onTouchEnd={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
-      className={`scrollbar flex gap-4 overflow-x-auto pb-2 ${className}`}
+      className={`flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       {children}
     </div>
