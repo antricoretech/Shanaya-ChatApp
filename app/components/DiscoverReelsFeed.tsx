@@ -172,16 +172,27 @@ function DiscoverCard({
   };
 
   const handleShare = async () => {
-    const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/discover` : '/discover';
+    const shareUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/discover?post=${encodeURIComponent(post.id)}`
+        : `/discover?post=${encodeURIComponent(post.id)}`;
+    const isTouchDevice =
+      typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
     try {
-      if (navigator.share) {
-        await navigator.share({ title: post.title, text: post.caption, url: shareUrl });
+      if (isTouchDevice && navigator.share) {
+        await navigator.share({ title: post.title, url: shareUrl });
         return;
       }
       await navigator.clipboard?.writeText(shareUrl);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
-    } catch {}
+    } catch {
+      try {
+        await navigator.clipboard?.writeText(shareUrl);
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1800);
+      } catch {}
+    }
   };
 
   useEffect(() => {
@@ -399,6 +410,23 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || posts.length === 0) return;
+    const targetId = new URLSearchParams(window.location.search).get('post');
+    if (!targetId) return;
+    const idx = posts.findIndex((p) => p.id === targetId);
+    if (idx >= 0) {
+      setFilter('all');
+      setActiveSlide(idx);
+      const el = feedRef.current;
+      if (el) {
+        window.requestAnimationFrame(() => {
+          el.scrollTo({ top: idx * el.clientHeight, behavior: 'auto' });
+        });
+      }
+    }
+  }, [posts]);
 
   const filtered = useMemo(() => {
     if (filter === 'all') return posts;
