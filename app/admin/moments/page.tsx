@@ -10,6 +10,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Trash2,
   Upload,
   X,
@@ -56,6 +57,10 @@ export default function AdminMomentsPage() {
   const [previewFile, setPreviewFile] = useState<File | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiAspectRatio, setAiAspectRatio] = useState('3:4');
+  const [generatingAi, setGeneratingAi] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -82,7 +87,38 @@ export default function AdminMomentsPage() {
       if (e.key === 'Escape') setModalMode(null);
     };
     window.addEventListener('keydown', onEsc);
-    return () => window.removeEventListener('keydown', onEsc);
+    const handleGenerateAiMoment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGeneratingAi(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await adminFetch<any>('/media/generate', {
+        method: 'POST',
+        body: JSON.stringify({
+          title,
+          prompt: aiPrompt,
+          collection,
+          category,
+          required_plan: requiredPlan,
+          credit_price: Number(creditPrice || 0),
+          description,
+          status,
+          aspect_ratio: aiAspectRatio,
+        }),
+      });
+      setAiModalOpen(false);
+      setAiPrompt('');
+      setSuccess(`Generated Moment "${res.title}" with PixVerse (${res.model_used}).`);
+      fetchMedia();
+    } catch (err: any) {
+      setError(err.message || 'Failed to generate Moment with PixVerse.');
+    } finally {
+      setGeneratingAi(false);
+    }
+  };
+
+  return () => window.removeEventListener('keydown', onEsc);
   }, [modalMode]);
 
   const openCreateModal = () => {
@@ -192,19 +228,63 @@ export default function AdminMomentsPage() {
     [kindFilter, media, search, statusFilter]
   );
 
+  const handleGenerateAiMoment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGeneratingAi(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await adminFetch<any>('/media/generate', {
+        method: 'POST',
+        body: JSON.stringify({
+          title,
+          prompt: aiPrompt,
+          collection,
+          category,
+          required_plan: requiredPlan,
+          credit_price: Number(creditPrice || 0),
+          description,
+          status,
+          aspect_ratio: aiAspectRatio,
+        }),
+      });
+      setAiModalOpen(false);
+      setAiPrompt('');
+      setSuccess(`Generated Moment "${res.title}" with PixVerse (${res.model_used}).`);
+      fetchMedia();
+    } catch (err: any) {
+      setError(err.message || 'Failed to generate Moment with PixVerse.');
+    } finally {
+      setGeneratingAi(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Moments & Exclusive Content"
         subtitle="Upload, edit, publish, or archive exclusive photos and videos across Home and Moments"
         action={
-          <button
-            onClick={openCreateModal}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blush hover:bg-blush/90 text-ivory text-xs font-medium transition-colors"
-          >
-            <Plus size={16} />
-            <span>Upload Moment</span>
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => {
+                openCreateModal();
+                setModalMode(null);
+                setAiModalOpen(true);
+              }}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-champagne hover:brightness-110 text-midnight text-xs font-semibold transition-colors"
+            >
+              <Sparkles size={15} />
+              <span>Generate with PixVerse</span>
+            </button>
+            <button
+              onClick={openCreateModal}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blush hover:bg-blush/90 text-ivory text-xs font-medium transition-colors"
+            >
+              <Plus size={16} />
+              <span>Upload Moment</span>
+            </button>
+          </div>
         }
       />
 
@@ -291,7 +371,38 @@ export default function AdminMomentsPage() {
               ) : (
                 filtered.map((m) => {
                   const isPub = m.status === 'published';
-                  return (
+                  const handleGenerateAiMoment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGeneratingAi(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await adminFetch<any>('/media/generate', {
+        method: 'POST',
+        body: JSON.stringify({
+          title,
+          prompt: aiPrompt,
+          collection,
+          category,
+          required_plan: requiredPlan,
+          credit_price: Number(creditPrice || 0),
+          description,
+          status,
+          aspect_ratio: aiAspectRatio,
+        }),
+      });
+      setAiModalOpen(false);
+      setAiPrompt('');
+      setSuccess(`Generated Moment "${res.title}" with PixVerse (${res.model_used}).`);
+      fetchMedia();
+    } catch (err: any) {
+      setError(err.message || 'Failed to generate Moment with PixVerse.');
+    } finally {
+      setGeneratingAi(false);
+    }
+  };
+
+  return (
                     <tr key={m.id} className="hover:bg-white/5 transition-colors">
                       <td className="p-4">
                         <div className="flex items-center gap-3">
@@ -562,6 +673,142 @@ export default function AdminMomentsPage() {
                 className="px-4 py-2 rounded-xl bg-blush hover:bg-blush/90 text-xs font-medium text-ivory"
               >
                 {submitting ? 'Saving…' : modalMode === 'create' ? 'Upload Moment' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {aiModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Generate Moment with PixVerse"
+        >
+          <form
+            onSubmit={handleGenerateAiMoment}
+            className="w-full max-w-lg rounded-2xl bg-[#1d1527] border border-white/10 p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-serif text-xl text-ivory flex items-center gap-2">
+                <Sparkles size={18} className="text-champagne" />
+                <span>Generate Moment with PixVerse</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setAiModalOpen(false)}
+                className="text-lavender hover:text-ivory"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs text-lavender mb-1">Moment Title</label>
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Emerald Poolside Silk"
+                className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-sm text-ivory"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs text-lavender mb-1">PixVerse Image Prompt</label>
+              <textarea
+                rows={3}
+                required
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                placeholder="Describe Shanaya's outfit, setting, lighting, and expression..."
+                className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-sm text-ivory"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-lavender mb-1">Collection</label>
+                <input
+                  type="text"
+                  value={collection}
+                  onChange={(e) => setCollection(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-lavender mb-1">Category</label>
+                <input
+                  type="text"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-lavender mb-1">Required Plan</label>
+                <select
+                  value={requiredPlan}
+                  onChange={(e) => setRequiredPlan(e.target.value as any)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
+                >
+                  <option value="Free">Free</option>
+                  <option value="Premium">Premium</option>
+                  <option value="Premium Plus">Premium Plus</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-lavender mb-1">Credit Price (0 = Plan Only)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={creditPrice}
+                  onChange={(e) => setCreditPrice(Math.max(0, Number(e.target.value) || 0))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-lavender mb-1">Aspect Ratio</label>
+                <select
+                  value={aiAspectRatio}
+                  onChange={(e) => setAiAspectRatio(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
+                >
+                  <option value="3:4">3:4 (Portrait)</option>
+                  <option value="1:1">1:1 (Square)</option>
+                  <option value="4:5">4:5 (Feed)</option>
+                  <option value="16:9">16:9 (Wide)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-lavender mb-1">Status</label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as any)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
+                >
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setAiModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-lavender"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={generatingAi}
+                className="px-4 py-2 rounded-xl bg-champagne text-midnight text-xs font-semibold hover:brightness-110 disabled:opacity-50"
+              >
+                {generatingAi ? 'Generating…' : 'Generate & Save Moment'}
               </button>
             </div>
           </form>

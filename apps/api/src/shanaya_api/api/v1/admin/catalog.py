@@ -8,8 +8,9 @@ from datetime import datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from shanaya_api.auth.admin_security import AdminIdentity, log_admin_action, require_admin
@@ -225,6 +226,85 @@ async def create_media_item(
         )
 
     return {"status": "created", "id": str(media_id), "title": payload.title}
+
+
+class AdminMomentGenerateInput(BaseModel):
+    title: str = Field(min_length=2, max_length=120)
+    prompt: str = Field(min_length=5, max_length=1000)
+    collection: str = Field(default="Shanaya's Looks", max_length=80)
+    category: str = Field(default="lifestyle", max_length=60)
+    required_plan: str = "Free"
+    credit_price: int = Field(default=0, ge=0, le=50000)
+    description: str = Field(default="", max_length=500)
+    status: str = "published"
+    aspect_ratio: str = "3:4"
+
+
+@router.post("/media/generate")
+async def generate_media_item_with_pixverse(
+    request: Request,
+    payload: AdminMomentGenerateInput,
+    admin: AdminIdentity = Depends(require_admin("moments:write")),
+):
+    """Generate a Moments photo via PixVerse and save it to CatalogMedia."""
+    if payload.required_plan not in _VALID_PLANS:
+        raise ApiError(400, "invalid_plan", "Required plan must be Free, Premium, or Premium Plus.")
+    if payload.status not in _VALID_STATUSES:
+        raise ApiError(400, "invalid_status", "Status must be draft, published, or archived.")
+
+    from shanaya_api.discover_daily import generate_pixverse_image_bytes
+    from shanaya_api.runtime_settings import build_effective_settings
+
+    async with request.app.state.resources.sessions() as db, db.begin():
+        effective, _ = await build_effective_settings(request.app.state.settings, db)
+        if not getattr(effective, "ai_gen_moments_enabled", True):
+            raise ApiError(403, "ai_generation_disabled", "PixVerse AI generation for Moments is disabled in Admin Settings.")
+
+        raw_bytes, ext, model_used = await generate_pixverse_image_bytes(
+            payload.prompt.strip(),
+            effective,
+            aspect_ratio=payload.aspect_ratio or getattr(effective, "ai_gen_default_aspect_ratio", "3:4"),
+        )
+        media_root = effective.media_storage_dir.resolve()
+        media_id = uuid4()
+        asset_key = f"moments/{media_id}{ext}"
+        _write_asset_bytes(media_root, asset_key, raw_bytes)
+        guessed, _ = mimetypes.guess_type(asset_key)
+        now = utcnow()
+        item = CatalogMedia(
+            id=media_id,
+            title=payload.title.strip(),
+            collection=payload.collection.strip() or "Shanaya's Looks",
+            kind="photo",
+            category=payload.category.strip() or "lifestyle",
+            description=(payload.description or "").strip() or payload.title.strip(),
+            required_plan=payload.required_plan,
+            credit_price=max(0, int(payload.credit_price or 0)),
+            preview_asset_key=asset_key,
+            full_asset_key=asset_key,
+            content_type=guessed or "image/jpeg",
+            status=payload.status,
+            synthetic=False,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(item)
+        await log_admin_action(
+            db,
+            admin,
+            "media_ai_generate",
+            "catalog_media",
+            str(media_id),
+            {"title": item.title, "model_used": model_used, "status": item.status},
+            request,
+        )
+    return {
+        "status": item.status,
+        "id": str(media_id),
+        "title": item.title,
+        "model_used": model_used,
+        "preview_url": f"/api/v1/admin/media/{media_id}/preview",
+    }
 
 
 @router.post("/media/upload")
@@ -658,6 +738,104 @@ async def archive_release_item(
     return {"status": "archived", "id": str(release_id)}
 
 
+class AdminReleaseGenerateInput(BaseModel):
+    title: str = Field(min_length=2, max_length=120)
+    prompt: str = Field(min_length=5, max_length=1000)
+    kind: str = Field(default="Photo collection", max_length=60)
+    category: str = Field(default="Stories", max_length=60)
+    release_at: str | None = None
+    required_plan: str = "Free"
+    description: str = Field(default="", max_length=500)
+    status: str = "scheduled"
+    aspect_ratio: str = "3:4"
+
+
+@router.post("/releases/generate")
+async def generate_release_with_pixverse(
+    request: Request,
+    payload: AdminReleaseGenerateInput,
+    admin: AdminIdentity = Depends(require_admin("discover:write")),
+):
+    """Generate a Release cover image via PixVerse and create the scheduled/published Release."""
+    if payload.required_plan not in _VALID_PLANS:
+        raise ApiError(400, "invalid_plan", "Required plan must be Free, Premium, or Premium Plus.")
+    if payload.status not in _VALID_RELEASE_STATUSES:
+        raise ApiError(400, "invalid_status", "Status must be draft, scheduled, published, or archived.")
+
+    from datetime import timedelta
+    from shanaya_api.discover_daily import generate_pixverse_image_bytes
+    from shanaya_api.runtime_settings import build_effective_settings
+
+    now = utcnow()
+    if payload.release_at and payload.release_at.strip():
+        try:
+            release_dt = datetime.fromisoformat(payload.release_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ApiError(400, "invalid_release_at", "Invalid release_at timestamp.") from exc
+    else:
+        release_dt = now + timedelta(days=1)
+
+    async with request.app.state.resources.sessions() as db, db.begin():
+        effective, _ = await build_effective_settings(request.app.state.settings, db)
+        if not getattr(effective, "ai_gen_releases_enabled", True):
+            raise ApiError(403, "ai_generation_disabled", "PixVerse AI generation for Releases is disabled in Admin Settings.")
+
+        raw_bytes, ext, model_used = await generate_pixverse_image_bytes(
+            payload.prompt.strip(),
+            effective,
+            aspect_ratio=payload.aspect_ratio or getattr(effective, "ai_gen_default_aspect_ratio", "3:4"),
+        )
+        media_root = effective.media_storage_dir.resolve()
+        rel_id = uuid4()
+        hero_key = f"releases/{rel_id}{ext}"
+        _write_asset_bytes(media_root, hero_key, raw_bytes)
+        rel = Release(
+            id=rel_id,
+            title=payload.title.strip(),
+            kind=payload.kind.strip() or "Photo collection",
+            category=payload.category.strip() or "Stories",
+            release_at=release_dt,
+            required_plan=payload.required_plan,
+            description=(payload.description or "").strip() or payload.title.strip(),
+            hero_asset_key=hero_key,
+            status=payload.status,
+            synthetic=False,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(rel)
+        await log_admin_action(
+            db,
+            admin,
+            "release_ai_generate",
+            "release",
+            str(rel_id),
+            {"title": rel.title, "model_used": model_used, "status": rel.status},
+            request,
+        )
+    return {"status": rel.status, "id": str(rel_id), "title": rel.title, "model_used": model_used}
+
+
+class AdminDiscoverConfigInput(BaseModel):
+    enabled: bool | None = None
+    auto_publish: bool | None = None
+    posts_per_day: int | None = Field(default=None, ge=1, le=4)
+    interval_hours: int | None = Field(default=None, ge=1, le=12)
+    start_time_ist: str | None = Field(default=None, max_length=10)
+    ai_gen_discover_enabled: bool | None = None
+    ai_gen_moments_enabled: bool | None = None
+    ai_gen_releases_enabled: bool | None = None
+    ai_gen_default_aspect_ratio: str | None = None
+
+
+class AdminDiscoverGenerateInput(BaseModel):
+    prompt: str | None = Field(default=None, max_length=1000)
+    title: str | None = Field(default=None, max_length=90)
+    caption: str | None = Field(default=None, max_length=400)
+    status: str | None = None
+    aspect_ratio: str | None = None
+
+
 @router.get("/discover/posts")
 async def list_admin_discover_posts(request: Request, admin: AdminIdentity = Depends(require_admin("discover:read"))):
     media_root = request.app.state.settings.media_storage_dir.resolve()
@@ -666,30 +844,101 @@ async def list_admin_discover_posts(request: Request, admin: AdminIdentity = Dep
 
 @router.get("/discover/daily-status")
 async def get_daily_discover_status(request: Request, admin: AdminIdentity = Depends(require_admin("discover:read"))):
-    from shanaya_api.discover_daily import _get_setting_value
-    settings = request.app.state.settings
+    from datetime import datetime
+    from shanaya_api.discover_daily import IST, _get_setting_value, compute_daily_ist_slots
+    from shanaya_api.runtime_settings import build_effective_settings
+
     async with request.app.state.resources.sessions() as db:
-        enabled = bool(await _get_setting_value(db, settings, "discover_daily_enabled", False))
-        auto_publish = bool(await _get_setting_value(db, settings, "discover_daily_auto_publish", True))
-        last_run = await _get_setting_value(db, settings, "discover_daily_last_run_ist", None)
+        effective, _ = await build_effective_settings(request.app.state.settings, db)
+        enabled = bool(getattr(effective, "discover_daily_enabled", False))
+        auto_publish = bool(getattr(effective, "discover_daily_auto_publish", True))
+        posts_per_day = int(getattr(effective, "discover_daily_posts_per_day", 3) or 3)
+        interval_hours = int(getattr(effective, "discover_daily_interval_hours", 6) or 6)
+        start_time_ist = str(getattr(effective, "discover_daily_start_time_ist", "00:15") or "00:15")
+        last_run = await _get_setting_value(db, effective, "discover_daily_last_run_ist", None)
+        today_ist = datetime.now(IST).strftime("%Y-%m-%d")
+        completed_raw = await _get_setting_value(db, effective, "discover_daily_completed_slots_ist", [])
+        completed_today = [
+            str(x) for x in (completed_raw if isinstance(completed_raw, list) else [])
+            if str(x).startswith(f"{today_ist}#")
+        ]
+    slots = compute_daily_ist_slots(start_time_ist, posts_per_day, interval_hours)
+    slots_ist = [dt.strftime("%H:%M IST") for dt in slots]
     return {
         "enabled": enabled,
         "auto_publish": auto_publish,
-        "image_provider_mode": getattr(settings, "image_provider_mode", "disabled"),
-        "pixverse_image_model": getattr(settings, "pixverse_image_model", "seedream-4.0"),
-        "schedule_ist": "00:15 IST (Daily)",
+        "posts_per_day": posts_per_day,
+        "interval_hours": interval_hours,
+        "start_time_ist": start_time_ist,
+        "slots_ist": slots_ist,
+        "completed_slots_today": len(completed_today),
+        "image_provider_mode": getattr(effective, "image_provider_mode", "disabled"),
+        "pixverse_image_model": getattr(effective, "pixverse_image_model", "seedream-4.0"),
+        "ai_gen_discover_enabled": bool(getattr(effective, "ai_gen_discover_enabled", True)),
+        "ai_gen_moments_enabled": bool(getattr(effective, "ai_gen_moments_enabled", True)),
+        "ai_gen_releases_enabled": bool(getattr(effective, "ai_gen_releases_enabled", True)),
+        "ai_gen_default_aspect_ratio": str(getattr(effective, "ai_gen_default_aspect_ratio", "3:4")),
+        "schedule_ist": f"{' · '.join(slots_ist)} ({len(slots)}/day, every {interval_hours}h)",
         "last_run_ist": last_run,
     }
+
+
+@router.put("/discover/daily-config")
+async def update_daily_discover_config(
+    request: Request,
+    payload: AdminDiscoverConfigInput,
+    admin: AdminIdentity = Depends(require_admin("discover:write")),
+):
+    from shanaya_api.discover_daily import _set_setting_value
+    from shanaya_api.runtime_settings import apply_runtime_settings_to_app
+
+    async with request.app.state.resources.sessions() as db, db.begin():
+        mapping = {
+            "discover_daily_enabled": payload.enabled,
+            "discover_daily_auto_publish": payload.auto_publish,
+            "discover_daily_posts_per_day": payload.posts_per_day,
+            "discover_daily_interval_hours": payload.interval_hours,
+            "discover_daily_start_time_ist": payload.start_time_ist.strip() if payload.start_time_ist else None,
+            "ai_gen_discover_enabled": payload.ai_gen_discover_enabled,
+            "ai_gen_moments_enabled": payload.ai_gen_moments_enabled,
+            "ai_gen_releases_enabled": payload.ai_gen_releases_enabled,
+            "ai_gen_default_aspect_ratio": payload.ai_gen_default_aspect_ratio,
+        }
+        updated_keys = []
+        for key, value in mapping.items():
+            if value is not None:
+                await _set_setting_value(db, key, value)
+                updated_keys.append(key)
+        await apply_runtime_settings_to_app(request.app, db)
+        await log_admin_action(
+            db,
+            admin,
+            "discover_daily_config_update",
+            "runtime_settings",
+            "discover_schedule",
+            {"updated_keys": updated_keys},
+            request,
+        )
+    return await get_daily_discover_status(request, admin)
 
 
 @router.post("/discover/generate-daily")
 async def trigger_daily_discover_now(
     request: Request,
+    payload: AdminDiscoverGenerateInput | None = Body(default=None),
     admin: AdminIdentity = Depends(require_admin("discover:write")),
 ):
     from shanaya_api.discover_daily import generate_and_save_daily_discover_post
     async with request.app.state.resources.sessions() as db, db.begin():
-        post = await generate_and_save_daily_discover_post(db, request.app.state.settings)
+        post = await generate_and_save_daily_discover_post(
+            db,
+            request.app.state.settings,
+            force_status=payload.status if payload and payload.status in _VALID_STATUSES else None,
+            custom_prompt=payload.prompt if payload else None,
+            custom_title=payload.title if payload else None,
+            custom_caption=payload.caption if payload else None,
+            aspect_ratio=payload.aspect_ratio if payload else None,
+        )
         await log_admin_action(
             db,
             admin,

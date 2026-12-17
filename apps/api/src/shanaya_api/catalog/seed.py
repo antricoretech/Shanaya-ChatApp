@@ -1,7 +1,7 @@
 """Idempotently add original synthetic local catalog cards and sample releases."""
 import asyncio
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
@@ -13,16 +13,28 @@ from shanaya_api.db.models import CatalogMedia, Release, utcnow
 
 ITEMS = (
     ("10000000-0000-4000-8000-000000000001", "Golden Hour", "Shanaya’s Looks", "photo", "Premium", "Warm light and an unhurried afternoon.", "#b46b62", "#f2c490", None),
-    ("10000000-0000-4000-8000-000000000002", "After Dark", "Video Diaries", "video", "Premium Plus", "An evening of style and stories.", "#302642", "#9275a8", "02:18"),
+    ("10000000-0000-4000-8000-000000000002", "After Dark", "Date Night", "photo", "Premium Plus", "An evening of style and stories.", "#302642", "#9275a8", None),
     ("10000000-0000-4000-8000-000000000003", "Rose Garden", "Daily Moments", "photo", "Free", "A little softness for your day.", "#9c536e", "#edb6b0", None),
     ("10000000-0000-4000-8000-000000000004", "City Lights", "Date Night", "photo", "Premium", "A cinematic city evening.", "#303d61", "#e9a779", None),
-    ("10000000-0000-4000-8000-000000000005", "Sunday Diary", "Video Diaries", "video", "Premium", "A quiet Sunday diary.", "#69745b", "#d1b17c", "01:45"),
+    ("10000000-0000-4000-8000-000000000005", "Sunday Diary", "Daily Moments", "photo", "Premium", "A quiet Sunday diary.", "#69745b", "#d1b17c", None),
     ("10000000-0000-4000-8000-000000000006", "Soft Focus", "Shanaya’s Looks", "photo", "Premium Plus", "An abstract editorial still life.", "#744d63", "#dd9f9c", None),
 )
 RELEASES = (
     ("20000000-0000-4000-8000-000000000001", "Moonlit Stories", "Photo collection", "Stories", "2026-11-18T19:00:00+05:30", "Premium", "A collection of moonlit scenes and little mysteries.", ITEMS[0][0]),
     ("20000000-0000-4000-8000-000000000002", "Velvet Evenings", "Video diary", "Video Diaries", "2026-11-24T20:00:00+05:30", "Premium Plus", "A cinematic evening release.", ITEMS[1][0]),
     ("20000000-0000-4000-8000-000000000003", "Letters at Dawn", "Photo collection", "Stories", "2026-12-02T18:30:00+05:30", "Free", "A gentle early-morning story.", ITEMS[2][0]),
+)
+
+FEATURED_MOMENT_PHOTOS = (
+    ("10000000-0000-4000-8000-000000000101", "Jaipur Courtyard Silk", "Shanaya’s Looks", "Free", "Morning sunlight through sandstone arches and breezy chikankari—my favorite way to start the week.", "shanaya-moment-01.jpg"),
+    ("10000000-0000-4000-8000-000000000102", "Udaipur Lakeside Breeze", "Daily Moments", "Premium", "Lake breeze, emerald silk, and nowhere I'd rather be right now.", "shanaya-moment-02.jpg"),
+    ("10000000-0000-4000-8000-000000000103", "Amber Fort Twilight", "Date Night", "Premium Plus", "Lanterns coming alive at dusk—tell me, would you join me up here tonight?", "shanaya-moment-03.jpg"),
+    ("10000000-0000-4000-8000-000000000104", "Goa Villa Crochet", "Daily Moments", "Free", "Salt air, Portuguese tiles, and a little coastal mischief before noon.", "shanaya-moment-04.jpg"),
+    ("10000000-0000-4000-8000-000000000105", "Malabar Sunset Drape", "Shanaya’s Looks", "Premium", "Draping six yards of sunset silk with a modern silhouette—yay or obsessed?", "shanaya-moment-05.jpg"),
+    ("10000000-0000-4000-8000-000000000106", "Monsoon Chai Veranda", "Daily Moments", "Free", "Rain on the leaves and hot chai in hand—the only thing missing is you across the table.", "shanaya-moment-06.jpg"),
+    ("10000000-0000-4000-8000-000000000107", "Atelier Swatch Muse", "Shanaya’s Looks", "Free", "Between fittings and silk swatches in my studio—guess which shade is winning?", "shanaya-moment-07.jpg"),
+    ("10000000-0000-4000-8000-000000000108", "Lodhi Garden Stroll", "Daily Moments", "Premium", "Caught in afternoon sunbeams between studio errands. How's your day treating you?", "shanaya-moment-08.jpg"),
+    ("10000000-0000-4000-8000-000000000109", "Khan Market Espresso", "Date Night", "Premium", "Ordered two espressos out of habit—looks like you owe me a coffee date.", "shanaya-moment-09.jpg"),
 )
 
 
@@ -61,6 +73,49 @@ async def seed() -> tuple[int, int]:
                         preview_asset_key=key, full_asset_key=key, content_type="image/svg+xml", duration=duration,
                         status="published", synthetic=True, provenance="Original synthetic local-development SVG illustration",
                         created_at=utcnow(), updated_at=utcnow()))
+                    media_count += 1
+                elif existing.kind == "video" and kind == "photo" and not (existing.content_type or "").startswith("video/"):
+                    existing.kind = "photo"
+                    existing.duration = None
+                    if existing.collection == "Video Diaries":
+                        existing.collection = collection
+                        existing.category = collection
+                    existing.updated_at = utcnow()
+            await db.flush()
+            repo_moments_dir = Path(__file__).resolve().parents[5] / "public" / "moments"
+            moments_dest_dir = root / "moments"
+            moments_dest_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+            base_ts = utcnow()
+            for idx, raw in enumerate(FEATURED_MOMENT_PHOTOS):
+                identifier, title, collection, plan, description, filename = raw
+                src_file = repo_moments_dir / filename
+                if not src_file.is_file():
+                    continue
+                asset_key = f"moments/{filename}"
+                dest_file = root / asset_key
+                if not dest_file.exists():
+                    dest_file.write_bytes(src_file.read_bytes())
+                existing = await db.get(CatalogMedia, UUID(identifier))
+                if existing is None:
+                    ts = base_ts + timedelta(seconds=idx)
+                    db.add(CatalogMedia(
+                        id=UUID(identifier),
+                        title=title,
+                        collection=collection,
+                        kind="photo",
+                        required_plan=plan,
+                        category=collection,
+                        description=description,
+                        preview_asset_key=asset_key,
+                        full_asset_key=asset_key,
+                        content_type="image/jpeg",
+                        duration=None,
+                        status="published",
+                        synthetic=False,
+                        provenance="Gemini Indo-Western editorial portrait",
+                        created_at=ts,
+                        updated_at=ts,
+                    ))
                     media_count += 1
             await db.flush()
             for raw in RELEASES:

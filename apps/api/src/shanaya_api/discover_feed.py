@@ -142,22 +142,42 @@ def upload_dir(media_root: Path) -> Path:
     return d
 
 
+def _parse_created_at_ts(value: Any) -> float:
+    if not isinstance(value, str) or not value.strip():
+        return 0.0
+    try:
+        dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except ValueError:
+        return 0.0
+
+
+def sort_discover_posts_newest_first(posts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return Discover posts ordered newest-first by created_at (ties preserve list order)."""
+    indexed = list(enumerate(posts))
+    indexed.sort(key=lambda pair: (-_parse_created_at_ts(pair[1].get("created_at")), pair[0]))
+    return [item for _, item in indexed]
+
+
 def load_discover_posts(media_root: Path) -> list[dict[str, Any]]:
     path = _store_path(media_root)
     if not path.is_file():
-        return [dict(item) for item in DEFAULT_DISCOVER_POSTS]
+        return sort_discover_posts_newest_first([dict(item) for item in DEFAULT_DISCOVER_POSTS])
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(data, list):
-            return data
+            return sort_discover_posts_newest_first(data)
     except Exception:
         pass
-    return [dict(item) for item in DEFAULT_DISCOVER_POSTS]
+    return sort_discover_posts_newest_first([dict(item) for item in DEFAULT_DISCOVER_POSTS])
 
 
 def save_discover_posts(media_root: Path, posts: list[dict[str, Any]]) -> None:
     media_root.mkdir(parents=True, exist_ok=True)
-    _store_path(media_root).write_text(json.dumps(posts, indent=2), encoding="utf-8")
+    ordered = sort_discover_posts_newest_first(posts)
+    _store_path(media_root).write_text(json.dumps(ordered, indent=2), encoding="utf-8")
 
 
 def new_post_id() -> str:

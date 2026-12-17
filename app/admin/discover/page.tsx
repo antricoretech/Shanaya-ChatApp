@@ -16,6 +16,7 @@ import {
   Upload,
   Edit3,
   Sparkles,
+  SlidersHorizontal,
 } from 'lucide-react';
 import Link from 'next/link';
 import { adminFetch } from '../../../lib/admin-client';
@@ -54,12 +55,38 @@ export default function AdminDiscoverPage() {
   const [dailyStatus, setDailyStatus] = useState<{
     enabled: boolean;
     auto_publish: boolean;
+    posts_per_day: number;
+    interval_hours: number;
+    start_time_ist: string;
+    slots_ist: string[];
+    completed_slots_today: number;
     image_provider_mode: string;
     pixverse_image_model: string;
+    ai_gen_discover_enabled: boolean;
+    ai_gen_releases_enabled: boolean;
+    ai_gen_default_aspect_ratio: string;
     schedule_ist: string;
     last_run_ist: string | null;
   } | null>(null);
   const [generatingDaily, setGeneratingDaily] = useState(false);
+  const [configOpen, setConfigOpen] = useState(false);
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [cfgEnabled, setCfgEnabled] = useState(false);
+  const [cfgAutoPublish, setCfgAutoPublish] = useState(true);
+  const [cfgPostsPerDay, setCfgPostsPerDay] = useState(3);
+  const [cfgIntervalHours, setCfgIntervalHours] = useState(6);
+  const [cfgStartTimeIst, setCfgStartTimeIst] = useState('00:15');
+  const [cfgAspectRatio, setCfgAspectRatio] = useState('3:4');
+  const [customDiscoverPrompt, setCustomDiscoverPrompt] = useState('');
+  const [aiReleaseModalOpen, setAiReleaseModalOpen] = useState(false);
+  const [aiRelTitle, setAiRelTitle] = useState('');
+  const [aiRelPrompt, setAiRelPrompt] = useState('');
+  const [aiRelKind, setAiRelKind] = useState('Photo collection');
+  const [aiRelCategory, setAiRelCategory] = useState('Stories');
+  const [aiRelPlan, setAiRelPlan] = useState<'Free' | 'Premium' | 'Premium Plus'>('Premium');
+  const [aiRelStatus, setAiRelStatus] = useState<'scheduled' | 'published' | 'draft'>('scheduled');
+  const [aiRelAspectRatio, setAiRelAspectRatio] = useState('3:4');
+  const [generatingRelease, setGeneratingRelease] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Release schedule modal state
@@ -100,7 +127,15 @@ export default function AdminDiscoverPage() {
       .then(([relRes, postRes, dailyRes]) => {
         setReleases(relRes);
         setPosts(postRes);
-        if (dailyRes) setDailyStatus(dailyRes);
+        if (dailyRes) {
+          setDailyStatus(dailyRes);
+          setCfgEnabled(Boolean(dailyRes.enabled));
+          setCfgAutoPublish(Boolean(dailyRes.auto_publish));
+          setCfgPostsPerDay(Number(dailyRes.posts_per_day || 3));
+          setCfgIntervalHours(Number(dailyRes.interval_hours || 6));
+          setCfgStartTimeIst(String(dailyRes.start_time_ist || '00:15'));
+          setCfgAspectRatio(String(dailyRes.ai_gen_default_aspect_ratio || '3:4'));
+        }
         setLoading(false);
       })
       .catch((err) => {
@@ -305,13 +340,78 @@ export default function AdminDiscoverPage() {
     setError(null);
     setSuccess(null);
     try {
-      const post = await adminFetch<any>('/discover/generate-daily', { method: 'POST' });
-      setSuccess(`Generated "${post.title}" via ${post.provider_used || 'AI'} (${post.status}).`);
+      const body = customDiscoverPrompt.trim()
+        ? { prompt: customDiscoverPrompt.trim(), aspect_ratio: cfgAspectRatio }
+        : { aspect_ratio: cfgAspectRatio };
+      const post = await adminFetch<any>('/discover/generate-daily', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      setSuccess(`Generated "${post.title}" via ${post.provider_used || 'PixVerse'} (${post.status}).`);
+      setCustomDiscoverPrompt('');
       fetchAll();
     } catch (err: any) {
       setError(err.message || 'Failed to generate daily Discover post.');
     } finally {
       setGeneratingDaily(false);
+    }
+  };
+
+  const handleSaveScheduleConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingConfig(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const updated = await adminFetch<any>('/discover/daily-config', {
+        method: 'PUT',
+        body: JSON.stringify({
+          enabled: cfgEnabled,
+          auto_publish: cfgAutoPublish,
+          posts_per_day: cfgPostsPerDay,
+          interval_hours: cfgIntervalHours,
+          start_time_ist: cfgStartTimeIst,
+          ai_gen_default_aspect_ratio: cfgAspectRatio,
+        }),
+      });
+      setDailyStatus(updated);
+      setConfigOpen(false);
+      setSuccess(`Saved Discover schedule: ${updated.schedule_ist}.`);
+    } catch (err: any) {
+      setError(err.message || 'Failed to save Discover schedule.');
+    } finally {
+      setSavingConfig(false);
+    }
+  };
+
+  const handleGenerateAiRelease = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGeneratingRelease(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await adminFetch<any>('/releases/generate', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: aiRelTitle,
+          prompt: aiRelPrompt,
+          kind: aiRelKind,
+          category: aiRelCategory,
+          release_at: releaseAt ? new Date(releaseAt).toISOString() : null,
+          required_plan: aiRelPlan,
+          status: aiRelStatus,
+          aspect_ratio: aiRelAspectRatio,
+        }),
+      });
+      setAiReleaseModalOpen(false);
+      setAiRelTitle('');
+      setAiRelPrompt('');
+      setSuccess(`Generated Release "${res.title}" with PixVerse (${res.model_used}).`);
+      fetchAll();
+    } catch (err: any) {
+      setError(err.message || 'Failed to generate Release with PixVerse.');
+    } finally {
+      setGeneratingRelease(false);
     }
   };
 
@@ -347,6 +447,15 @@ export default function AdminDiscoverPage() {
               <Plus size={15} />
               <span>Schedule Release</span>
             </button>
+            {dailyStatus?.ai_gen_releases_enabled !== false && (
+              <button
+                onClick={() => setAiReleaseModalOpen(true)}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-champagne/90 hover:bg-champagne text-midnight text-xs font-semibold transition-colors"
+              >
+                <Sparkles size={15} />
+                <span>AI Generate Release</span>
+              </button>
+            )}
           </div>
         }
       />
@@ -359,33 +468,118 @@ export default function AdminDiscoverPage() {
       />
 
       {dailyStatus && (
-        <div className="rounded-2xl bg-[#1d1527] border border-white/10 p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Sparkles size={16} className="text-champagne" />
-              <h2 className="font-serif text-lg text-ivory">Daily AI Discover Post ({dailyStatus.schedule_ist})</h2>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono uppercase ${dailyStatus.enabled ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-lavender'}`}>
-                {dailyStatus.enabled ? 'Scheduled' : 'Paused'}
-              </span>
+        <div className="rounded-2xl bg-[#1d1527] border border-white/10 p-5 space-y-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Sparkles size={16} className="text-champagne" />
+                <h2 className="font-serif text-lg text-ivory">AI Discover Auto-Schedule ({dailyStatus.schedule_ist})</h2>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono uppercase ${dailyStatus.enabled ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-lavender'}`}>
+                  {dailyStatus.enabled ? 'Scheduled' : 'Paused'}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/5 text-lavender">
+                  Today: {dailyStatus.completed_slots_today ?? 0}/{dailyStatus.posts_per_day ?? 3}
+                </span>
+              </div>
+              <p className="text-xs text-lavender">
+                Provider: PixVerse ({dailyStatus.image_provider_mode} · {dailyStatus.pixverse_image_model}) · Mode: {dailyStatus.auto_publish ? 'Auto-publish' : 'Draft'}
+                {dailyStatus.last_run_ist ? ` · Last run: ${dailyStatus.last_run_ist}` : ''}
+              </p>
             </div>
-            <p className="text-xs text-lavender">
-              Provider: PixVerse ({dailyStatus.image_provider_mode} · {dailyStatus.pixverse_image_model}) · Mode: {dailyStatus.auto_publish ? 'Auto-publish' : 'Draft'}
-              {dailyStatus.last_run_ist ? ` · Last run: ${dailyStatus.last_run_ist}` : ''}
-            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setConfigOpen((v) => !v)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-ivory"
+              >
+                <SlidersHorizontal size={14} />
+                <span>{configOpen ? 'Hide Schedule' : 'Configure Schedule'}</span>
+              </button>
+              <Link href="/admin/settings" className="px-3 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-ivory">
+                Image Settings
+              </Link>
+              <button
+                onClick={handleGenerateDailyNow}
+                disabled={generatingDaily || dailyStatus.ai_gen_discover_enabled === false}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-champagne text-midnight text-xs font-semibold hover:brightness-110 disabled:opacity-50"
+              >
+                <Sparkles size={14} />
+                <span>{generatingDaily ? 'Generating…' : 'Generate Post Now'}</span>
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/admin/settings" className="px-3 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-ivory">
-              Image Settings
-            </Link>
-            <button
-              onClick={handleGenerateDailyNow}
-              disabled={generatingDaily}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-champagne text-midnight text-xs font-semibold hover:brightness-110 disabled:opacity-50"
-            >
-              <Sparkles size={14} />
-              <span>{generatingDaily ? 'Generating…' : 'Generate Post Now'}</span>
-            </button>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={customDiscoverPrompt}
+              onChange={(e) => setCustomDiscoverPrompt(e.target.value)}
+              placeholder="Optional custom scene prompt for Generate Post Now (leave blank for AI-planned scene)…"
+              className="flex-1 px-3 py-2 rounded-xl bg-[#150f1d] border border-white/10 text-xs text-ivory placeholder:text-lavender/60"
+            />
           </div>
+
+          {configOpen && (
+            <form onSubmit={handleSaveScheduleConfig} className="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+              <label className="flex items-center gap-2 text-xs text-ivory py-2">
+                <input
+                  type="checkbox"
+                  checked={cfgEnabled}
+                  onChange={(e) => setCfgEnabled(e.target.checked)}
+                  className="rounded border-white/20"
+                />
+                <span>Enable Auto-Post</span>
+              </label>
+              <label className="flex items-center gap-2 text-xs text-ivory py-2">
+                <input
+                  type="checkbox"
+                  checked={cfgAutoPublish}
+                  onChange={(e) => setCfgAutoPublish(e.target.checked)}
+                  className="rounded border-white/20"
+                />
+                <span>Auto-Publish</span>
+              </label>
+              <div>
+                <label className="block text-[11px] text-lavender mb-1">Posts / Day (1-4)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={4}
+                  value={cfgPostsPerDay}
+                  onChange={(e) => setCfgPostsPerDay(Math.max(1, Math.min(4, Number(e.target.value) || 3)))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#150f1d] border border-white/10 text-xs text-ivory"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-lavender mb-1">Interval (Hours)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={12}
+                  value={cfgIntervalHours}
+                  onChange={(e) => setCfgIntervalHours(Math.max(1, Math.min(12, Number(e.target.value) || 6)))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#150f1d] border border-white/10 text-xs text-ivory"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-lavender mb-1">First Slot (IST HH:MM)</label>
+                <input
+                  type="text"
+                  value={cfgStartTimeIst}
+                  onChange={(e) => setCfgStartTimeIst(e.target.value)}
+                  placeholder="00:15"
+                  className="w-full px-3 py-2 rounded-xl bg-[#150f1d] border border-white/10 text-xs text-ivory"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={savingConfig}
+                className="px-4 py-2 rounded-xl bg-blush text-midnight text-xs font-semibold hover:bg-blush/90 disabled:opacity-50"
+              >
+                {savingConfig ? 'Saving…' : 'Save Schedule'}
+              </button>
+            </form>
+          )}
         </div>
       )}
 
@@ -873,6 +1067,146 @@ export default function AdminDiscoverPage() {
                 className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-medium text-ivory"
               >
                 {submitting ? 'Saving…' : editingReleaseId ? 'Save Changes' : 'Schedule Drop'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* AI Generate Release Modal */}
+      {aiReleaseModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="AI Generate Release"
+        >
+          <form
+            onSubmit={handleGenerateAiRelease}
+            className="w-full max-w-lg rounded-2xl bg-[#1d1527] border border-white/10 p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-serif text-xl text-ivory flex items-center gap-2">
+                <Sparkles size={18} className="text-champagne" />
+                <span>AI Generate Release (PixVerse)</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setAiReleaseModalOpen(false)}
+                className="text-lavender hover:text-ivory"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs text-lavender mb-1">Release Title</label>
+              <input
+                type="text"
+                required
+                value={aiRelTitle}
+                onChange={(e) => setAiRelTitle(e.target.value)}
+                placeholder="e.g. Midnight Velvet Terrace"
+                className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-sm text-ivory"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs text-lavender mb-1">PixVerse Image Prompt</label>
+              <textarea
+                rows={3}
+                required
+                value={aiRelPrompt}
+                onChange={(e) => setAiRelPrompt(e.target.value)}
+                placeholder="Describe outfit, location, lighting, and mood..."
+                className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-sm text-ivory"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-lavender mb-1">Kind</label>
+                <input
+                  type="text"
+                  value={aiRelKind}
+                  onChange={(e) => setAiRelKind(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-lavender mb-1">Category</label>
+                <input
+                  type="text"
+                  value={aiRelCategory}
+                  onChange={(e) => setAiRelCategory(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-lavender mb-1">Required Plan</label>
+                <select
+                  value={aiRelPlan}
+                  onChange={(e) => setAiRelPlan(e.target.value as any)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
+                >
+                  <option value="Free">Free</option>
+                  <option value="Premium">Premium</option>
+                  <option value="Premium Plus">Premium Plus</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-lavender mb-1">Aspect Ratio</label>
+                <select
+                  value={aiRelAspectRatio}
+                  onChange={(e) => setAiRelAspectRatio(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
+                >
+                  <option value="3:4">3:4 (Portrait)</option>
+                  <option value="1:1">1:1 (Square)</option>
+                  <option value="4:5">4:5 (Feed)</option>
+                  <option value="16:9">16:9 (Wide)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-lavender mb-1">Status</label>
+                <select
+                  value={aiRelStatus}
+                  onChange={(e) => setAiRelStatus(e.target.value as any)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
+                >
+                  <option value="scheduled">Scheduled</option>
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-lavender mb-1">Release Date</label>
+                <input
+                  type="datetime-local"
+                  value={releaseAt}
+                  onChange={(e) => setReleaseAt(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setAiReleaseModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-lavender"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={generatingRelease}
+                className="px-4 py-2 rounded-xl bg-champagne text-midnight text-xs font-semibold hover:brightness-110 disabled:opacity-50"
+              >
+                {generatingRelease ? 'Generating…' : 'Generate Cover & Create'}
               </button>
             </div>
           </form>

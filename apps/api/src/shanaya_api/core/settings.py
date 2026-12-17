@@ -103,6 +103,15 @@ class Settings(BaseSettings):
     persona_face_ref: str | None = None
     image_api_url: str | None = None
     image_api_key: SecretStr | None = None
+    discover_daily_enabled: bool = False
+    discover_daily_auto_publish: bool = True
+    discover_daily_posts_per_day: int = Field(default=3, ge=1, le=4)
+    discover_daily_interval_hours: int = Field(default=6, ge=1, le=12)
+    discover_daily_start_time_ist: str = "00:15"
+    ai_gen_discover_enabled: bool = True
+    ai_gen_moments_enabled: bool = True
+    ai_gen_releases_enabled: bool = True
+    ai_gen_default_aspect_ratio: Literal["3:4", "1:1", "4:5", "16:9"] = "3:4"
     llm_connect_seconds: float = Field(default=3, gt=0, le=30)
     llm_first_token_seconds: float = Field(default=30, gt=0, le=120)
     llm_read_seconds: float = Field(default=20, gt=0, le=120)
