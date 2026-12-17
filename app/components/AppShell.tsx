@@ -44,7 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (pathname?.startsWith('/admin')) {
     return <div className="min-h-screen bg-[#130f1a] text-ivory">{children}<Toast/></div>;
   }
-  return <div className="min-h-screen bg-midnight text-ivory"><div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_80%_0%,rgba(126,73,106,.14),transparent_45%)]"/>
+  return <div className="min-h-screen overflow-x-clip bg-midnight text-ivory"><div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_80%_0%,rgba(126,73,106,.14),transparent_45%)]"/>
     <Sidebar active={active}/><Header active={active} onMenu={() => setMenuOpen(true)} onNotifications={() => setNoticeOpen(true)}/>
     <main className="relative mx-auto max-w-[1500px] px-4 pb-28 pt-6 sm:px-8 lg:ml-[248px] lg:px-10 lg:pb-12 lg:pt-9"><div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-lavender">{loading ? 'Checking account…' : user ? <span>Signed in · Private conversations, Moments, favourites, and membership.</span> : <><span>Guest preview · Sign in to save your conversations and Moments.</span><Link className="text-blush underline" href="/sign-in">Sign in / Create account</Link></>}</div>{error && <div role="alert" className="panel mb-5 p-4 text-sm text-blush">{error} <button className="underline" onClick={() => void refresh()}>Retry account connection</button></div>}{children}</main>
     <MobileNavigation active={active} menuOpen={menuOpen} onClose={() => setMenuOpen(false)}/><Toast/>

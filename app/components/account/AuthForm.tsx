@@ -219,7 +219,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
   const activeLook = SHOWCASE_LOOKS[lookIndex];
 
   return (
-    <div className="relative mx-auto max-w-5xl py-2">
+    <div className="relative mx-auto max-w-5xl overflow-x-clip py-2">
       {/* Ambient Romantic Noir background orbs */}
       <div className="pointer-events-none absolute -left-16 -top-12 h-64 w-64 rounded-full bg-[#C77D96]/15 blur-3xl animate-float-slow" />
       <div className="pointer-events-none absolute -bottom-16 -right-12 h-72 w-72 rounded-full bg-[#D5AE78]/10 blur-3xl animate-float-delayed" />
