@@ -10,5 +10,66 @@ export default function MembershipPage() {
   const { user, loading } = useAuth();
   if (loading) return <p role="status" className="muted">Checking account…</p>;
   if (user) return <AccountMembership/>;
-  return <div className="space-y-8"><div className="mx-auto max-w-2xl text-center"><p className="text-xs tracking-[.2em] text-champagne">THE SHANAYA EXPERIENCE</p><h2 className="mt-3 font-serif text-5xl sm:text-6xl">Make more moments yours.</h2><p className="muted mt-4">Choose the experience that suits you. All prices and quotas below are prototype examples.</p></div><div className="grid gap-5 lg:grid-cols-3">{tiers.map(subscription => <MembershipCard key={subscription.name} subscription={subscription}/>)}</div><div className="panel p-5 text-sm text-[#c6b7c8]"><ShieldCheck className="mb-2 text-champagne"/>Guest demo switches only change this browser. No payment is processed.</div></div>;
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'What is included in Shanaya Free vs. Premium?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Free includes daily conversations and sample Moments. Premium and Premium Plus unlock higher monthly photo and video quotas, scheduled releases, and priority replies.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Are my conversations and saved memories private?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Yes. Every user account has isolated conversations and encrypted private memories that you can review or delete at any time in Profile.',
+        },
+      },
+    ],
+  };
+  return (
+    <div className="space-y-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
+      <div className="mx-auto max-w-2xl text-center">
+        <p className="text-xs font-medium text-champagne">Shanaya Membership</p>
+        <h2 className="mt-2 font-serif text-5xl sm:text-6xl">Make more moments yours.</h2>
+        <p className="muted mt-4">Choose the experience that suits you. All prices and quotas below are prototype examples.</p>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-3">
+        {tiers.map(subscription => <MembershipCard key={subscription.name} subscription={subscription}/>)}
+      </div>
+      <section className="panel overflow-hidden p-5 sm:p-6">
+        <h3 className="font-serif text-2xl text-ivory">Compare plans at a glance</h3>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full text-left text-xs sm:text-sm">
+            <thead className="border-b border-white/10 text-lavender">
+              <tr>
+                <th className="py-2.5 pr-4">Feature</th>
+                <th className="px-4 py-2.5">Free</th>
+                <th className="px-4 py-2.5 text-blush">Premium</th>
+                <th className="pl-4 py-2.5 text-champagne">Premium Plus</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5 text-[#dfd4e2]">
+              <tr><td className="py-2.5 pr-4">Private Chat</td><td className="px-4 py-2.5">Included</td><td className="px-4 py-2.5">Included</td><td className="pl-4 py-2.5">Priority</td></tr>
+              <tr><td className="py-2.5 pr-4">Monthly Photo Unlocks</td><td className="px-4 py-2.5">Limited</td><td className="px-4 py-2.5">Expanded</td><td className="pl-4 py-2.5">Highest</td></tr>
+              <tr><td className="py-2.5 pr-4">Monthly Video Unlocks</td><td className="px-4 py-2.5">—</td><td className="px-4 py-2.5">Included</td><td className="pl-4 py-2.5">Expanded</td></tr>
+              <tr><td className="py-2.5 pr-4">Personalized Memory</td><td className="px-4 py-2.5">Basic</td><td className="px-4 py-2.5">Full</td><td className="pl-4 py-2.5">Full + Priority</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <div className="panel p-5 text-sm text-[#c6b7c8]">
+        <ShieldCheck className="mb-2 text-champagne"/>Guest demo switches only change this browser. No payment is processed.
+      </div>
+    </div>
+  );
 }

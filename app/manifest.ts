@@ -5,16 +5,21 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Shanaya — Your Private World',
     short_name: 'Shanaya',
     description:
-      'A safe space to unwind with a playful spark. Private conversations, Moments, and Discover reels.',
+      'A private space for natural conversations, personalized memory, exclusive Moments, and curated Discover reels.',
     start_url: '/home',
     display: 'standalone',
     background_color: '#17131e',
     theme_color: '#17131e',
     icons: [
       {
-        src: '/shanaya-portrait.jpg',
+        src: '/icon-192.png',
+        sizes: '192x192',
+        type: 'image/png',
+      },
+      {
+        src: '/icon-512.png',
         sizes: '512x512',
-        type: 'image/jpeg',
+        type: 'image/png',
       },
     ],
   };

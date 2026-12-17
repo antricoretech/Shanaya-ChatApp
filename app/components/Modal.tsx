@@ -32,7 +32,7 @@ export function Modal({ open, title, onClose, children, className = '', labelled
   if (!open) return null;
   return <div className={`fixed inset-0 z-50 flex bg-black/80 p-3 sm:p-6 ${placement === 'right' ? 'items-stretch justify-end p-0' : 'items-center justify-center'}`} onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={labelledBy ? undefined : title} aria-labelledby={labelledBy} tabIndex={-1} className={`relative max-h-[95dvh] w-full overflow-y-auto rounded-[26px] border border-white/15 bg-[#241c2b] outline-none ${className}`}>
-      <button onClick={onClose} aria-label="Close dialog" className="absolute right-4 top-4 z-20 rounded-full bg-black/60 p-2 text-ivory"><X size={20}/></button>
+      <button onClick={onClose} aria-label="Close dialog" className="absolute right-3 top-3 z-20 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-ivory transition hover:bg-black/80"><X size={20}/></button>
       {children}
     </div>
   </div>;

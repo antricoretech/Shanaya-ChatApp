@@ -91,8 +91,8 @@ export async function generateMetadata(): Promise<Metadata> {
           }
         : undefined,
     icons: {
-      icon: '/shanaya-portrait.jpg',
-      apple: '/shanaya-portrait.jpg',
+      icon: '/icon-192.png',
+      apple: '/apple-icon.png',
     },
   };
 }
@@ -109,6 +109,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         description:
           'A private space for personal conversations, exclusive Moments, and curated Discover reels with Shanaya Mehra.',
         inLanguage: ['en', 'hi', 'gu', 'mr', 'pa'],
+      },
+      {
+        '@type': 'Organization',
+        name: 'Shanaya',
+        url: siteUrl,
+        logo: `${siteUrl}/icon-512.png`,
       },
       {
         '@type': 'Person',

@@ -1,0 +1,15 @@
+# Shanaya — Your Private World
+
+> A private, adults-18+ digital companion web app featuring natural multilingual conversations, personalized memory, exclusive Moments, and curated Discover reels with Shanaya Mehra, a 22-year-old luxury swimwear and resort wear designer based in Delhi.
+
+## Public Pages
+- Home: /home — Overview of Shanaya's world, mood starters, and curated showcase.
+- Chat: /chat — Real-time private conversations with Hinglish and multilingual support.
+- Moments: /moments — Exclusive photo and story collections.
+- Discover: /discover — Curated resort wear, Delhi studio, and lifestyle reels.
+- Membership: /membership — Free, Premium, and Premium Plus membership plans.
+
+## Key Capabilities & Safety
+- Multilingual support: English, Hinglish, Hindi, Gujarati, Marathi, Punjabi, and more.
+- Privacy-first architecture: Per-user isolated conversations and encrypted private memories with user review and deletion controls.
+- Adults 18+ only: Self-attested adult access with explicit terms, privacy, and companion disclosures.

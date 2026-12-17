@@ -127,6 +127,17 @@ export function AccountChat() {
     window.addEventListener('mousedown', onClickOutside);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('mousedown', onClickOutside); };
   }, [showSparks]);
+  useEffect(() => {
+    if (!lightboxImage && !showProfileRail && !showOptInModal) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (lightboxImage) setLightboxImage(null);
+      else if (showProfileRail) setShowProfileRail(false);
+      else if (showOptInModal) { setShowOptInModal(false); setPendingMode(null); }
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [lightboxImage, showProfileRail, showOptInModal]);
   const [statusTick, setStatusTick] = useState(0);
   useEffect(() => {
     const id = window.setInterval(() => setStatusTick(t => t + 1), 60000);
@@ -688,7 +699,7 @@ export function AccountChat() {
                 aria-label={current.archived_at ? 'Restore conversation' : 'Archive conversation'}
                 disabled={historyLoading || (busy && !activeAttempt)}
                 onClick={() => void change({ archived: !current.archived_at })}
-                className="rounded-lg border border-white/10 bg-charcoal/70 p-1.5 text-lavender hover:text-ivory"
+                className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-white/10 bg-charcoal/70 p-2 text-lavender hover:text-ivory"
               >
                 {current.archived_at ? <ArchiveRestore size={14}/> : <Archive size={14}/>}
               </button>
@@ -698,13 +709,13 @@ export function AccountChat() {
                 aria-label="Delete conversation"
                 disabled={busy}
                 onClick={() => void erase()}
-                className="rounded-lg border border-white/10 bg-charcoal/70 p-1.5 text-[#f2a6ad] hover:bg-rose/10"
+                className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-white/10 bg-charcoal/70 p-2 text-[#f2a6ad] hover:bg-rose/10"
               >
                 <Trash2 size={14}/>
               </button>
             </>
           )}
-          <button type="button" onClick={() => setShowProfileRail(true)} aria-label="Open profile and gallery" className="xl:hidden inline-flex items-center gap-1 rounded-lg border border-white/10 bg-charcoal px-2.5 py-1.5 text-xs text-blush">
+          <button type="button" onClick={() => setShowProfileRail(true)} aria-label="Open profile and gallery" className="xl:hidden inline-flex min-h-10 items-center gap-1 rounded-lg border border-white/10 bg-charcoal px-3 py-2 text-xs text-blush">
             <Images size={13}/><span className="hidden sm:inline">Gallery</span>{conversationImages.length > 0 && <span>({conversationImages.length})</span>}
           </button>
         </div>
@@ -729,6 +740,45 @@ export function AccountChat() {
         </div>
         {!current && <p className="muted text-center text-sm">Loading your private conversation with Shanaya…</p>}
         {historyLoading && <p role="status" className="muted text-center text-sm">Loading messages…</p>}
+        {current && !historyLoading && messages.length === 0 && !activeAttempt && (
+          <div className="mx-auto my-6 max-w-md rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-center space-y-3">
+            <p className="font-serif text-xl text-ivory">Pick your vibe with {personaProfile.display_name}</p>
+            <p className="text-xs text-lavender">Choose a preferred chat language or tap a starter below to begin.</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {([
+                { code: 'hinglish', label: 'Hinglish' },
+                { code: 'english', label: 'English' },
+                { code: 'hindi', label: 'Hindi' },
+              ] as const).map(lang => (
+                <button
+                  key={lang.code}
+                  type="button"
+                  onClick={() => {
+                    void transport.request('/me/preferences', {
+                      method: 'PATCH',
+                      body: {
+                        release_notifications: false,
+                        default_conversation_mode: defaultMode,
+                        language_preference: lang.code,
+                        adult_intimacy_opt_in: adultOptIn,
+                      },
+                    });
+                    void sendText(
+                      lang.code === 'hinglish'
+                        ? 'Hey Shanaya! Let us chat in Hinglish today.'
+                        : lang.code === 'hindi'
+                        ? 'Hey Shanaya! Aaj Hindi mein baat karte hain.'
+                        : 'Hey Shanaya! How is your day going in Delhi?'
+                    );
+                  }}
+                  className="rounded-full border border-[#C77D96]/35 bg-[#2b1f35]/80 px-3.5 py-1.5 text-xs font-medium text-ivory transition hover:border-[#C77D96] hover:bg-[#3a2848]"
+                >
+                  {lang.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {before !== null && <button className="mx-auto mb-3 block text-xs text-blush hover:underline" disabled={historyLoading} onClick={() => void older()}>Load earlier messages</button>}
         {messages.map((message, index) => {
           const isAssistant = message.role === 'assistant';

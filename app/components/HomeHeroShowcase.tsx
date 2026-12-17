@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
@@ -149,14 +150,13 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
                   }}
                   className={`absolute w-36 sm:w-52 overflow-hidden rounded-[20px] sm:rounded-[22px] border border-rose/35 bg-[#1e1726] p-1.5 transition-all duration-700 ease-out ${slotClass}`}
                 >
-                  <img
+                  <Image
                     src={card.src}
                     alt={`Shanaya — ${card.title}`}
                     width={360}
                     height={480}
-                    fetchPriority={isActive ? 'high' : 'low'}
-                    loading={idx === 0 || isActive ? 'eager' : 'lazy'}
-                    decoding="async"
+                    sizes="(max-width: 640px) 144px, 208px"
+                    priority={idx === 0 || isActive}
                     className="aspect-[3/4] w-full rounded-xl sm:rounded-2xl object-cover"
                   />
                   <div className="flex items-center justify-between gap-1 px-1.5 py-1.5 sm:px-2 sm:py-2">

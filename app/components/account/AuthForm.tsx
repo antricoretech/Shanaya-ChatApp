@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
@@ -229,9 +230,9 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(199,125,150,0.2),transparent_55%),radial-gradient(circle_at_bottom_left,rgba(213,174,120,0.14),transparent_55%)]" />
           <div className="relative z-10 space-y-5">
             <div className="flex items-center justify-between">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-medium tracking-wider text-champagne backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-medium text-champagne backdrop-blur-md">
                 <Sparkles size={13} className="text-rose" />
-                <span>SHANAYA · PRIVATE SPACE</span>
+                <span>Private Sanctuary</span>
               </div>
               <div className="flex items-center gap-1.5">
                 {SHOWCASE_LOOKS.map((look, idx) => (
@@ -250,11 +251,14 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
 
             <div className="group relative overflow-hidden rounded-2xl border border-white/15 bg-[#120d18] shadow-2xl">
               <div className="relative aspect-[4/3] w-full overflow-hidden">
-                <img
+                <Image
                   key={activeLook.src}
                   src={activeLook.src}
                   alt={`Shanaya Mehra — ${activeLook.tag}`}
-                  className="h-full w-full object-cover object-top transition duration-700 group-hover:scale-[1.03] animate-chat-in"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 440px"
+                  priority
+                  className="object-cover object-top transition duration-700 group-hover:scale-[1.03] animate-chat-in"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#120d18] via-[#120d18]/25 to-transparent" />
                 <div className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/45 px-2.5 py-0.5 text-[10px] font-medium text-ivory/90 backdrop-blur-md">
@@ -313,9 +317,11 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
           {/* Compact Mobile Companion Strip */}
           <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 lg:hidden">
             <div className="relative shrink-0">
-              <img
+              <Image
                 src="/shanaya-auth.jpg"
                 alt="Shanaya Mehra"
+                width={44}
+                height={44}
                 className="h-11 w-11 rounded-full object-cover ring-2 ring-[#C77D96]/50"
               />
               <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#1a1423] bg-emerald-400" />
@@ -354,7 +360,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
           )}
 
           <div className="space-y-1.5">
-            <p className="text-[11px] font-medium tracking-[0.2em] text-rose">SHANAYA · ACCOUNT</p>
+            <p className="text-xs font-medium text-rose">Member Access</p>
             <h2 className="font-serif text-3xl text-ivory sm:text-4xl">{titles[screen]}</h2>
             <p className="text-sm leading-relaxed text-lavender">{subtitles[screen]}</p>
           </div>

@@ -29,6 +29,16 @@ export interface DiscoverFeedPost {
 
 const FALLBACK_POSTS: DiscoverFeedPost[] = [
   {
+    id: 'seed-delhi-resort-reel',
+    title: 'Delhi Resort Capsule · Motion Reel',
+    caption: 'Behind the scenes of my luxury resort & swimwear capsule — from sunlit sketches to poolside silk.',
+    kind: 'reel',
+    media_urls: ['/shanaya-reel-1.mp4'],
+    audio_label: 'Original Reel · Shanaya Mehra',
+    chat_prompt: 'Loved your new resort capsule reel! Which look is your favourite?',
+    likes: 214,
+  },
+  {
     id: 'seed-balcony-chai-carousel',
     title: 'Delhi Studio & Resort Looks',
     caption: 'Starting the morning with herbal tea, fresh swimwear sketches, and sunlit silk swatches. Swipe through my weekend resort looks — which one is your favorite?',

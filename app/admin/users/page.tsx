@@ -105,6 +105,20 @@ export default function AdminUsersPage() {
     fetchUsers();
   }, [statusFilter]);
 
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (deleteTarget) setDeleteTarget(null);
+      else if (resetPwdUser) setResetPwdUser(null);
+      else if (editUser) setEditUser(null);
+      else if (showCreateModal) setShowCreateModal(false);
+      else if (actionUser) setActionUser(null);
+      else if (selectedUser) setSelectedUser(null);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [deleteTarget, resetPwdUser, editUser, showCreateModal, actionUser, selectedUser]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     fetchUsers();
