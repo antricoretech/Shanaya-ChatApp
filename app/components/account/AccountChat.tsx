@@ -229,7 +229,19 @@ export function AccountChat() {
     requestedConversation.current = requested;
     const existing = conversations.find(item => item.id === requested);
     const resolve = existing ? Promise.resolve(existing) : transport.request<Conversation>(`/conversations/${encodeURIComponent(requested)}`);
-    void resolve.then(open).catch(report);
+    void resolve.then(open).catch(() => {
+      if (!alive.current) return;
+      requestedConversation.current = '';
+      if (typeof window !== 'undefined') {
+        window.history.replaceState(window.history.state, '', '/chat');
+      }
+      if (conversations.length > 0) {
+        const primary = conversations.find(item => !item.archived_at) ?? conversations[0];
+        void open(primary);
+      } else {
+        void create({ mode: defaultMode });
+      }
+    });
   }, [conversations, current?.id, transport]); // eslint-disable-line react-hooks/exhaustive-deps
   const create = async (starter?: { message?: string; mode?: ConversationMode }) => {
     setBusy(true); setError('');
@@ -424,7 +436,21 @@ export function AccountChat() {
     setBusy(true); setError('');
     try {
       await transport.request<void>(`/conversations/${current.id}`, { method: 'DELETE' });
-      if (alive.current) { selection.current++; setCurrent(null); setMessages([]); setDraft(''); await list(); }
+      if (alive.current) {
+        selection.current++;
+        requestedConversation.current = '';
+        if (typeof window !== 'undefined') {
+          window.history.replaceState(window.history.state, '', '/chat');
+        }
+        setCurrent(null); setMessages([]); setDraft('');
+        const page = await list();
+        if (alive.current && page && page.items.length > 0) {
+          const nextConv = page.items.find(item => !item.archived_at) ?? page.items[0];
+          await open(nextConv);
+        } else if (alive.current) {
+          await create({ mode: defaultMode });
+        }
+      }
     } catch (reason) { report(reason); } finally { if (alive.current) setBusy(false); }
   };
   const older = async () => {
