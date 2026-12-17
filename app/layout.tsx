@@ -33,7 +33,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const siteName = globalCfg.extra_meta?.site_name || 'Shanaya';
   const titleTemplate = globalCfg.extra_meta?.title_template || '%s | Shanaya';
   const ogImage = globalCfg.og_image_url || '/shanaya-portrait.jpg';
-  const googleVerification = globalCfg.extra_meta?.google_verification || undefined;
+  const googleVerification =
+    globalCfg.extra_meta?.google_verification ||
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+    'vEUNPrb7wM9jr7W9_gqBvN-bBU_wjEp7zrIoNgbaUKc';
   const bingVerification = globalCfg.extra_meta?.bing_verification || undefined;
 
   return {
