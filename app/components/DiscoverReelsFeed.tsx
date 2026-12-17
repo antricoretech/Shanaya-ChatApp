@@ -177,7 +177,9 @@ function DiscoverCard({
         ? `${window.location.origin}/discover?post=${encodeURIComponent(post.id)}`
         : `/discover?post=${encodeURIComponent(post.id)}`;
     const isTouchDevice =
-      typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+      typeof window !== 'undefined' &&
+      (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        window.matchMedia?.('(any-pointer: coarse)').matches);
     try {
       if (isTouchDevice && navigator.share) {
         await navigator.share({ title: post.title, url: shareUrl });
