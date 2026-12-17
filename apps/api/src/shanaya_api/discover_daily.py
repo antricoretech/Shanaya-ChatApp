@@ -256,15 +256,18 @@ async def generate_and_save_daily_discover_post(
 
     if out_filename is None:
         # Automatic fallback to PixVerse
-        conv_id = uuid4()
-        pix_res = await generate_chat_image(full_prompt, settings, conv_id, aspect_ratio="3:4")
-        if pix_res and pix_res.get("filename"):
-            gen_file = media_root / "generated" / str(conv_id) / pix_res["filename"]
-            if gen_file.is_file():
-                ext = gen_file.suffix or ".jpg"
-                out_filename = f"{uuid4().hex}{ext}"
-                (dest / out_filename).write_bytes(gen_file.read_bytes())
-                provider_used = "pixverse"
+        try:
+            conv_id = uuid4()
+            pix_res = await generate_chat_image(full_prompt, settings, conv_id, aspect_ratio="3:4")
+            if pix_res and pix_res.get("filename"):
+                gen_file = media_root / "generated" / str(conv_id) / pix_res["filename"]
+                if gen_file.is_file():
+                    ext = gen_file.suffix or ".jpg"
+                    out_filename = f"{uuid4().hex}{ext}"
+                    (dest / out_filename).write_bytes(gen_file.read_bytes())
+                    provider_used = "pixverse"
+        except Exception as pix_exc:
+            logger.warning("discover_daily.pixverse_fallback_error", extra={"error": str(pix_exc)})
 
     if out_filename is None:
         raise ApiError(
