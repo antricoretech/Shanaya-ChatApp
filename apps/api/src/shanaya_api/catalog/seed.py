@@ -54,23 +54,56 @@ async def seed() -> tuple[int, int]:
     media_count = release_count = 0
     try:
         async with resources.sessions() as db, db.begin():
+            repo_public_dir = Path(__file__).resolve().parents[5] / "public"
+            moments_dest_dir = root / "moments"
+            moments_dest_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+            base_photo_map = {
+                "10000000-0000-4000-8000-000000000001": "shanaya-discover-1.jpg",
+                "10000000-0000-4000-8000-000000000002": "shanaya-home-4.jpg",
+                "10000000-0000-4000-8000-000000000003": "shanaya-discover-5.jpg",
+                "10000000-0000-4000-8000-000000000004": "shanaya-discover-4.jpg",
+                "10000000-0000-4000-8000-000000000005": "shanaya-home-2.jpg",
+                "10000000-0000-4000-8000-000000000006": "shanaya-home-1.jpg",
+            }
             for raw in ITEMS:
                 identifier, title, collection, kind, plan, description, color_a, color_b, duration = raw
-                key = f"synthetic-{identifier[-12:]}.svg"
-                path = root / key
-                existing = await db.get(CatalogMedia, UUID(identifier))
-                if existing is None:
-                    content = svg(title, color_a, color_b)
+                real_name = base_photo_map.get(identifier)
+                real_src = (repo_public_dir / real_name) if real_name else None
+                if real_src is not None and real_src.is_file():
+                    key = f"moments/{real_name}"
+                    dest_file = root / key
+                    if not dest_file.exists():
+                        dest_file.write_bytes(real_src.read_bytes())
+                    ctype = "image/jpeg"
+                    is_synth = False
+                    prov = "Shanaya editorial portrait"
+                else:
+                    key = f"synthetic-{identifier[-12:]}.svg"
+                    path = root / key
                     if not path.exists():
+                        content = svg(title, color_a, color_b)
                         descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
                         with os.fdopen(descriptor, "wb") as stream:
                             stream.write(content)
+                    ctype = "image/svg+xml"
+                    is_synth = True
+                    prov = "Original synthetic local-development SVG illustration"
+
+                existing = await db.get(CatalogMedia, UUID(identifier))
+                if existing is None:
                     db.add(CatalogMedia(id=UUID(identifier), title=title, collection=collection, kind=kind,
                         required_plan=plan, category=collection, description=description,
-                        preview_asset_key=key, full_asset_key=key, content_type="image/svg+xml", duration=duration,
-                        status="published", synthetic=True, provenance="Original synthetic local-development SVG illustration",
+                        preview_asset_key=key, full_asset_key=key, content_type=ctype, duration=duration,
+                        status="published", synthetic=is_synth, provenance=prov,
                         created_at=utcnow(), updated_at=utcnow()))
                     media_count += 1
+                elif not is_synth and (existing.content_type == "image/svg+xml" or existing.synthetic):
+                    existing.preview_asset_key = key
+                    existing.full_asset_key = key
+                    existing.content_type = ctype
+                    existing.synthetic = False
+                    existing.provenance = prov
+                    existing.updated_at = utcnow()
 
             # Fix any existing image-only CatalogMedia rows that were still tagged as video
             video_rows = (await db.scalars(select(CatalogMedia).where(CatalogMedia.kind == "video"))).all()
