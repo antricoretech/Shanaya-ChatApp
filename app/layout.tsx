@@ -91,7 +91,10 @@ export async function generateMetadata(): Promise<Metadata> {
           }
         : undefined,
     icons: {
-      icon: '/icon-192.png',
+      icon: [
+        { url: '/logo.svg', type: 'image/svg+xml' },
+        { url: '/icon-192.png', type: 'image/png' },
+      ],
       apple: '/apple-icon.png',
     },
   };
