@@ -8,6 +8,13 @@ import { CHAT_STARTERS, type ChatStarter } from '../../../lib/chat-starters';
 import { usePersonaProfile } from '../../../lib/use-persona-profile';
 import { getDynamicLiveStatus, isLikelyPhotoRequest } from '../../../lib/live-status';
 
+const PORTRAIT_LOOKS = [
+  { src: '/shanaya-portrait.jpg', label: 'Studio Portrait' },
+  { src: '/shanaya-home-1.jpg', label: 'Delhi Atelier' },
+  { src: '/shanaya-home-3.jpg', label: 'Poolside Resort' },
+  { src: '/shanaya-home-4.jpg', label: 'Golden Hour' },
+];
+
 const modes: { value: ConversationMode; label: string }[] = [
   { value: 'auto', label: 'Auto' },
   { value: 'romantic', label: 'Romantic' },
@@ -82,6 +89,7 @@ export function AccountChat() {
   const [approvedText, setApprovedText] = useState('');
   const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
   const [showProfileRail, setShowProfileRail] = useState(false);
+  const [portraitIndex, setPortraitIndex] = useState(0);
   const toggleReaction = async (messageId: string, emoji: string) => {
     if (!current) return;
     const target = messages.find(m => m.id === messageId);
@@ -494,42 +502,149 @@ export function AccountChat() {
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
   }, [draft]);
+  const activeLook = PORTRAIT_LOOKS[portraitIndex % PORTRAIT_LOOKS.length];
+  const triggerRailPrompt = (prompt: string) => {
+    if (!current || current.archived_at || historyLoading) return;
+    setShowProfileRail(false);
+    if (!busy && !activeAttempt) {
+      void sendText(prompt);
+    } else {
+      setDraft(prompt);
+    }
+  };
+  const railPrompts = [
+    { icon: '👙', label: 'Studio sketch', prompt: 'What are you sketching in your Delhi studio today?' },
+    { icon: '✨', label: 'Resort look', prompt: 'Tell me about your favourite luxury resort wear piece.' },
+    { icon: '🌙', label: 'Right now', prompt: liveStatus.icebreaker },
+  ];
   const profileRailContent = (
-    <div className="space-y-4">
-      <div className="overflow-hidden rounded-2xl border border-white/10">
-        <img src="/shanaya-portrait.jpg" alt="Shanaya" className="aspect-[3/4] w-full object-cover"/>
-      </div>
-      <div>
-        <div className="flex items-center justify-between">
-          <h3 className="font-serif text-xl text-ivory">{personaProfile.display_name}, {personaProfile.age}</h3>
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400"/>Online
-          </span>
+    <div className="space-y-3.5">
+      <div className="group relative overflow-hidden rounded-2xl border border-white/15 bg-[#1a1322] shadow-lg">
+        <div className="absolute inset-x-2.5 top-2.5 z-10 flex gap-1">
+          {PORTRAIT_LOOKS.map((look, idx) => (
+            <button
+              key={look.src}
+              type="button"
+              aria-label={`View ${look.label}`}
+              onClick={() => setPortraitIndex(idx)}
+              className={`h-1 flex-1 rounded-full transition-all ${idx === portraitIndex ? 'bg-[#F2EDE9] shadow-[0_0_8px_rgba(242,237,233,0.7)]' : 'bg-white/30 hover:bg-white/55'}`}
+            />
+          ))}
         </div>
-        <p className="mt-0.5 text-[11px] text-blush">{personaProfile.city}</p>
-        <p className="muted mt-1.5 text-xs leading-5">{personaProfile.bio}</p>
+        <button
+          type="button"
+          onClick={() => setPortraitIndex(prev => (prev + 1) % PORTRAIT_LOOKS.length)}
+          className="block w-full text-left"
+          title="Tap to switch look"
+        >
+          <img
+            src={activeLook.src}
+            alt={`${personaProfile.display_name} — ${activeLook.label}`}
+            className="aspect-[4/5] w-full object-cover object-top transition duration-500 group-hover:scale-[1.03]"
+          />
+        </button>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#120d18] via-[#120d18]/75 to-transparent" />
+        <button
+          type="button"
+          aria-label="Expand portrait"
+          onClick={() => setLightboxImage({ src: activeLook.src, alt: `${personaProfile.display_name} — ${activeLook.label}` })}
+          className="absolute right-2.5 top-5 z-10 rounded-full border border-white/15 bg-black/40 px-2 py-0.5 text-[10px] font-medium text-ivory/90 backdrop-blur-md transition hover:border-rose/50 hover:bg-black/65"
+        >
+          {activeLook.label}
+        </button>
+        <div className="absolute inset-x-3 bottom-3 z-10 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300 backdrop-blur-md">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+              Online
+            </span>
+            <button
+              type="button"
+              onClick={() => triggerRailPrompt(liveStatus.icebreaker)}
+              className="max-w-[155px] truncate rounded-full border border-white/15 bg-black/45 px-2 py-0.5 text-[10px] text-champagne backdrop-blur-md transition hover:border-rose/50 hover:text-ivory"
+              title="Tap to ask about this"
+            >
+              {liveStatus.badge}
+            </button>
+          </div>
+          <div>
+            <h3 className="font-serif text-xl leading-tight text-ivory drop-shadow">
+              {personaProfile.display_name}, {personaProfile.age}
+            </h3>
+            <p className="text-[11px] font-medium text-blush/90">{personaProfile.city} · Swimwear &amp; Resort Designer</p>
+          </div>
+        </div>
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        {['Playful & Teasing', ...(personaProfile.hobbies || []).slice(0, 2), ...(personaProfile.likes || []).slice(0, 1)].map(tag => (
-          <span key={tag} className="rounded-full border border-white/10 bg-charcoal px-2.5 py-0.5 text-[11px] capitalize text-lavender">{tag}</span>
-        ))}
+
+      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 space-y-2.5">
+        <p className="text-xs leading-relaxed text-[#dfd4e2]">{personaProfile.bio}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {railPrompts.map(item => (
+            <button
+              key={item.label}
+              type="button"
+              disabled={!current || !!current.archived_at || historyLoading}
+              onClick={() => triggerRailPrompt(item.prompt)}
+              className="inline-flex items-center gap-1 rounded-full border border-[#C77D96]/25 bg-[#2a1f34]/80 px-2.5 py-1 text-[11px] font-medium text-ivory/90 transition hover:border-[#C77D96]/60 hover:bg-[#3a2a47] hover:text-ivory disabled:opacity-40"
+            >
+              <span>{item.icon}</span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs text-lavender">
-          <span>Chat Photos ({conversationImages.length})</span>
-          <a href="/moments" className="text-blush hover:underline">All Moments →</a>
+
+      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 space-y-2.5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-medium text-ivory">Chat Photos ({conversationImages.length})</span>
+          <a href="/moments" className="text-[11px] font-medium text-blush hover:underline">All Moments →</a>
         </div>
         {conversationImages.length > 0 ? (
           <div className="grid grid-cols-2 gap-2">
             {conversationImages.map(img => (
-              <button key={img.src} type="button" onClick={() => setLightboxImage(img)} className="overflow-hidden rounded-xl border border-white/10 transition hover:border-rose/50">
-                <img src={img.src} alt={img.alt} className="aspect-[3/4] w-full object-cover"/>
+              <button
+                key={img.src}
+                type="button"
+                onClick={() => setLightboxImage(img)}
+                className="group overflow-hidden rounded-xl border border-white/10 transition hover:border-rose/50"
+              >
+                <img src={img.src} alt={img.alt} className="aspect-[3/4] w-full object-cover transition duration-300 group-hover:scale-105" />
               </button>
             ))}
           </div>
         ) : (
-          <p className="muted text-xs">Ask Shanaya for a photo or selfie in chat to build your gallery here.</p>
+          <button
+            type="button"
+            disabled={!current || !!current.archived_at || historyLoading}
+            onClick={() => triggerRailPrompt('Can you send me a cute candid selfie right now?')}
+            className="flex w-full items-center gap-3 rounded-xl border border-dashed border-[#C77D96]/35 bg-gradient-to-r from-[#C77D96]/10 via-[#35253F]/40 to-[#D5AE78]/10 p-3 text-left transition hover:border-[#C77D96]/70 hover:from-[#C77D96]/20 disabled:opacity-40"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#C77D96]/20 text-blush">
+              <Camera size={16} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs font-medium text-ivory">Ask for a candid selfie</span>
+              <span className="block text-[11px] text-lavender/80">Tap to start your private gallery</span>
+            </span>
+          </button>
         )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <a
+          href="/moments"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-ivory/90 transition hover:border-rose/40 hover:bg-white/[0.06]"
+        >
+          <Images size={13} className="text-blush" />
+          <span>Moments</span>
+        </a>
+        <a
+          href="/discover"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-ivory/90 transition hover:border-champagne/40 hover:bg-white/[0.06]"
+        >
+          <Sparkles size={13} className="text-champagne" />
+          <span>Discover</span>
+        </a>
       </div>
     </div>
   );
@@ -929,7 +1044,7 @@ export function AccountChat() {
         </div>
       )}
     </section>
-    <aside className="hidden xl:block panel h-fit p-4">{profileRailContent}</aside>
+    <aside className="hidden xl:block scrollbar max-h-[calc(100dvh-10.5rem)] overflow-y-auto rounded-[28px] border border-white/10 bg-gradient-to-b from-[#221a2d]/95 via-[#1a1423]/95 to-[#17131e] p-3.5 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">{profileRailContent}</aside>
     {showProfileRail && (
       <div className="fixed inset-0 z-50 flex justify-end xl:hidden bg-black/75" onClick={() => setShowProfileRail(false)}>
         <div className="scrollbar h-full w-80 max-w-[88vw] overflow-y-auto border-l border-white/10 bg-[#1b1621] p-4 shadow-2xl" onClick={e => e.stopPropagation()}>
