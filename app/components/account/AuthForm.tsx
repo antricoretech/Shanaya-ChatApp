@@ -273,7 +273,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lavender/70"
                 />
                 <input
-                  className="input pl-10"
+                  className="input !pl-11"
                   placeholder="How Shanaya should call you"
                   value={name}
                   autoComplete="name"
@@ -294,7 +294,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lavender/70"
                 />
                 <input
-                  className="input pl-10"
+                  className="input !pl-11"
                   type="email"
                   placeholder="you@example.com"
                   autoComplete="email"
@@ -316,7 +316,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lavender/70"
                 />
                 <input
-                  className="input pl-10 pr-11"
+                  className="input !pl-11 !pr-11"
                   aria-label="Password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder={isNewPassword ? 'At least 8 characters' : 'Enter your password'}
