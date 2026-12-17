@@ -279,7 +279,11 @@ const API_ORIGIN =
   'http://127.0.0.1:8010';
 
 export function getSiteUrl(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3010';
+  const raw =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.SHANAYA_PUBLIC_ORIGIN ||
+    (process.env.NODE_ENV === 'production' ? 'https://shanaya.quietchat.in' : 'http://localhost:3010');
+  return raw.replace(/\/+$/, '');
 }
 
 export async function fetchSeoConfig(routeKey: string): Promise<SeoConfig> {
