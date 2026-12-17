@@ -46,8 +46,8 @@ def normalize_email(value: str) -> str:
 
 def validated_password(value: str, email: str = "") -> str:
     value = unicodedata.normalize("NFC", value)
-    if not 15 <= len(value) <= 128 or len(value.encode()) > 1024:
-        raise ApiError(422, "password_policy", "Use a password between 15 and 128 characters.")
+    if not 8 <= len(value) <= 128 or len(value.encode()) > 1024:
+        raise ApiError(422, "password_policy", "Use a password between 8 and 128 characters.")
     if value.casefold() in COMMON_PASSWORDS or (email and value.casefold() == email.casefold()):
         raise ApiError(422, "password_policy", "Choose a less common password.")
     return value

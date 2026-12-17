@@ -106,6 +106,29 @@ class AdminUserActionInput(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
+class AdminUserCreateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: EmailStr
+    display_name: str = Field(min_length=1, max_length=30)
+    password: str = Field(min_length=8, max_length=128)
+    membership_tier: Literal["free", "premium", "premium_plus"] = "free"
+    status: Literal["active", "pending_verification", "deactivated"] = "active"
+
+
+class AdminUserUpdateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: EmailStr | None = None
+    display_name: str | None = Field(default=None, min_length=1, max_length=30)
+    membership_tier: Literal["free", "premium", "premium_plus"] | None = None
+    status: Literal["active", "pending_verification", "deactivated"] | None = None
+
+
+class AdminUserResetPasswordInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    new_password: str = Field(min_length=8, max_length=128)
+    reason: str = Field(default="Admin password reset", min_length=3, max_length=500)
+
+
 class AdminPlanUpdateInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     price_inr: int = Field(ge=0, le=100000)

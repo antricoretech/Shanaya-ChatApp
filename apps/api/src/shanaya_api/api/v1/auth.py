@@ -14,7 +14,7 @@ from shanaya_api.core.errors import ApiError
 from shanaya_api.db.models import (Acknowledgement, AuthToken, MembershipSubscription,
                                    Session, User, UserPreferences, utcnow)
 from shanaya_api.schemas.accounts import (Accepted, AuthOutput, CsrfOutput, EmailInput, LoginInput, PasswordInput,
-                                         ReactivateInput, ResetInput, SessionOutput, VerificationInput)
+                                         ReactivateInput, RegisterInput, ResetInput, SessionOutput, VerificationInput)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -64,9 +64,60 @@ async def request_email(request, email, purpose):
     return Accepted()
 
 
-@router.post("/register", response_model=Accepted, status_code=202)
+@router.post("/register", response_model=AuthOutput)
+async def register(body: RegisterInput, request: Request, response: Response, identity=Depends(csrf_guard)):
+    settings = request.app.state.settings
+    normalized = normalize_email(body.email)
+    await enforce_limit(request, "register", normalized)
+    if any(v != settings.policy_version for v in (body.terms_version, body.privacy_version, body.ai_disclosure_version)):
+        raise ApiError(422, "policy_version", "Review the current development notices.")
+    display_name = body.display_name.strip()
+    if not display_name:
+        raise ApiError(422, "invalid_display_name", "Enter your name to create an account.")
+    encoded = await hash_password(validated_password(body.password.get_secret_value(), normalized))
+    now = utcnow()
+    async with request.app.state.resources.sessions() as db, db.begin():
+        existing = await db.scalar(select(User).where(User.email_normalized == normalized).with_for_update())
+        if existing and existing.status != "pending_verification":
+            raise ApiError(409, "email_in_use", "An account with this email already exists. Sign in or reset your password.")
+        if existing:
+            user = existing
+            user.email = str(body.email)
+            user.display_name = display_name
+            user.password_hash = encoded
+            user.status = "active"
+            user.email_verified_at = now
+            user.updated_at = now
+        else:
+            user = User(
+                email=str(body.email),
+                email_normalized=normalized,
+                display_name=display_name,
+                password_hash=encoded,
+                status="active",
+                email_verified_at=now,
+                updated_at=now,
+            )
+            db.add(user)
+            await db.flush()
+        await db.execute(insert(UserPreferences).values(user_id=user.id).on_conflict_do_nothing(index_elements=[UserPreferences.user_id]))
+        existing_sub = await db.scalar(select(MembershipSubscription).where(MembershipSubscription.user_id == user.id))
+        if existing_sub is None:
+            db.add(MembershipSubscription(
+                user_id=user.id, plan_code="free", status="active",
+                payment_status="not_required", current_period_start=now,
+                current_period_end=now + timedelta(days=30), updated_at=now,
+            ))
+        for kind in ("terms", "privacy", "ai_disclosure", "adult_eligibility"):
+            db.add(Acknowledgement(
+                user_id=user.id, kind=kind, version=settings.policy_version,
+                method="self_attestation" if kind == "adult_eligibility" else "explicit_acknowledgement",
+            ))
+        return await new_session(db, settings, response, user=user, old_id=identity.session_id)
+
+
 @router.post("/email/verification/resend", response_model=Accepted, status_code=202)
-async def register(body: EmailInput, request: Request, identity=Depends(csrf_guard)):
+async def resend_verification(body: EmailInput, request: Request, identity=Depends(csrf_guard)):
     return await request_email(request, body.email, "verify")
 
 

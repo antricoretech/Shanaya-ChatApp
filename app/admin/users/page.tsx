@@ -1,7 +1,21 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Users, Search, Filter, ShieldAlert, CheckCircle, Ban, RotateCcw, Eye, X, Lock } from 'lucide-react';
+import {
+  Search,
+  Filter,
+  ShieldAlert,
+  CheckCircle,
+  Ban,
+  RotateCcw,
+  Eye,
+  X,
+  Lock,
+  UserPlus,
+  Pencil,
+  KeyRound,
+  Trash2,
+} from 'lucide-react';
 import { adminFetch } from '../../../lib/admin-client';
 import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
 
@@ -23,15 +37,50 @@ interface UserDetail extends UserSummary {
   deletion_requested_at: string | null;
 }
 
+function tierToCode(tierLabel: string): 'free' | 'premium' | 'premium_plus' {
+  const lower = tierLabel.toLowerCase();
+  if (lower.includes('plus')) return 'premium_plus';
+  if (lower.includes('premium')) return 'premium';
+  return 'free';
+}
+
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [selectedUser, setSelectedUser] = useState<UserDetail | null>(null);
-  const [actionUser, setActionUser] = useState<{ id: string; email: string; action: 'suspend' | 'restore' } | null>(null);
+  const [actionUser, setActionUser] = useState<{
+    id: string;
+    email: string;
+    action: 'suspend' | 'restore';
+  } | null>(null);
   const [actionReason, setActionReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    display_name: '',
+    email: '',
+    password: '',
+    membership_tier: 'free' as 'free' | 'premium' | 'premium_plus',
+    status: 'active' as 'active' | 'pending_verification' | 'deactivated',
+  });
+
+  const [editUser, setEditUser] = useState<{
+    id: string;
+    display_name: string;
+    email: string;
+    membership_tier: 'free' | 'premium' | 'premium_plus';
+    status: 'active' | 'pending_verification' | 'deactivated';
+  } | null>(null);
+
+  const [resetPwdUser, setResetPwdUser] = useState<{ id: string; email: string } | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [resetReason, setResetReason] = useState('Admin password reset');
+
+  const [deleteTarget, setDeleteTarget] = useState<UserSummary | null>(null);
+
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -79,9 +128,15 @@ export default function AdminUsersPage() {
     try {
       await adminFetch(`/users/${actionUser.id}/${actionUser.action}`, {
         method: 'POST',
-        body: JSON.stringify({ reason: actionReason || `Admin ${actionUser.action} action performed.` }),
+        body: JSON.stringify({
+          reason: actionReason || `Admin ${actionUser.action} action performed.`,
+        }),
       });
-      setSuccess(`User account ${actionUser.email} successfully ${actionUser.action === 'suspend' ? 'suspended' : 'restored'}.`);
+      setSuccess(
+        `User account ${actionUser.email} successfully ${
+          actionUser.action === 'suspend' ? 'suspended' : 'restored'
+        }.`
+      );
       setActionUser(null);
       setActionReason('');
       fetchUsers();
@@ -92,11 +147,115 @@ export default function AdminUsersPage() {
     }
   };
 
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setActionLoading(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const created = await adminFetch<UserSummary>('/users', {
+        method: 'POST',
+        body: JSON.stringify(createForm),
+      });
+      setSuccess(`Created user ${created.display_name} (${created.email}).`);
+      setShowCreateModal(false);
+      setCreateForm({
+        display_name: '',
+        email: '',
+        password: '',
+        membership_tier: 'free',
+        status: 'active',
+      });
+      fetchUsers();
+    } catch (err: any) {
+      setError(err.message || 'Failed to create user.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleUpdateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editUser) return;
+    setActionLoading(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const updated = await adminFetch<UserSummary>(`/users/${editUser.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          display_name: editUser.display_name,
+          email: editUser.email,
+          membership_tier: editUser.membership_tier,
+          status: editUser.status,
+        }),
+      });
+      setSuccess(`Updated user ${updated.email}.`);
+      setEditUser(null);
+      fetchUsers();
+    } catch (err: any) {
+      setError(err.message || 'Failed to update user.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleActivateUser = async (u: UserSummary) => {
+    setError(null);
+    setSuccess(null);
+    try {
+      await adminFetch(`/users/${u.id}/activate`, { method: 'POST' });
+      setSuccess(`Activated account ${u.email}.`);
+      fetchUsers();
+    } catch (err: any) {
+      setError(err.message || 'Failed to activate user.');
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetPwdUser) return;
+    setActionLoading(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      await adminFetch(`/users/${resetPwdUser.id}/reset-password`, {
+        method: 'POST',
+        body: JSON.stringify({ new_password: newPassword, reason: resetReason }),
+      });
+      setSuccess(`Password reset for ${resetPwdUser.email}. Active sessions revoked.`);
+      setResetPwdUser(null);
+      setNewPassword('');
+      setResetReason('Admin password reset');
+    } catch (err: any) {
+      setError(err.message || 'Failed to reset password.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!deleteTarget) return;
+    setActionLoading(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      await adminFetch(`/users/${deleteTarget.id}`, { method: 'DELETE' });
+      setSuccess(`Permanently deleted user ${deleteTarget.email}.`);
+      setDeleteTarget(null);
+      fetchUsers();
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete user.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Consumer User Directory"
-        subtitle="Audit registered accounts, membership statuses, and account suspension workflows"
+        subtitle="Create, edit, activate, reset passwords, manage memberships, and audit consumer accounts"
       />
 
       <AdminAlertBanners
@@ -114,7 +273,7 @@ export default function AdminUsersPage() {
         </p>
       </div>
 
-      {/* Search and Filter Bar */}
+      {/* Search, Filter & Create Bar */}
       <div className="p-4 rounded-2xl bg-[#1d1527] border border-white/10 flex flex-col sm:flex-row gap-3 items-center justify-between">
         <form onSubmit={handleSearchSubmit} className="flex-1 w-full sm:max-w-md relative">
           <input
@@ -127,7 +286,7 @@ export default function AdminUsersPage() {
           <Search size={14} className="absolute left-3 top-2.5 text-lavender" />
         </form>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
           <Filter size={14} className="text-lavender shrink-0" />
           <select
             value={statusFilter}
@@ -139,6 +298,14 @@ export default function AdminUsersPage() {
             <option value="pending_verification">Pending Verification</option>
             <option value="deactivated">Suspended / Deactivated</option>
           </select>
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#C77D96] px-3.5 py-2 text-xs font-semibold text-[#17131E] transition hover:brightness-110"
+          >
+            <UserPlus size={14} />
+            <span>New User</span>
+          </button>
         </div>
       </div>
 
@@ -172,6 +339,7 @@ export default function AdminUsersPage() {
               ) : (
                 users.map((u) => {
                   const isActive = u.status === 'active';
+                  const isPending = u.status === 'pending_verification';
                   const isSuspended = u.status === 'deactivated' || u.status === 'deletion_pending';
 
                   return (
@@ -181,13 +349,15 @@ export default function AdminUsersPage() {
                         <div className="text-[11px] text-lavender font-mono">{u.email}</div>
                       </td>
                       <td className="p-4">
-                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider ${
-                          isActive
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                            : isSuspended
-                            ? 'bg-rose/20 text-rose border border-rose/30'
-                            : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                        }`}>
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider ${
+                            isActive
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              : isSuspended
+                              ? 'bg-rose/20 text-rose border border-rose/30'
+                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                          }`}
+                        >
                           {u.status}
                         </span>
                       </td>
@@ -205,34 +375,88 @@ export default function AdminUsersPage() {
                         )}
                       </td>
                       <td className="p-4 font-mono text-lavender/70">
-                        {new Date(u.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {new Date(u.created_at).toLocaleDateString('en-IN', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
                       </td>
-                      <td className="p-4 text-right space-x-2">
-                        <button
-                          onClick={() => handleViewDetail(u.id)}
-                          className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-ivory text-xs border border-white/10 inline-flex items-center gap-1"
-                        >
-                          <Eye size={12} />
-                          <span>Details</span>
-                        </button>
+                      <td className="p-4 text-right">
+                        <div className="inline-flex flex-wrap justify-end gap-1.5">
+                          <button
+                            onClick={() => handleViewDetail(u.id)}
+                            title="View telemetry"
+                            className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-ivory text-xs border border-white/10 inline-flex items-center gap-1"
+                          >
+                            <Eye size={12} />
+                            <span>Details</span>
+                          </button>
 
-                        {isActive ? (
                           <button
-                            onClick={() => setActionUser({ id: u.id, email: u.email, action: 'suspend' })}
-                            className="px-2.5 py-1 rounded-lg bg-rose/10 hover:bg-rose/20 text-rose text-xs border border-rose/30 inline-flex items-center gap-1"
+                            onClick={() =>
+                              setEditUser({
+                                id: u.id,
+                                display_name: u.display_name,
+                                email: u.email,
+                                membership_tier: tierToCode(u.membership_tier),
+                                status:
+                                  u.status === 'pending_verification' || u.status === 'deactivated'
+                                    ? u.status
+                                    : 'active',
+                              })
+                            }
+                            title="Edit user"
+                            className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-champagne text-xs border border-white/10 inline-flex items-center gap-1"
                           >
-                            <Ban size={12} />
-                            <span>Suspend</span>
+                            <Pencil size={12} />
+                            <span>Edit</span>
                           </button>
-                        ) : (
+
                           <button
-                            onClick={() => setActionUser({ id: u.id, email: u.email, action: 'restore' })}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs border border-emerald-500/30 inline-flex items-center gap-1"
+                            onClick={() => setResetPwdUser({ id: u.id, email: u.email })}
+                            title="Reset password"
+                            className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-blush text-xs border border-white/10 inline-flex items-center gap-1"
                           >
-                            <RotateCcw size={12} />
-                            <span>Restore</span>
+                            <KeyRound size={12} />
+                            <span>Password</span>
                           </button>
-                        )}
+
+                          {isPending && (
+                            <button
+                              onClick={() => handleActivateUser(u)}
+                              className="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs border border-emerald-500/30 inline-flex items-center gap-1"
+                            >
+                              <CheckCircle size={12} />
+                              <span>Activate</span>
+                            </button>
+                          )}
+
+                          {isActive ? (
+                            <button
+                              onClick={() => setActionUser({ id: u.id, email: u.email, action: 'suspend' })}
+                              className="px-2 py-1 rounded-lg bg-rose/10 hover:bg-rose/20 text-rose text-xs border border-rose/30 inline-flex items-center gap-1"
+                            >
+                              <Ban size={12} />
+                              <span>Suspend</span>
+                            </button>
+                          ) : !isPending ? (
+                            <button
+                              onClick={() => setActionUser({ id: u.id, email: u.email, action: 'restore' })}
+                              className="px-2 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs border border-emerald-500/30 inline-flex items-center gap-1"
+                            >
+                              <RotateCcw size={12} />
+                              <span>Restore</span>
+                            </button>
+                          ) : null}
+
+                          <button
+                            onClick={() => setDeleteTarget(u)}
+                            title="Delete user"
+                            className="px-2 py-1 rounded-lg bg-rose/10 hover:bg-rose/25 text-[#f2a6ad] text-xs border border-rose/30 inline-flex items-center gap-1"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -242,6 +466,299 @@ export default function AdminUsersPage() {
           </table>
         </div>
       </div>
+
+      {/* Create User Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <form
+            onSubmit={handleCreateUser}
+            className="w-full max-w-md rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-white/10">
+              <h3 className="font-serif text-lg font-semibold text-ivory">Create Consumer User</h3>
+              <button type="button" onClick={() => setShowCreateModal(false)} className="text-lavender hover:text-ivory">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs">
+              <label className="block text-lavender">
+                Display Name
+                <input
+                  required
+                  maxLength={30}
+                  value={createForm.display_name}
+                  onChange={(e) => setCreateForm({ ...createForm, display_name: e.target.value })}
+                  className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
+                />
+              </label>
+              <label className="block text-lavender">
+                Email (User ID)
+                <input
+                  required
+                  type="email"
+                  maxLength={320}
+                  value={createForm.email}
+                  onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
+                  className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
+                />
+              </label>
+              <label className="block text-lavender">
+                Password (min 8 characters)
+                <input
+                  required
+                  type="password"
+                  minLength={8}
+                  maxLength={128}
+                  value={createForm.password}
+                  onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
+                  className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-lavender">
+                  Membership Tier
+                  <select
+                    value={createForm.membership_tier}
+                    onChange={(e) =>
+                      setCreateForm({
+                        ...createForm,
+                        membership_tier: e.target.value as 'free' | 'premium' | 'premium_plus',
+                      })
+                    }
+                    className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
+                  >
+                    <option value="free">Free</option>
+                    <option value="premium">Premium</option>
+                    <option value="premium_plus">Premium Plus</option>
+                  </select>
+                </label>
+                <label className="block text-lavender">
+                  Initial Status
+                  <select
+                    value={createForm.status}
+                    onChange={(e) =>
+                      setCreateForm({
+                        ...createForm,
+                        status: e.target.value as 'active' | 'pending_verification' | 'deactivated',
+                      })
+                    }
+                    className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
+                  >
+                    <option value="active">Active</option>
+                    <option value="pending_verification">Pending Verification</option>
+                    <option value="deactivated">Suspended</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(false)}
+                className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-lavender"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={actionLoading}
+                className="px-4 py-2 rounded-xl bg-[#C77D96] text-[#17131E] text-xs font-semibold hover:brightness-110 disabled:opacity-50"
+              >
+                {actionLoading ? 'Creating…' : 'Create User'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Edit User Modal */}
+      {editUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <form
+            onSubmit={handleUpdateUser}
+            className="w-full max-w-md rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-white/10">
+              <h3 className="font-serif text-lg font-semibold text-ivory">Edit User</h3>
+              <button type="button" onClick={() => setEditUser(null)} className="text-lavender hover:text-ivory">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs">
+              <label className="block text-lavender">
+                Display Name
+                <input
+                  required
+                  maxLength={30}
+                  value={editUser.display_name}
+                  onChange={(e) => setEditUser({ ...editUser, display_name: e.target.value })}
+                  className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
+                />
+              </label>
+              <label className="block text-lavender">
+                Email (User ID)
+                <input
+                  required
+                  type="email"
+                  maxLength={320}
+                  value={editUser.email}
+                  onChange={(e) => setEditUser({ ...editUser, email: e.target.value })}
+                  className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-lavender">
+                  Membership Tier
+                  <select
+                    value={editUser.membership_tier}
+                    onChange={(e) =>
+                      setEditUser({
+                        ...editUser,
+                        membership_tier: e.target.value as 'free' | 'premium' | 'premium_plus',
+                      })
+                    }
+                    className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
+                  >
+                    <option value="free">Free</option>
+                    <option value="premium">Premium</option>
+                    <option value="premium_plus">Premium Plus</option>
+                  </select>
+                </label>
+                <label className="block text-lavender">
+                  Status
+                  <select
+                    value={editUser.status}
+                    onChange={(e) =>
+                      setEditUser({
+                        ...editUser,
+                        status: e.target.value as 'active' | 'pending_verification' | 'deactivated',
+                      })
+                    }
+                    className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
+                  >
+                    <option value="active">Active</option>
+                    <option value="pending_verification">Pending Verification</option>
+                    <option value="deactivated">Suspended</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditUser(null)}
+                className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-lavender"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={actionLoading}
+                className="px-4 py-2 rounded-xl bg-[#C77D96] text-[#17131E] text-xs font-semibold hover:brightness-110 disabled:opacity-50"
+              >
+                {actionLoading ? 'Saving…' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Reset Password Modal */}
+      {resetPwdUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <form
+            onSubmit={handleResetPassword}
+            className="w-full max-w-md rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-white/10">
+              <div>
+                <h3 className="font-serif text-lg font-semibold text-ivory">Reset User Password</h3>
+                <p className="text-xs text-lavender">{resetPwdUser.email}</p>
+              </div>
+              <button type="button" onClick={() => setResetPwdUser(null)} className="text-lavender hover:text-ivory">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs">
+              <label className="block text-lavender">
+                New Password (min 8 characters)
+                <input
+                  required
+                  type="password"
+                  minLength={8}
+                  maxLength={128}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
+                />
+              </label>
+              <label className="block text-lavender">
+                Audit Reason
+                <input
+                  required
+                  minLength={3}
+                  value={resetReason}
+                  onChange={(e) => setResetReason(e.target.value)}
+                  className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
+                />
+              </label>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setResetPwdUser(null)}
+                className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-lavender"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={actionLoading || newPassword.length < 8}
+                className="px-4 py-2 rounded-xl bg-[#C77D96] text-[#17131E] text-xs font-semibold hover:brightness-110 disabled:opacity-50"
+              >
+                {actionLoading ? 'Resetting…' : 'Set Password'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Delete User Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-rose/20 text-rose">
+                <Trash2 size={20} />
+              </div>
+              <div>
+                <h3 className="font-serif text-lg font-semibold text-ivory">Delete User Account</h3>
+                <p className="text-xs text-lavender">{deleteTarget.email}</p>
+              </div>
+            </div>
+            <p className="text-xs text-lavender leading-relaxed">
+              This permanently removes the user account, revokes all active sessions, and deletes associated conversations and preferences. This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-lavender"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={handleDeleteUser}
+                className="px-4 py-2 rounded-xl bg-rose hover:bg-rose/90 text-xs font-semibold text-ivory disabled:opacity-50"
+              >
+                {actionLoading ? 'Deleting…' : 'Delete Permanently'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* User Detail Modal */}
       {selectedUser && (
@@ -307,7 +824,13 @@ export default function AdminUsersPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4">
             <div className="flex items-center gap-3">
-              <div className={`p-2.5 rounded-xl ${actionUser.action === 'suspend' ? 'bg-rose/20 text-rose' : 'bg-emerald-500/20 text-emerald-300'}`}>
+              <div
+                className={`p-2.5 rounded-xl ${
+                  actionUser.action === 'suspend'
+                    ? 'bg-rose/20 text-rose'
+                    : 'bg-emerald-500/20 text-emerald-300'
+                }`}
+              >
                 <ShieldAlert size={20} />
               </div>
               <div>
@@ -350,7 +873,9 @@ export default function AdminUsersPage() {
                 disabled={actionLoading || actionReason.trim().length < 3}
                 onClick={executeAccountAction}
                 className={`px-4 py-2 rounded-xl text-xs font-medium text-ivory disabled:opacity-50 ${
-                  actionUser.action === 'suspend' ? 'bg-rose hover:bg-rose/90' : 'bg-emerald-600 hover:bg-emerald-500'
+                  actionUser.action === 'suspend'
+                    ? 'bg-rose hover:bg-rose/90'
+                    : 'bg-emerald-600 hover:bg-emerald-500'
                 }`}
               >
                 {actionLoading ? 'Executing…' : `Confirm ${actionUser.action}`}

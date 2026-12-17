@@ -19,9 +19,19 @@ class PasswordInput(Schema):
     password: SecretStr = Field(min_length=1, max_length=128)
 
 
+class RegisterInput(Schema):
+    email: EmailStr
+    display_name: str = Field(min_length=1, max_length=30)
+    password: SecretStr = Field(min_length=8, max_length=128)
+    terms_version: str = Field(max_length=40)
+    privacy_version: str = Field(max_length=40)
+    ai_disclosure_version: str = Field(max_length=40)
+    adult_attested: Literal[True]
+
+
 class VerificationInput(Schema):
     token: SecretStr = Field(min_length=20, max_length=128)
-    password: SecretStr = Field(min_length=15, max_length=128)
+    password: SecretStr = Field(min_length=8, max_length=128)
     display_name: str = Field(min_length=1, max_length=30)
     terms_version: str = Field(max_length=40)
     privacy_version: str = Field(max_length=40)
@@ -31,7 +41,7 @@ class VerificationInput(Schema):
 
 class ResetInput(Schema):
     token: SecretStr = Field(min_length=20, max_length=128)
-    new_password: SecretStr = Field(min_length=15, max_length=128)
+    new_password: SecretStr = Field(min_length=8, max_length=128)
 
 
 class ReactivateInput(Schema):
