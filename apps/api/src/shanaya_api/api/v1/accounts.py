@@ -14,8 +14,8 @@ from shanaya_api.db.models import (AccountDeletionRequest, Acknowledgement, Cata
     PrivateMemory, Session, User, UserPreferences, utcnow)
 from shanaya_api.membership.service import ensure_subscription, membership_output
 from shanaya_api.private_memory.crypto import decrypt as decrypt_memory
-from shanaya_api.schemas.accounts import (Accepted, ChangePasswordInput, DeletionStatusOutput,
-    PreferencesOutput, ProfileInput, ProfileSummaryOutput, UserOutput)
+from shanaya_api.schemas.accounts import (Accepted, AppearanceInput, AppearanceOutput, ChangePasswordInput,
+    DeletionStatusOutput, PreferencesOutput, ProfileInput, ProfileSummaryOutput, UserOutput)
 
 router = APIRouter(prefix="/me", tags=["Account"])
 
@@ -79,6 +79,28 @@ async def change_password(body: ChangePasswordInput, request: Request, identity=
         from sqlalchemy import delete
         await db.execute(delete(Session).where(Session.user_id == user.id, Session.id != identity.session_id))
     return Accepted(message="Password updated. Other sessions have been signed out.")
+
+
+@router.get("/appearance", response_model=AppearanceOutput)
+async def get_appearance(request: Request, identity=Depends(authenticated)):
+    async with request.app.state.resources.sessions() as db:
+        value = await db.get(UserPreferences, identity.user_id)
+        if value and value.appearance_theme in ("atelier", "rose-midnight"):
+            return AppearanceOutput(theme=value.appearance_theme, source="account")
+        return AppearanceOutput(theme="atelier", source="default")
+
+
+@router.patch("/appearance", response_model=AppearanceOutput)
+async def update_appearance(body: AppearanceInput, request: Request, identity=Depends(mutation)):
+    async with request.app.state.resources.sessions() as db, db.begin():
+        await lock_identity(db, identity, request.app.state.settings)
+        value = await db.get(UserPreferences, identity.user_id)
+        if value is None:
+            value = UserPreferences(user_id=identity.user_id, appearance_theme=body.theme)
+            db.add(value)
+        else:
+            value.appearance_theme = body.theme
+        return AppearanceOutput(theme=body.theme, source="account")
 
 
 @router.get("/preferences", response_model=PreferencesOutput)

@@ -128,4 +128,5 @@ def test_empty_metadata_and_single_baseline_revision():
         {"0023_app_runtime_settings"},
         {"0024_message_reaction"},
         {"0025_credits_and_payments"},
+        {"0026_user_appearance_theme"},
     )

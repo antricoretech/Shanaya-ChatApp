@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Crown, Settings2, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { Crown, Palette, Settings2, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { tiers } from '../../../lib/data';
 import { countUnlocked, useShanaya } from '../../../lib/app-context';
 import { DeletionMonitor } from './DeletionMonitor';
@@ -18,6 +18,7 @@ export function DemoProfile() {
     <div className="grid gap-5 md:grid-cols-2"><div className="panel space-y-4 p-6"><h3 className="flex items-center gap-2 font-semibold"><UserRound size={18} className="text-rose"/>Personal details</h3><label className="block text-xs text-lavender" htmlFor="display-name">Display name</label><input id="display-name" className="input" value={state.user.name} maxLength={30} onChange={event => update({ user: { ...state.user, name: event.target.value } })}/><p className="muted text-xs">Saved to this browser only.</p></div>
       <div className="panel space-y-4 p-6"><h3 className="flex items-center gap-2 font-semibold"><Crown size={18} className="text-champagne"/>Membership</h3><p className="font-serif text-3xl">{state.plan}</p><p className="muted text-sm">{tier.photos - photoCount} photo and {tier.videos - videoCount} video unlocks remaining.</p><Link href="/membership" className="btn btn-outline block w-full text-center">Manage demo membership</Link></div>
       <div className="panel space-y-5 p-6"><h3 className="flex items-center gap-2 font-semibold"><Settings2 size={18} className="text-rose"/>Preferences</h3><Toggle label="Allow saved memories" description="Demo setting only; no AI memory service is connected." checked={state.preferences.memory} onChange={memory => update({ preferences: { ...state.preferences, memory } })}/><Toggle label="Release notifications" description="Demo preference; notifications are not sent." checked={state.preferences.notifications} onChange={notifications => update({ preferences: { ...state.preferences, notifications } })}/></div>
+      <div className="panel space-y-4 p-6"><h3 className="flex items-center gap-2 font-semibold"><Palette size={18} className="text-accent"/>Appearance</h3><p className="muted text-sm">Switch between Atelier (ivory editorial) and Rose Midnight (romantic noir).</p><Link href="/profile/appearance" className="btn btn-outline block w-full text-center">Personalize theme</Link></div>
       <div className="panel space-y-4 p-6"><h3 className="flex items-center gap-2 font-semibold"><ShieldCheck size={18} className="text-rose"/>Privacy & data</h3><p className="muted text-sm leading-6">Prototype information is stored in your browser using localStorage. No server account, persistent AI memory, or payment record exists.</p><button onClick={() => { if (window.confirm('Erase all Shanaya demo data in this browser?')) { reset(); showToast('Demo data reset.'); } }} className="btn flex w-full items-center justify-center gap-2 border border-red-300/30 text-[#f2a6ad]"><Trash2 size={17}/>Reset all demo data</button></div>
     </div></div>;
 }

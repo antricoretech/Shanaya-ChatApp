@@ -116,6 +116,18 @@ class PreferencesOutput(Schema):
     adult_intimacy_confirmed_at: datetime | None = None
 
 
+AppearanceTheme = Literal["atelier", "rose-midnight"]
+
+
+class AppearanceInput(Schema):
+    theme: AppearanceTheme
+
+
+class AppearanceOutput(Schema):
+    theme: AppearanceTheme = "atelier"
+    source: Literal["account", "default"] = "default"
+
+
 class DeletionStatusOutput(Schema):
     status: Literal["pending", "completed"]
     requested_at: datetime

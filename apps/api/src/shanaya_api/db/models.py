@@ -96,11 +96,13 @@ class UserPreferences(Base):
         CheckConstraint("(private_memory_semantic_enabled = false AND private_memory_semantic_consent_at IS NULL AND private_memory_semantic_consent_version IS NULL) OR (private_memory_semantic_enabled = true AND private_memory_semantic_consent_at IS NOT NULL AND private_memory_semantic_consent_version IS NOT NULL)", name="ck_private_memory_semantic_consent_pair"),
         CheckConstraint("(adult_intimacy_opt_in = false AND adult_intimacy_confirmed_at IS NULL AND adult_intimacy_confirmed_version IS NULL) OR (adult_intimacy_opt_in = true AND adult_intimacy_confirmed_at IS NOT NULL AND adult_intimacy_confirmed_version IS NOT NULL)", name="ck_adult_intimacy_consent_pair"),
         CheckConstraint("(adult_intimacy_opt_in = true) OR (default_conversation_mode != 'adult_intimacy')", name="ck_user_preferences_adult_mode_guard"),
+        CheckConstraint("appearance_theme IS NULL OR appearance_theme IN ('atelier','rose-midnight')", name="ck_user_preferences_appearance_theme"),
     )
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     release_notifications: Mapped[bool] = mapped_column(Boolean, default=False)
     default_conversation_mode: Mapped[str] = mapped_column(String(20), default="auto", server_default="auto")
     language_preference: Mapped[str] = mapped_column(String(24), default="auto", server_default="auto")
+    appearance_theme: Mapped[str | None] = mapped_column(String(24), nullable=True)
     private_memory_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     private_memory_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     private_memory_consent_version: Mapped[str | None] = mapped_column(String(40))

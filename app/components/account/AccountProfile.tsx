@@ -14,6 +14,7 @@ import {
   Lock,
   LogOut,
   MessageSquare,
+  Palette,
   ShieldCheck,
   Trash2,
   User as UserIcon,
@@ -211,7 +212,10 @@ export function AccountProfile() {
         </div>
 
         {/* Quick Section Jump Bar */}
-        <nav className="relative z-10 mt-5 flex flex-wrap gap-2 border-t border-white/10 pt-4 text-xs">
+        <nav className="relative z-10 mt-5 flex flex-wrap gap-2 border-t border-border pt-4 text-xs">
+          <Link href="/profile/appearance" className="rounded-full border border-accent/40 bg-selected/60 px-3 py-1.5 font-medium text-accent hover:border-accent">
+            <span className="inline-flex items-center gap-1.5"><Palette size={13} /> Appearance</span>
+          </Link>
           <a href="#profile-details" className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-ivory hover:border-rose/40">
             Personal Details
           </a>
