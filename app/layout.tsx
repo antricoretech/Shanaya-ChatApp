@@ -24,7 +24,10 @@ import { GoogleAnalytics } from './components/GoogleAnalytics';
 import { fetchSeoConfig, getSiteUrl } from '../lib/seo';
 
 export const viewport: Viewport = {
-  themeColor: '#FAF7F4',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#FAF7F4' },
+    { media: '(prefers-color-scheme: dark)', color: '#17131E' },
+  ],
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -97,6 +100,11 @@ export async function generateMetadata(): Promise<Metadata> {
         { url: '/icon-192.png', type: 'image/png' },
       ],
       apple: '/apple-icon.png',
+    },
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: 'default',
+      title: 'Shanaya',
     },
   };
 }
