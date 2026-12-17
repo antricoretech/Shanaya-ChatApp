@@ -570,6 +570,17 @@ async def private_generate(
                     )
                 approved = f"{approved}\n\n![Shanaya]({img_result['url']})"
             else:
+                if resources is not None and generation_id is not None:
+                    from shanaya_api.credits.service import refund_generation_charge
+                    async with resources.sessions() as _db, _db.begin():
+                        _gen = await _db.get(Generation, generation_id)
+                        if _gen and _gen.billing_action == "image_request":
+                            await refund_generation_charge(
+                                _db,
+                                _gen.owner_id,
+                                generation_id=generation_id,
+                                reason="Image Request failed; credits refunded automatically",
+                            )
                 import re as _re
                 if _re.search(r"\b(here(?:'s| is)|yeh lo|attached|sending you)\b.*\b(selfie|pic|photo|image)\b|\b(can'?t|cannot|unable to)\s+send\b.*\b(explicit|images?|photos?|pics?|selfies?)\b", approved, _re.I):
                     hinglish_hint = bool(_re.search(r"\b(bhejo|dikhao|tum|tera|meri|mera|karo|yaar|kya|apna|koi)\b", last_user_text, _re.I))
@@ -582,6 +593,17 @@ async def private_generate(
             logger.warning("chat_image_task_failed", extra={"error": str(img_err)})
             if not image_task.done():
                 image_task.cancel()
+            if resources is not None and generation_id is not None:
+                from shanaya_api.credits.service import refund_generation_charge
+                async with resources.sessions() as _db, _db.begin():
+                    _gen = await _db.get(Generation, generation_id)
+                    if _gen and _gen.billing_action == "image_request":
+                        await refund_generation_charge(
+                            _db,
+                            _gen.owner_id,
+                            generation_id=generation_id,
+                            reason="Image Request errored; credits refunded automatically",
+                        )
     duration = time.monotonic() - started
     timings = {
         "provider_first_token_seconds": first - started if first else None,

@@ -48,9 +48,11 @@ def create_app(settings: Settings | None = None,
         try:
             from shanaya_api.runtime_settings import apply_runtime_settings_to_app
             from shanaya_api.persona_admin import apply_persona_override_to_app
+            from shanaya_api.credits.seed import seed_default_packs_and_plans
             async with resources.sessions() as session:
                 await apply_runtime_settings_to_app(app, session)
                 await apply_persona_override_to_app(app, session)
+                await seed_default_packs_and_plans(session)
         except Exception:
             pass
         worker = None
@@ -101,7 +103,11 @@ def create_app(settings: Settings | None = None,
     app.include_router(persona_router, prefix="/v1")
     app.include_router(generation_router, prefix="/v1")
     app.include_router(catalog_router, prefix="/v1")
+    from shanaya_api.api.v1.credits import router as credits_router
+    from shanaya_api.api.v1.payments import router as payments_router
     app.include_router(membership_router, prefix="/v1")
+    app.include_router(credits_router, prefix="/v1")
+    app.include_router(payments_router, prefix="/v1")
     app.include_router(private_memory_router, prefix="/v1")
     app.include_router(seo_router, prefix="/v1")
     app.include_router(admin_router, prefix="/v1")

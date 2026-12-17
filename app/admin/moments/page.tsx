@@ -26,6 +26,7 @@ interface MediaItem {
   description: string;
   duration?: string | null;
   required_plan: 'Free' | 'Premium' | 'Premium Plus';
+  credit_price?: number;
   status: 'draft' | 'published' | 'archived';
   synthetic?: boolean;
   preview_url?: string;
@@ -47,6 +48,7 @@ export default function AdminMomentsPage() {
   const [kind, setKind] = useState<'photo' | 'video'>('photo');
   const [category, setCategory] = useState('lifestyle');
   const [requiredPlan, setRequiredPlan] = useState<'Free' | 'Premium' | 'Premium Plus'>('Free');
+  const [creditPrice, setCreditPrice] = useState(0);
   const [description, setDescription] = useState('');
   const [duration, setDuration] = useState('');
   const [status, setStatus] = useState<'published' | 'draft' | 'archived'>('published');
@@ -91,6 +93,7 @@ export default function AdminMomentsPage() {
     setKind('photo');
     setCategory('lifestyle');
     setRequiredPlan('Free');
+    setCreditPrice(0);
     setDescription('');
     setDuration('');
     setStatus('published');
@@ -106,6 +109,7 @@ export default function AdminMomentsPage() {
     setKind(item.kind || 'photo');
     setCategory(item.category);
     setRequiredPlan(item.required_plan);
+    setCreditPrice(item.credit_price ?? 0);
     setDescription(item.description || '');
     setDuration(item.duration || '');
     setStatus(item.status);
@@ -131,6 +135,7 @@ export default function AdminMomentsPage() {
       form.append('kind', kind);
       form.append('category', category);
       form.append('required_plan', requiredPlan);
+      form.append('credit_price', String(Math.max(0, creditPrice)));
       form.append('description', description);
       form.append('duration', kind === 'video' ? duration : '');
       form.append('status', status);
@@ -472,19 +477,30 @@ export default function AdminMomentsPage() {
                   <option value="Premium Plus">Premium Plus</option>
                 </select>
               </div>
-              {kind === 'video' && (
-                <div>
-                  <label className="block text-xs font-medium text-lavender mb-1">Duration (e.g. 02:18)</label>
-                  <input
-                    type="text"
-                    value={duration}
-                    onChange={(e) => setDuration(e.target.value)}
-                    placeholder="02:18"
-                    className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
-                  />
-                </div>
-              )}
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Credit Unlock Price (0 = plan only)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={creditPrice}
+                  onChange={(e) => setCreditPrice(Math.max(0, Number(e.target.value)))}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                />
+              </div>
             </div>
+
+            {kind === 'video' && (
+              <div>
+                <label className="block text-xs font-medium text-lavender mb-1">Duration (e.g. 02:18)</label>
+                <input
+                  type="text"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  placeholder="02:18"
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
+                />
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-medium text-lavender mb-1">Description</label>

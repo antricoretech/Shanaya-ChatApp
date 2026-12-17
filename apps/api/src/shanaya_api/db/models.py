@@ -79,6 +79,8 @@ class MediaUnlock(Base):
     plan_code: Mapped[str] = mapped_column(String(20))
     period_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     period_end: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    unlock_source: Mapped[str] = mapped_column(String(24), default="subscription")
+    credits_spent: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -308,6 +310,9 @@ class Generation(Base):
     timings: Mapped[dict | None] = mapped_column(JSONB)
     retrieval_policy_version: Mapped[str | None] = mapped_column(String(40))
     retrieval_snapshot: Mapped[dict | None] = mapped_column(JSONB)
+    billing_action: Mapped[str] = mapped_column(String(24), default="chat_message")
+    billing_source: Mapped[str | None] = mapped_column(String(32))
+    credits_charged: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -330,6 +335,7 @@ class CatalogMedia(Base):
     collection: Mapped[str] = mapped_column(String(80))
     kind: Mapped[str] = mapped_column(String(10))
     required_plan: Mapped[str] = mapped_column(String(20), default="Free")
+    credit_price: Mapped[int] = mapped_column(Integer, default=0)
     category: Mapped[str] = mapped_column(String(60), default="Moments")
     description: Mapped[str] = mapped_column(String(500))
     preview_asset_key: Mapped[str] = mapped_column(String(180))
@@ -494,6 +500,230 @@ class AppRuntimeSetting(Base):
     is_secret: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     updated_by_admin_id: Mapped[UUID | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+
+
+class CreditWallet(Base):
+    __tablename__ = "credit_wallets"
+    __table_args__ = (
+        CheckConstraint("balance >= 0", name="ck_credit_wallet_balance_nonneg"),
+        CheckConstraint("free_messages_used >= 0", name="ck_credit_wallet_free_used_nonneg"),
+    )
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    balance: Mapped[int] = mapped_column(Integer, default=0)
+    free_messages_used: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class CreditLedger(Base):
+    __tablename__ = "credit_ledger"
+    __table_args__ = (
+        UniqueConstraint("idempotency_key", name="uq_credit_ledger_idempotency"),
+        CheckConstraint(
+            "action_type IN ('chat_message','image_request','content_unlock','pack_unlock','purchase','subscription_grant','admin_adjustment','refund','dispute_reversal')",
+            name="ck_credit_ledger_action",
+        ),
+        CheckConstraint(
+            "source IN ('free_allowance','subscription_allowance','purchased_credits','payment','admin')",
+            name="ck_credit_ledger_source",
+        ),
+        CheckConstraint(
+            "status IN ('reserved','completed','refunded','reversed','flagged')",
+            name="ck_credit_ledger_status",
+        ),
+        Index("ix_credit_ledger_user_created", "user_id", "created_at"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    action_type: Mapped[str] = mapped_column(String(32))
+    source: Mapped[str] = mapped_column(String(32))
+    amount: Mapped[int] = mapped_column(Integer)
+    resulting_balance: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20), default="completed")
+    related_type: Mapped[str | None] = mapped_column(String(40))
+    related_id: Mapped[str | None] = mapped_column(String(120))
+    idempotency_key: Mapped[str] = mapped_column(String(140))
+    reason: Mapped[str | None] = mapped_column(String(300))
+    actor_admin_id: Mapped[UUID | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class CreditPack(Base):
+    __tablename__ = "credit_packs"
+    __table_args__ = (
+        CheckConstraint("credits > 0", name="ck_credit_pack_credits_pos"),
+        CheckConstraint("bonus_credits >= 0", name="ck_credit_pack_bonus_nonneg"),
+        CheckConstraint("price_minor > 0", name="ck_credit_pack_price_pos"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    name: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(String(400), default="")
+    credits: Mapped[int] = mapped_column(Integer)
+    bonus_credits: Mapped[int] = mapped_column(Integer, default=0)
+    price_minor: Mapped[int] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(String(8), default="INR")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False)
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    max_purchases_per_user: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class ContentPack(Base):
+    __tablename__ = "content_packs"
+    __table_args__ = (
+        CheckConstraint("credit_price >= 0", name="ck_content_pack_price_nonneg"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    title: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(String(500), default="")
+    credit_price: Mapped[int] = mapped_column(Integer, default=0)
+    required_plan: Mapped[str] = mapped_column(String(20), default="Free")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class ContentPackItem(Base):
+    __tablename__ = "content_pack_items"
+    __table_args__ = (
+        UniqueConstraint("pack_id", "media_id", name="uq_content_pack_item"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    pack_id: Mapped[UUID] = mapped_column(ForeignKey("content_packs.id", ondelete="CASCADE"), index=True)
+    media_id: Mapped[UUID] = mapped_column(ForeignKey("catalog_media.id", ondelete="CASCADE"), index=True)
+
+
+class ContentPackUnlock(Base):
+    __tablename__ = "content_pack_unlocks"
+    __table_args__ = (
+        UniqueConstraint("owner_id", "pack_id", name="uq_content_pack_unlock_owner"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    pack_id: Mapped[UUID] = mapped_column(ForeignKey("content_packs.id", ondelete="CASCADE"), index=True)
+    unlock_source: Mapped[str] = mapped_column(String(24), default="purchased_credits")
+    credits_spent: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class SubscriptionPlan(Base):
+    __tablename__ = "subscription_plans"
+    __table_args__ = (
+        CheckConstraint("price_minor >= 0", name="ck_sub_plan_price_nonneg"),
+        CheckConstraint("billing_period_days > 0", name="ck_sub_plan_period_pos"),
+        CheckConstraint("chat_messages_allowance >= 0", name="ck_sub_plan_chat_nonneg"),
+        CheckConstraint("image_requests_allowance >= 0", name="ck_sub_plan_img_nonneg"),
+        CheckConstraint("moments_allowance >= 0", name="ck_sub_plan_moments_nonneg"),
+    )
+    code: Mapped[str] = mapped_column(String(40), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(String(500), default="")
+    price_minor: Mapped[int] = mapped_column(Integer, default=0)
+    currency: Mapped[str] = mapped_column(String(8), default="INR")
+    billing_period_days: Mapped[int] = mapped_column(Integer, default=30)
+    chat_messages_allowance: Mapped[int] = mapped_column(Integer, default=0)
+    image_requests_allowance: Mapped[int] = mapped_column(Integer, default=0)
+    moments_allowance: Mapped[int] = mapped_column(Integer, default=0)
+    exclusive_content_access: Mapped[bool] = mapped_column(Boolean, default=False)
+    included_collections: Mapped[list] = mapped_column(JSONB, default=list)
+    rollover_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    rollover_cap: Mapped[int] = mapped_column(Integer, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class SubscriptionPeriodAllowance(Base):
+    __tablename__ = "subscription_period_allowances"
+    __table_args__ = (
+        UniqueConstraint("user_id", "period_start", name="uq_sub_allowance_user_period"),
+        CheckConstraint("chat_messages_used >= 0", name="ck_sub_allow_chat_nonneg"),
+        CheckConstraint("image_requests_used >= 0", name="ck_sub_allow_img_nonneg"),
+        CheckConstraint("moments_used >= 0", name="ck_sub_allow_moments_nonneg"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    plan_code: Mapped[str] = mapped_column(String(40))
+    period_start: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    period_end: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    chat_messages_granted: Mapped[int] = mapped_column(Integer, default=0)
+    chat_messages_used: Mapped[int] = mapped_column(Integer, default=0)
+    image_requests_granted: Mapped[int] = mapped_column(Integer, default=0)
+    image_requests_used: Mapped[int] = mapped_column(Integer, default=0)
+    moments_granted: Mapped[int] = mapped_column(Integer, default=0)
+    moments_used: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class PaymentProviderConfig(Base):
+    __tablename__ = "payment_provider_configs"
+    __table_args__ = (
+        CheckConstraint("provider IN ('razorpay','paypal','cashfree')", name="ck_payment_provider_name"),
+        CheckConstraint("mode IN ('test','live')", name="ck_payment_provider_mode"),
+    )
+    provider: Mapped[str] = mapped_column(String(24), primary_key=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False)
+    mode: Mapped[str] = mapped_column(String(12), default="test")
+    merchant_or_client_id: Mapped[str] = mapped_column(String(180), default="")
+    encrypted_secret: Mapped[str | None] = mapped_column(Text)
+    encrypted_webhook_secret: Mapped[str | None] = mapped_column(Text)
+    supported_currencies: Mapped[list] = mapped_column(JSONB, default=list)
+    settings_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    last_validated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_validation_status: Mapped[str | None] = mapped_column(String(24))
+    last_validation_message: Mapped[str | None] = mapped_column(String(300))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    updated_by_admin_id: Mapped[UUID | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+
+
+class PaymentOrder(Base):
+    __tablename__ = "payment_orders"
+    __table_args__ = (
+        UniqueConstraint("idempotency_key", name="uq_payment_order_idempotency"),
+        CheckConstraint("provider IN ('razorpay','paypal','cashfree')", name="ck_payment_order_provider"),
+        CheckConstraint("order_kind IN ('credit_pack','subscription')", name="ck_payment_order_kind"),
+        CheckConstraint(
+            "status IN ('pending','completed','failed','cancelled','refunded','disputed','flagged_review')",
+            name="ck_payment_order_status",
+        ),
+        Index("ix_payment_orders_user_created", "user_id", "created_at"),
+        Index("ix_payment_orders_provider_order", "provider", "provider_order_id"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    provider: Mapped[str] = mapped_column(String(24))
+    order_kind: Mapped[str] = mapped_column(String(24))
+    target_id: Mapped[str] = mapped_column(String(120))
+    amount_minor: Mapped[int] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(String(8), default="INR")
+    status: Mapped[str] = mapped_column(String(24), default="pending")
+    provider_order_id: Mapped[str | None] = mapped_column(String(160))
+    provider_payment_id: Mapped[str | None] = mapped_column(String(160))
+    provider_fee_minor: Mapped[int | None] = mapped_column(Integer)
+    checkout_url: Mapped[str | None] = mapped_column(String(512))
+    metadata_json: Mapped[dict] = mapped_column(JSONB, default=dict)
+    idempotency_key: Mapped[str] = mapped_column(String(140))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class PaymentProviderEvent(Base):
+    __tablename__ = "payment_provider_events"
+    __table_args__ = (
+        UniqueConstraint("provider", "provider_event_id", name="uq_payment_provider_event"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    provider: Mapped[str] = mapped_column(String(24))
+    provider_event_id: Mapped[str] = mapped_column(String(180))
+    order_id: Mapped[UUID | None] = mapped_column(ForeignKey("payment_orders.id", ondelete="SET NULL"), index=True)
+    event_type: Mapped[str] = mapped_column(String(80))
+    status: Mapped[str] = mapped_column(String(24), default="processed")
+    payload_summary: Mapped[dict] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 

@@ -15,7 +15,7 @@ import { Sidebar } from './Sidebar';
 import { Toast } from './Toast';
 import type { ReminderRecord } from '../../lib/api/catalog-client';
 
-const routePages: Record<string, Page> = { '/home': 'home', '/chat': 'chat', '/moments': 'moments', '/discover': 'discover', '/membership': 'membership', '/profile': 'profile' };
+const routePages: Record<string, Page> = { '/home': 'home', '/chat': 'chat', '/moments': 'moments', '/discover': 'discover', '/credits': 'credits', '/membership': 'membership', '/profile': 'profile' };
 const formatDate = (value: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata', timeZoneName: 'short' }).format(new Date(value));
 
 export function AppShell({ children }: { children: React.ReactNode }) {

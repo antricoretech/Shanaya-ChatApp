@@ -10,6 +10,7 @@ class MediaOutput(Schema):
     kind: str
     collection: str
     required_plan: str
+    credit_price: int = 0
     category: str
     description: str
     duration: str | None

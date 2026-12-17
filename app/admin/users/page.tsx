@@ -15,6 +15,7 @@ import {
   Pencil,
   KeyRound,
   Trash2,
+  Coins,
 } from 'lucide-react';
 import { adminFetch } from '../../../lib/admin-client';
 import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
@@ -87,6 +88,57 @@ export default function AdminUsersPage() {
   const [resetReason, setResetReason] = useState('Admin password reset');
 
   const [deleteTarget, setDeleteTarget] = useState<UserSummary | null>(null);
+  const [walletModal, setWalletModal] = useState<{
+    user: UserSummary;
+    balance: number;
+    freeRemaining: number;
+    freeLimit: number;
+    subPlan: string;
+    ledger: { id: string; action_type: string; source: string; amount: number; resulting_balance: number; status: string; reason: string | null; created_at: string }[];
+  } | null>(null);
+  const [adjustDelta, setAdjustDelta] = useState(50);
+  const [adjustReason, setAdjustReason] = useState('');
+
+  const openWalletModal = async (u: UserSummary) => {
+    setActionLoading(true);
+    setError(null);
+    try {
+      const res = await adminFetch<any>(`/credits/users/${u.id}`);
+      setWalletModal({
+        user: u,
+        balance: res.wallet?.balance ?? 0,
+        freeRemaining: res.wallet?.free_messages_remaining ?? 0,
+        freeLimit: res.wallet?.free_messages_limit ?? 15,
+        subPlan: res.wallet?.subscription?.plan_name ?? 'Free',
+        ledger: res.ledger || [],
+      });
+      setAdjustDelta(50);
+      setAdjustReason('');
+    } catch (e: any) {
+      setError(e?.message || 'Failed to load user wallet.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleCreditAdjust = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!walletModal || !adjustReason.trim() || adjustDelta === 0) return;
+    setActionLoading(true);
+    setError(null);
+    try {
+      await adminFetch(`/credits/users/${walletModal.user.id}/adjust`, {
+        method: 'POST',
+        body: JSON.stringify({ delta: adjustDelta, reason: adjustReason.trim() }),
+      });
+      setSuccess(`Adjusted ${walletModal.user.email} by ${adjustDelta > 0 ? `+${adjustDelta}` : adjustDelta} credits.`);
+      await openWalletModal(walletModal.user);
+    } catch (e: any) {
+      setError(e?.message || 'Failed to adjust credits.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -446,6 +498,15 @@ export default function AdminUsersPage() {
                           >
                             <Pencil size={12} />
                             <span>Edit</span>
+                          </button>
+
+                          <button
+                            onClick={() => openWalletModal(u)}
+                            title="Credits & Ledger"
+                            className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-300 text-xs border border-white/10 inline-flex items-center gap-1"
+                          >
+                            <Coins size={12} />
+                            <span>Credits</span>
                           </button>
 
                           <button
@@ -830,6 +891,92 @@ export default function AdminUsersPage() {
               >
                 {actionLoading ? 'Deleting…' : 'Delete Permanently'}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Wallet & Ledger Modal */}
+      {walletModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div>
+                <h3 className="font-serif text-lg font-semibold text-ivory">Credits &amp; Ledger — {walletModal.user.display_name}</h3>
+                <p className="text-xs text-lavender">{walletModal.user.email}</p>
+              </div>
+              <button onClick={() => setWalletModal(null)} className="text-lavender hover:text-ivory"><X size={18} /></button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 text-xs">
+              <div className="rounded-xl bg-[#130f1a] border border-white/10 p-3">
+                <p className="text-lavender">Purchased / Bonus</p>
+                <p className="mt-1 text-xl font-semibold text-champagne">{walletModal.balance}</p>
+              </div>
+              <div className="rounded-xl bg-[#130f1a] border border-white/10 p-3">
+                <p className="text-lavender">Free Messages Left</p>
+                <p className="mt-1 text-xl font-semibold text-ivory">{walletModal.freeRemaining} / {walletModal.freeLimit}</p>
+              </div>
+              <div className="rounded-xl bg-[#130f1a] border border-white/10 p-3">
+                <p className="text-lavender">Subscription</p>
+                <p className="mt-1 text-xl font-semibold text-blush">{walletModal.subPlan}</p>
+              </div>
+            </div>
+
+            <form onSubmit={handleCreditAdjust} className="rounded-xl bg-[#130f1a] border border-white/10 p-4 space-y-3">
+              <p className="text-xs font-medium text-ivory">Manual Credit Adjustment (Audit Logged)</p>
+              <div className="grid gap-2 sm:grid-cols-[120px_1fr_auto]">
+                <input
+                  type="number"
+                  required
+                  value={adjustDelta}
+                  onChange={(e) => setAdjustDelta(Number(e.target.value))}
+                  placeholder="+/- credits"
+                  className="rounded-xl bg-[#1d1527] border border-white/10 px-3 py-2 text-xs text-ivory"
+                />
+                <input
+                  type="text"
+                  required
+                  minLength={3}
+                  value={adjustReason}
+                  onChange={(e) => setAdjustReason(e.target.value)}
+                  placeholder="Mandatory reason (e.g. Support compensation)"
+                  className="rounded-xl bg-[#1d1527] border border-white/10 px-3 py-2 text-xs text-ivory"
+                />
+                <button
+                  type="submit"
+                  disabled={actionLoading}
+                  className="px-4 py-2 rounded-xl bg-blush text-midnight text-xs font-semibold"
+                >
+                  Apply
+                </button>
+              </div>
+            </form>
+
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-lavender">Recent Ledger Entries ({walletModal.ledger.length})</p>
+              <div className="max-h-60 overflow-y-auto rounded-xl border border-white/10 bg-[#130f1a]">
+                <table className="w-full text-left text-[11px]">
+                  <thead className="border-b border-white/10 text-lavender font-mono">
+                    <tr>
+                      <th className="p-2.5">Action</th>
+                      <th className="p-2.5">Delta</th>
+                      <th className="p-2.5">Balance</th>
+                      <th className="p-2.5">Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {walletModal.ledger.map((l) => (
+                      <tr key={l.id}>
+                        <td className="p-2.5 text-ivory">{l.action_type}</td>
+                        <td className={`p-2.5 font-mono ${l.amount >= 0 ? 'text-emerald-300' : 'text-blush'}`}>{l.amount > 0 ? `+${l.amount}` : l.amount}</td>
+                        <td className="p-2.5 font-mono text-champagne">{l.resulting_balance}</td>
+                        <td className="p-2.5 text-lavender">{l.reason || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>

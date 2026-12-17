@@ -7,6 +7,11 @@ from sqlalchemy import bindparam, select, update, func, text
 
 from shanaya_api.auth.sessions import lock_identity, valid_session
 from shanaya_api.core.errors import ApiError
+from shanaya_api.credits.service import (
+    authorize_and_reserve_turn,
+    finalize_turn_charge,
+    refund_generation_charge,
+)
 from shanaya_api.db.models import (
     Conversation,
     Generation,
@@ -118,6 +123,13 @@ async def expire_locked(db, conversation_id):
             )
             row.lease_token = None
             row.updated_at = now
+            if row.billing_action == "image_request":
+                await refund_generation_charge(
+                    db,
+                    row.owner_id,
+                    generation_id=row.id,
+                    reason=f"Image Request {row.status}: {row.error_code}",
+                )
     await db.flush()
 
 
@@ -208,7 +220,35 @@ async def reserve(resources, settings, identity, conversation_id, body, config):
             }:
                 raise conflict()
         now = utcnow()
+        gen_id = uuid4()
+        lowered = (latest.content or "").lower()
+        is_image_req = getattr(body, "action_type", None) == "image_request" or (
+            getattr(settings, "image_provider_mode", "disabled") != "disabled"
+            and any(
+                kw in lowered
+                for kw in (
+                    "selfie",
+                    "send me a pic",
+                    "send a pic",
+                    "send me a photo",
+                    "send a photo",
+                    "send pic",
+                    "send photo",
+                    "photo bhej",
+                    "pic bhej",
+                    "selfie bhej",
+                    "snap a",
+                )
+            )
+        )
+        billing_action, billing_source, credits_charged = await authorize_and_reserve_turn(
+            db,
+            identity.user_id,
+            generation_id=gen_id,
+            is_image_request=is_image_req,
+        )
         row = Generation(
+            id=gen_id,
             owner_id=identity.user_id,
             conversation_id=conversation_id,
             user_message_id=body.user_message_id,
@@ -222,6 +262,9 @@ async def reserve(resources, settings, identity, conversation_id, body, config):
             selector_version=config.selector_version,
             retrieval_policy_version=(prior.retrieval_policy_version if body.retry_of_generation_id else None),
             retrieval_snapshot=(prior.retrieval_snapshot if body.retry_of_generation_id else None),
+            billing_action=billing_action,
+            billing_source=billing_source,
+            credits_charged=credits_charged,
             lease_expires_at=now
             + timedelta(seconds=settings.generation_pending_seconds),
             deadline_at=now + timedelta(seconds=settings.generation_pending_seconds),
@@ -500,6 +543,13 @@ async def terminate(
         row.error_code = (row.error_code or reason) if cancelling else reason
         row.lease_token = None
         row.updated_at = utcnow()
+        if row.billing_action == "image_request":
+            await refund_generation_charge(
+                db,
+                identity.user_id,
+                generation_id=row.id,
+                reason=f"Image Request {row.status}: {row.error_code}",
+            )
         await db.flush()
         return await output(db, row)
 
@@ -556,6 +606,14 @@ async def complete(
         conversation.next_sequence += 1
         conversation.version += 1
         conversation.updated_at = utcnow()
+        await finalize_turn_charge(
+            db,
+            identity.user_id,
+            generation_id=row.id,
+            billing_action=row.billing_action,
+            billing_source=row.billing_source,
+            credits_charged=row.credits_charged,
+        )
         row.status = "completed"
         row.lease_token = None
         row.updated_at = utcnow()

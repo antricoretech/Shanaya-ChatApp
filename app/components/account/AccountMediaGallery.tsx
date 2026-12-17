@@ -14,6 +14,7 @@ import { AccountMediaModal } from './AccountMediaModal';
 export function AccountMediaGallery() {
   const { transport } = useAuth();
   const [items, setItems] = useState<MediaRecord[]>([]);
+  const [contentPacks, setContentPacks] = useState<{ id: string; title: string; description: string; credit_price: number; media_ids: string[]; is_unlocked: boolean }[]>([]);
   const [chatPhotos, setChatPhotos] = useState<GeneratedChatPhoto[]>([]);
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
@@ -28,16 +29,30 @@ export function AccountMediaGallery() {
     setLoading(true); setError('');
     try {
       const mediaPath = `/media${tab === 'favorites' ? '?favorites=true' : ''}`;
-      const [mediaRes, genRes] = await Promise.allSettled([
+      const [mediaRes, genRes, packsRes] = await Promise.allSettled([
         transport.request<MediaRecord[]>(mediaPath),
         transport.request<GeneratedChatPhoto[]>('/media/generated'),
+        transport.request<{ items: { id: string; title: string; description: string; credit_price: number; media_ids: string[]; is_unlocked: boolean }[] }>('/credits/content-packs'),
       ]);
       if (mediaRes.status === 'fulfilled') setItems(mediaRes.value);
       else throw mediaRes.reason;
       if (genRes.status === 'fulfilled' && Array.isArray(genRes.value)) setChatPhotos(genRes.value);
+      if (packsRes.status === 'fulfilled' && Array.isArray(packsRes.value?.items)) setContentPacks(packsRes.value.items);
     }
     catch (reason) { if (!(reason instanceof DOMException && reason.name === 'AbortError')) setError('Your Moments could not be loaded. Retry to reconnect.'); }
     finally { setLoading(false); }
+  };
+  const unlockContentPack = async (packId: string) => {
+    setBusyId(packId); setError('');
+    try {
+      await transport.request(`/credits/content-packs/${packId}/unlock`, { method: 'POST' });
+      trackEvent('moment_unlocked', { media_id: packId, kind: 'content_pack' });
+      await load();
+    } catch (reason) {
+      if (!(reason instanceof DOMException && reason.name === 'AbortError')) {
+        setError(reason instanceof Error ? reason.message : 'Content pack could not be unlocked.');
+      }
+    } finally { setBusyId(null); }
   };
   useEffect(() => { void load(); }, [transport, tab]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -101,6 +116,28 @@ export function AccountMediaGallery() {
     ) : (
       <>
         {filtered.length ? <AutoScrollRow>{filtered.map(item => <div key={item.id} className="w-[230px] shrink-0 sm:w-[255px] lg:w-[270px]"><MediaCard item={{ id: item.id, title: item.title, type: item.kind as 'photo' | 'video', collection: item.collection, tier: item.required_plan as 'Free' | 'Premium' | 'Premium Plus', image: item.image_url, description: item.description }} unlocked={item.is_unlocked} favorite={item.is_favorite} onOpen={() => setSelected(item)} onFavorite={() => { if (!busyId) void favorite(item); }}/></div>)}</AutoScrollRow> : <div className="panel py-20 text-center"><Bookmark className="mx-auto mb-4 text-lavender"/><p>No Moments match your filters.</p><button className="mt-4 text-blush underline" onClick={() => { setTab('all'); setFilter('All'); setSearch(''); }}>Reset filters</button></div>}
+        {tab === 'all' && contentPacks.length > 0 && (
+          <section className="space-y-4 pt-4">
+            <div><p className="text-xs tracking-[.18em] text-champagne">BUNDLED COLLECTIONS</p><h3 className="mt-1 font-serif text-3xl">Content Packs</h3></div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {contentPacks.map(pack => (
+                <article key={pack.id} className="panel flex flex-col justify-between p-5 space-y-3">
+                  <div>
+                    <h4 className="font-serif text-2xl text-ivory">{pack.title}</h4>
+                    <p className="muted mt-1 text-xs">{pack.description || `${pack.media_ids.length} exclusive Moments`}</p>
+                  </div>
+                  {pack.is_unlocked ? (
+                    <span className="btn btn-outline w-full text-center text-xs">Unlocked</span>
+                  ) : (
+                    <button disabled={busyId === pack.id} onClick={() => void unlockContentPack(pack.id)} className="btn btn-primary w-full text-xs">
+                      {busyId === pack.id ? 'Unlocking…' : `Unlock Pack · ${pack.credit_price} credits`}
+                    </button>
+                  )}
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
         {tab === 'all' && chatPhotos.length > 0 && (
           <section className="space-y-4 pt-4">
             <div className="flex items-end justify-between">

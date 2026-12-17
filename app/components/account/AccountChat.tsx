@@ -1,9 +1,11 @@
 'use client';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { PersonaPreview } from './PersonaPreview';
 import { ArrowDown, ArrowUp, Camera, CheckCheck, Lock, Sparkles, Trash2, Square, Images, X, Archive, ArchiveRestore } from 'lucide-react';
 import { useAuth } from '../../../lib/auth-context';
 import type { ApiModels, Conversation, ConversationMode, SavedMessage } from '../../../lib/api/account-client';
+import type { CreditSummary } from '../../../lib/api/credits-client';
 import { CHAT_STARTERS, type ChatStarter } from '../../../lib/chat-starters';
 import { usePersonaProfile } from '../../../lib/use-persona-profile';
 import { getDynamicLiveStatus, isLikelyPhotoRequest } from '../../../lib/live-status';
@@ -115,6 +117,7 @@ export function AccountChat() {
   const [pacingHold, setPacingHold] = useState(false);
   const [showJumpToBottom, setShowJumpToBottom] = useState(false);
   const [showSparks, setShowSparks] = useState(false);
+  const [creditSummary, setCreditSummary] = useState<CreditSummary | null>(null);
   const sparksRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   useEffect(() => {
@@ -193,6 +196,14 @@ export function AccountChat() {
   const nearBottom = useRef(true);
   const activeAttempt = !!attempt && ['pending', 'running', 'cancelling'].includes(attempt.status);
   useEffect(() => { if (nearBottom.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; }, [messages, approvedText, activeAttempt]);
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void transport.request<CreditSummary>('/credits/summary').then(res => {
+      if (active) setCreditSummary(res);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [user, transport, busy, activeAttempt]);
   const selection = useRef(0);
   const alive = useRef(true);
   const retry = useRef<{ id: string; content: string } | null>(null);
@@ -1029,8 +1040,8 @@ export function AccountChat() {
           </button>
           <button
             type="button"
-            title="Ask Shanaya for a candid selfie"
-            aria-label="Ask for a photo"
+            title={creditSummary ? `Image Request (${creditSummary.image_request_cost} credits)` : 'Image Request'}
+            aria-label="Image Request"
             disabled={!current || !!current.archived_at || historyLoading}
             onClick={() => setDraft('Can you send me a cute candid selfie right now?')}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-lavender hover:bg-white/10 hover:text-blush transition"
@@ -1062,6 +1073,22 @@ export function AccountChat() {
             <button aria-label="Send message" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#C77D96] to-[#a95f7a] text-[#17131E] shadow-md transition hover:brightness-110 disabled:opacity-40" disabled={!current || !!current.archived_at || !draft.trim() || busy || activeAttempt || historyLoading}><ArrowUp size={18}/></button>
           )}
         </div>
+        {creditSummary && (
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-3 text-[11px] text-lavender/80">
+            <span>
+              {creditSummary.subscription.chat_remaining > 0
+                ? `${creditSummary.subscription.chat_remaining} subscription chat messages left`
+                : creditSummary.free_messages_remaining > 0
+                ? `${creditSummary.free_messages_remaining} of ${creditSummary.free_messages_limit} free messages remaining`
+                : `${creditSummary.chat_message_cost} credit per message`}
+              {' · '}
+              <span className="text-champagne/90">Image Request: {creditSummary.image_request_cost} credits</span>
+            </span>
+            <Link href="/credits" className="text-blush hover:underline">
+              {creditSummary.balance} credits · Buy packs →
+            </Link>
+          </div>
+        )}
       </form>
       {showOptInModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">

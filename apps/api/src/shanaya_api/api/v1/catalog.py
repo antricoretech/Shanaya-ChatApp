@@ -26,7 +26,8 @@ def media_image_url(identifier: UUID) -> str:
 
 def media_output(value, favorite=False, unlocked=False):
     return MediaOutput(id=value.id, title=value.title, kind=value.kind, collection=value.collection,
-                       required_plan=value.required_plan, category=value.category,
+                       required_plan=value.required_plan, credit_price=getattr(value, "credit_price", 0),
+                       category=value.category,
                        description=value.description, duration=value.duration,
                        image_url=media_image_url(value.id), is_favorite=favorite,
                        is_unlocked=unlocked, synthetic=value.synthetic)

@@ -159,6 +159,7 @@ async def list_media_catalog(request: Request, admin: AdminIdentity = Depends(re
                 "description": m.description,
                 "duration": m.duration,
                 "required_plan": m.required_plan,
+                "credit_price": m.credit_price,
                 "status": m.status,
                 "synthetic": m.synthetic,
                 "preview_url": f"/api/v1/admin/media/{m.id}/preview",
@@ -234,6 +235,7 @@ async def upload_media_item(
     kind: str = Form("photo"),
     category: str = Form("lifestyle"),
     required_plan: str = Form("Free"),
+    credit_price: int = Form(0),
     description: str = Form(""),
     duration: str = Form(""),
     status: str = Form("published"),
@@ -273,6 +275,7 @@ async def upload_media_item(
             category=category.strip() or "Moments",
             description=description.strip() or clean_title,
             required_plan=required_plan,
+            credit_price=max(0, credit_price),
             preview_asset_key=preview_key,
             full_asset_key=full_key,
             content_type=content_type,
@@ -301,6 +304,7 @@ async def update_media_item(
     kind: str | None = Form(default=None),
     category: str | None = Form(default=None),
     required_plan: str | None = Form(default=None),
+    credit_price: int | None = Form(default=None),
     description: str | None = Form(default=None),
     duration: str | None = Form(default=None),
     status: str | None = Form(default=None),
@@ -331,6 +335,8 @@ async def update_media_item(
             item.category = category.strip()
         if required_plan is not None:
             item.required_plan = required_plan
+        if credit_price is not None:
+            item.credit_price = max(0, credit_price)
         if description is not None:
             item.description = description.strip() or item.title
         if duration is not None:
@@ -553,6 +559,7 @@ async def update_release_item(
     category: str | None = Form(default=None),
     release_at: str | None = Form(default=None),
     required_plan: str | None = Form(default=None),
+    credit_price: int | None = Form(default=None),
     description: str | None = Form(default=None),
     status: str | None = Form(default=None),
     image_file: UploadFile | None = File(default=None),
@@ -655,6 +662,46 @@ async def archive_release_item(
 async def list_admin_discover_posts(request: Request, admin: AdminIdentity = Depends(require_admin("discover:read"))):
     media_root = request.app.state.settings.media_storage_dir.resolve()
     return load_discover_posts(media_root)
+
+
+@router.get("/discover/daily-status")
+async def get_daily_discover_status(request: Request, admin: AdminIdentity = Depends(require_admin("discover:read"))):
+    from shanaya_api.discover_daily import _get_setting_value
+    settings = request.app.state.settings
+    async with request.app.state.resources.sessions() as db:
+        has_gemini_key = bool(await _get_setting_value(db, settings, "gemini_api_key"))
+        enabled = bool(await _get_setting_value(db, settings, "discover_daily_enabled", False))
+        auto_publish = bool(await _get_setting_value(db, settings, "discover_daily_auto_publish", True))
+        last_run = await _get_setting_value(db, settings, "discover_daily_last_run_ist", None)
+        model = await _get_setting_value(db, settings, "gemini_image_model", "gemini-2.5-flash-image")
+    return {
+        "enabled": enabled,
+        "auto_publish": auto_publish,
+        "has_gemini_key": has_gemini_key,
+        "gemini_image_model": model,
+        "schedule_ist": "00:15 IST (Daily)",
+        "last_run_ist": last_run,
+    }
+
+
+@router.post("/discover/generate-daily")
+async def trigger_daily_discover_now(
+    request: Request,
+    admin: AdminIdentity = Depends(require_admin("discover:write")),
+):
+    from shanaya_api.discover_daily import generate_and_save_daily_discover_post
+    async with request.app.state.resources.sessions() as db, db.begin():
+        post = await generate_and_save_daily_discover_post(db, request.app.state.settings)
+        await log_admin_action(
+            db,
+            admin,
+            "discover_daily_generate",
+            "discover_post",
+            post["id"],
+            {"title": post["title"], "provider_used": post.get("provider_used"), "status": post.get("status")},
+            request,
+        )
+    return post
 
 
 @router.post("/discover/posts")

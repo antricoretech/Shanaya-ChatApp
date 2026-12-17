@@ -38,6 +38,7 @@ class InferenceStatus(Schema):
 
 class GenerationInput(Schema):
     client_generation_id: UUID
+    action_type: Literal["chat_message", "image_request"] | None = None
     user_message_id: UUID
     expected_conversation_version: int = Field(ge=1)
     retry_of_generation_id: UUID | None = None

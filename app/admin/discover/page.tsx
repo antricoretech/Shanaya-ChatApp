@@ -15,7 +15,9 @@ import {
   Trash2,
   Upload,
   Edit3,
+  Sparkles,
 } from 'lucide-react';
+import Link from 'next/link';
 import { adminFetch } from '../../../lib/admin-client';
 import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
 
@@ -49,6 +51,15 @@ interface DiscoverPost {
 export default function AdminDiscoverPage() {
   const [releases, setReleases] = useState<ReleaseItem[]>([]);
   const [posts, setPosts] = useState<DiscoverPost[]>([]);
+  const [dailyStatus, setDailyStatus] = useState<{
+    enabled: boolean;
+    auto_publish: boolean;
+    has_gemini_key: boolean;
+    gemini_image_model: string;
+    schedule_ist: string;
+    last_run_ist: string | null;
+  } | null>(null);
+  const [generatingDaily, setGeneratingDaily] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Release schedule modal state
@@ -84,10 +95,12 @@ export default function AdminDiscoverPage() {
     Promise.all([
       adminFetch<ReleaseItem[]>('/releases'),
       adminFetch<DiscoverPost[]>('/discover/posts'),
+      adminFetch<any>('/discover/daily-status').catch(() => null),
     ])
-      .then(([relRes, postRes]) => {
+      .then(([relRes, postRes, dailyRes]) => {
         setReleases(relRes);
         setPosts(postRes);
+        if (dailyRes) setDailyStatus(dailyRes);
         setLoading(false);
       })
       .catch((err) => {
@@ -287,6 +300,21 @@ export default function AdminDiscoverPage() {
     }
   };
 
+  const handleGenerateDailyNow = async () => {
+    setGeneratingDaily(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const post = await adminFetch<any>('/discover/generate-daily', { method: 'POST' });
+      setSuccess(`Generated "${post.title}" via ${post.provider_used || 'AI'} (${post.status}).`);
+      fetchAll();
+    } catch (err: any) {
+      setError(err.message || 'Failed to generate daily Discover post.');
+    } finally {
+      setGeneratingDaily(false);
+    }
+  };
+
   const handleStatusToggle = async (releaseId: string, currentStatus: string) => {
     const action = currentStatus === 'published' ? 'archive' : 'publish';
     try {
@@ -329,6 +357,37 @@ export default function AdminDiscoverPage() {
         onClearError={() => setError(null)}
         onClearSuccess={() => setSuccess(null)}
       />
+
+      {dailyStatus && (
+        <div className="rounded-2xl bg-[#1d1527] border border-white/10 p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Sparkles size={16} className="text-champagne" />
+              <h2 className="font-serif text-lg text-ivory">Daily AI Discover Post ({dailyStatus.schedule_ist})</h2>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono uppercase ${dailyStatus.enabled ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-lavender'}`}>
+                {dailyStatus.enabled ? 'Scheduled' : 'Paused'}
+              </span>
+            </div>
+            <p className="text-xs text-lavender">
+              Primary: Gemini ({dailyStatus.has_gemini_key ? dailyStatus.gemini_image_model : 'API key not set'}) · Fallback: PixVerse · Mode: {dailyStatus.auto_publish ? 'Auto-publish' : 'Draft'}
+              {dailyStatus.last_run_ist ? ` · Last run: ${dailyStatus.last_run_ist}` : ''}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/settings" className="px-3 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-ivory">
+              Configure Gemini Key
+            </Link>
+            <button
+              onClick={handleGenerateDailyNow}
+              disabled={generatingDaily}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-champagne text-midnight text-xs font-semibold hover:brightness-110 disabled:opacity-50"
+            >
+              <Sparkles size={14} />
+              <span>{generatingDaily ? 'Generating…' : 'Generate Post Now'}</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Discover Reels, Carousels & Photos Feed Table */}
       <section className="space-y-3">

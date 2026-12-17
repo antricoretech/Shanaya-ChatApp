@@ -144,6 +144,13 @@ async def unlock_media(media_id: UUID, request: Request, identity=Depends(mutati
                                     catalog=request.app.state.plan_catalog)
             return MediaUnlockOutput(media_id=existing.media_id, unlocked_at=existing.created_at,
                                      plan_code=existing.plan_code, usage=usage)
+        if getattr(item, "credit_price", 0) > 0:
+            from shanaya_api.credits.service import unlock_media_with_credits
+            unlocked = await unlock_media_with_credits(db, identity.user_id, item)
+            usage = await usage_for(db, identity.user_id, subscription,
+                                    catalog=request.app.state.plan_catalog)
+            return MediaUnlockOutput(media_id=item.id, unlocked_at=unlocked.created_at,
+                                     plan_code=unlocked.plan_code, usage=usage)
         catalog = request.app.state.plan_catalog
         plan = effective_plan(subscription, catalog)
         required = catalog.by_label.get(item.required_plan)

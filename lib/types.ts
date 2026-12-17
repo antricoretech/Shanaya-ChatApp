@@ -1,5 +1,5 @@
 export type Plan = 'Free' | 'Premium' | 'Premium Plus';
-export type Page = 'home' | 'chat' | 'moments' | 'discover' | 'membership' | 'profile';
+export type Page = 'home' | 'chat' | 'moments' | 'discover' | 'credits' | 'membership' | 'profile';
 
 export type User = { id: string; name: string };
 export type Message = { id: string; who: 'user' | 'shanaya'; text: string; createdAt?: string };

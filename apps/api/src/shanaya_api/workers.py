@@ -140,6 +140,7 @@ async def run(once=False):
         while True:
             try:
                 from shanaya_api.catalog_jobs import schedule_release_reminders
+                from shanaya_api.discover_daily import maybe_run_daily_discover_job
                 from shanaya_api.generations.service import reap
                 from shanaya_api.private_memory.durable_queue import process_durable_memory_jobs
                 await reap(resources)
@@ -148,6 +149,7 @@ async def run(once=False):
                 await schedule_release_reminders(resources, settings)
                 await deliver(resources, settings)
                 await process_durable_memory_jobs(resources, settings, None)
+                await maybe_run_daily_discover_job(resources, settings)
             except Exception as exc:
                 import traceback
                 print(f"DEBUG: DELIVER FAILED: {type(exc).__name__}: {exc}", flush=True)

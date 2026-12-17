@@ -113,6 +113,8 @@ async def register(body: RegisterInput, request: Request, response: Response, id
                 user_id=user.id, kind=kind, version=settings.policy_version,
                 method="self_attestation" if kind == "adult_eligibility" else "explicit_acknowledgement",
             ))
+        from shanaya_api.credits.service import grant_signup_bonus
+        await grant_signup_bonus(db, user.id)
         return await new_session(db, settings, response, user=user, old_id=identity.session_id)
 
 
@@ -151,6 +153,8 @@ async def verify(body: VerificationInput, request: Request, response: Response, 
         db.add(MembershipSubscription(user_id=user.id, plan_code="free", status="active",
             payment_status="not_required", current_period_start=now,
             current_period_end=now + timedelta(days=30), updated_at=now))
+        from shanaya_api.credits.service import grant_signup_bonus
+        await grant_signup_bonus(db, user.id)
         for kind in ("terms", "privacy", "ai_disclosure", "adult_eligibility"):
             db.add(Acknowledgement(user_id=user.id, kind=kind, version=settings.policy_version,
                                    method="self_attestation" if kind == "adult_eligibility" else "explicit_acknowledgement"))

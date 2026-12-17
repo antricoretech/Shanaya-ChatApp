@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from shanaya_api.api.v1.admin.analytics import router as analytics_router
 from shanaya_api.api.v1.admin.auth import router as auth_router
 from shanaya_api.api.v1.admin.catalog import router as catalog_router
+from shanaya_api.api.v1.admin.credits import router as admin_credits_router
 from shanaya_api.api.v1.admin.dashboard import router as dashboard_router
 from shanaya_api.api.v1.admin.health import router as health_router
 from shanaya_api.api.v1.admin.jobs import router as jobs_router
@@ -21,6 +22,7 @@ router.include_router(analytics_router)
 router.include_router(users_router)
 router.include_router(operators_router)
 router.include_router(catalog_router)
+router.include_router(admin_credits_router)
 router.include_router(knowledge_router)
 router.include_router(persona_router)
 router.include_router(seo_router)

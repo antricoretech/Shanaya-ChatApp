@@ -62,6 +62,17 @@ SETTING_SPECS: tuple[SettingSpec, ...] = (
     SettingSpec("image_api_key", "image", "Image API Key", "secret", "API key for image generation provider."),
     SettingSpec("persona_face_ref", "image", "Face Reference Path / URL", "str", "Path or URL to Shanaya's reference portrait for consistency."),
     SettingSpec("generation_rate_limit", "image", "Generations Rate Limit", "int", "Max image generation requests per window."),
+    SettingSpec("gemini_api_key", "image", "Gemini API Key (Discover)", "secret", "Google Gemini API key used for daily Discover image & caption generation."),
+    SettingSpec(
+        "gemini_image_model",
+        "image",
+        "Gemini Image Model",
+        "str",
+        "Gemini model for face-consistent Discover image generation.",
+        options=("gemini-2.5-flash-image", "gemini-3.1-flash-image-preview", "gemini-2.0-flash-preview-image-generation"),
+    ),
+    SettingSpec("discover_daily_enabled", "image", "Daily Discover Auto-Post (12:15 AM IST)", "bool", "Automatically generate one fresh Discover post every day at 12:15 AM IST."),
+    SettingSpec("discover_daily_auto_publish", "image", "Auto-Publish Daily Discover Post", "bool", "Publish generated daily posts immediately (off = save as draft for review)."),
     # --- Private Memory & Safety ---
     SettingSpec("private_memory_enabled", "memory", "Enable Private Memory", "bool", "Allow users to save and manage private memories."),
     SettingSpec("private_memory_semantic_enabled", "memory", "Enable Semantic Memory", "bool", "Enable vector embeddings for private memories."),
@@ -76,7 +87,11 @@ SETTING_SPECS: tuple[SettingSpec, ...] = (
     SettingSpec("smtp_username", "email", "SMTP Username", "str", "Optional SMTP authentication username."),
     SettingSpec("smtp_password", "email", "SMTP Password", "secret", "Optional SMTP authentication password."),
     SettingSpec("smtp_sender", "email", "Sender Address", "str", "From email address for verification and reset emails."),
-    # --- Billing & Simulator ---
+    # --- Billing, Credits & Pricing ---
+    SettingSpec("signup_bonus_credits", "billing", "Signup Bonus Credits", "int", "Initial welcome credits granted once to each newly registered user (default 100)."),
+    SettingSpec("free_message_allowance", "billing", "Free Message Allowance (Per Account)", "int", "Number of free completed chat messages per account (default 15)."),
+    SettingSpec("chat_message_cost", "billing", "Chat Message Cost (Credits)", "int", "Credits charged per completed user chat message after free allowance (default 1)."),
+    SettingSpec("image_request_cost", "billing", "Image Request Cost (Credits)", "int", "Credits charged per Image Request (separate from chat message cost)."),
     SettingSpec("billing_simulator_enabled", "billing", "Enable Billing Simulator", "bool", "Allow local/test plan upgrades without live gateway."),
     SettingSpec("public_origin", "billing", "Public Web Origin", "str", "Canonical public web origin URL."),
 )
