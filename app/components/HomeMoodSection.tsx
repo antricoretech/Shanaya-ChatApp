@@ -70,31 +70,31 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
   const activeTile = tiles.find((t) => t.id === hoveredId) ?? null;
 
   return (
-    <section className="relative overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-[#1f1729] via-[#17121f] to-[#120e19] p-5 shadow-[0_24px_70px_rgba(0,0,0,0.45)] sm:p-6">
+    <section className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] border border-white/10 bg-gradient-to-br from-[#1f1729] via-[#17121f] to-[#120e19] p-4 shadow-[0_24px_70px_rgba(0,0,0,0.45)] sm:p-6">
       <div className="pointer-events-none absolute -left-24 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-[#C77D96]/12 blur-3xl" />
       <div className="pointer-events-none absolute -right-20 -bottom-20 h-64 w-64 rounded-full bg-[#D5AE78]/10 blur-3xl" />
 
-      <div className="relative z-10 grid gap-5 lg:grid-cols-[0.82fr_1.48fr] lg:items-center">
+      <div className="relative z-10 grid gap-4 sm:gap-5 lg:grid-cols-[0.82fr_1.48fr] lg:items-center">
         {/* Left: Shanaya's Live Note + Dynamic Mood Readout */}
-        <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 rounded-full border border-champagne/30 bg-champagne/10 px-3 py-1 text-[11px] font-medium tracking-wider text-champagne">
-            <Sparkles size={13} />
+        <div className="space-y-3 sm:space-y-4">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-champagne/30 bg-champagne/10 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-medium tracking-wider text-champagne">
+            <Sparkles size={12} />
             <span>SHANAYA&apos;S NOTE</span>
           </div>
 
           <div>
-            <h3 className="font-serif text-3xl leading-tight text-ivory sm:text-4xl">
+            <h3 className="font-serif text-2xl leading-tight text-ivory sm:text-4xl">
               What&apos;s your vibe <em className="text-blush">tonight?</em>
             </h3>
-            <p className="mt-2 text-xs leading-5 text-lavender/85 sm:text-sm">
+            <p className="mt-1 sm:mt-2 text-xs leading-5 text-lavender/85 sm:text-sm">
               {activeTile
                 ? `${activeTile.emoji} ${activeTile.label} — ${activeTile.hint}`
-                : 'Tap any mood card to set the energy and jump straight into chat.'}
+                : 'Tap any mood card to jump straight into chat.'}
             </p>
           </div>
 
           {/* Minimalist Audio-Wave Quote Strip */}
-          <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 backdrop-blur-md">
+          <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:p-3.5 backdrop-blur-md">
             <div className="relative shrink-0">
               <img
                 src="/shanaya-portrait.jpg"
@@ -135,7 +135,7 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
                 onClick={tile.onClick}
                 onMouseEnter={() => setHoveredId(tile.id)}
                 onMouseLeave={() => setHoveredId(null)}
-                className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#1e1727]/80 p-3.5 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 sm:p-4 ${meta.ring}`}
+                className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#1e1727]/80 p-3 backdrop-blur-md transition-all duration-300 active:scale-[0.98] sm:hover:-translate-y-1 sm:p-4 ${meta.ring}`}
               >
                 {/* Soft ambient corner glow */}
                 <div
@@ -143,23 +143,23 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
                 />
 
                 {/* Top row: Glowing Emoji + Micro Tag */}
-                <div className="relative z-10 flex items-center justify-between gap-2">
-                  <span className="relative grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.05] text-lg transition-transform duration-300 group-hover:scale-110">
+                <div className="relative z-10 flex items-center justify-between gap-1.5">
+                  <span className="relative grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.05] text-base sm:text-lg transition-transform duration-300 group-hover:scale-110">
                     {tile.emoji}
                   </span>
-                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[9px] font-semibold tracking-[0.14em] text-lavender/90">
+                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[9px] font-semibold tracking-[0.12em] text-lavender/90">
                     {meta.tag}
                   </span>
                 </div>
 
-                {/* Bottom row: Title + Hint + Slide-in Start Pill */}
-                <div className="relative z-10 mt-4">
-                  <p className="text-sm font-semibold leading-snug text-ivory">{tile.label}</p>
-                  <div className="mt-1 flex items-center justify-between gap-1">
+                {/* Bottom row: Title + Hint + Touch-visible Arrow */}
+                <div className="relative z-10 mt-2.5 sm:mt-4">
+                  <p className="text-[13px] sm:text-sm font-semibold leading-snug text-ivory">{tile.label}</p>
+                  <div className="mt-0.5 sm:mt-1 flex items-center justify-between gap-1">
                     <p className="line-clamp-1 text-[11px] text-lavender/80">{tile.hint}</p>
                     <ArrowRight
-                      size={13}
-                      className="shrink-0 -translate-x-1 text-blush opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100"
+                      size={12}
+                      className="shrink-0 text-blush/80 sm:-translate-x-1 sm:opacity-0 transition-all duration-300 sm:group-hover:translate-x-0 sm:group-hover:opacity-100"
                     />
                   </div>
                 </div>

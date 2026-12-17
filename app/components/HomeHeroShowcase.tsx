@@ -76,15 +76,15 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
   const nextIndex = (activeIndex + 1) % count;
 
   return (
-    <section className="relative overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-br from-[#4f2c44] via-[#2b1d36] to-[#16111d] p-6 shadow-glow sm:p-9">
+    <section className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] border border-white/10 bg-gradient-to-br from-[#4f2c44] via-[#2b1d36] to-[#16111d] p-4 shadow-glow sm:p-9">
       <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-rose/20 blur-3xl animate-pulse" />
       <div className="pointer-events-none absolute -bottom-20 left-1/3 h-64 w-64 rounded-full bg-champagne/10 blur-3xl" />
 
-      <div className="relative z-10 grid items-center gap-6 sm:gap-8 lg:grid-cols-[1.1fr_1fr]">
+      <div className="relative z-10 grid items-center gap-4 sm:gap-8 lg:grid-cols-[1.1fr_1fr]">
         {/* Left on desktop, Second on mobile: GenZ Editorial Copy + Quick Mood Launchers */}
-        <div className="order-2 space-y-4 sm:space-y-5 lg:order-1">
+        <div className="order-2 space-y-3 sm:space-y-5 lg:order-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] font-medium text-emerald-300">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
               Online · {personaProfile.city}
             </span>
@@ -93,7 +93,7 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
             </span>
           </div>
 
-          <h2 className="font-serif text-3xl leading-[1.02] text-ivory sm:text-5xl xl:text-6xl">
+          <h2 className="font-serif text-[28px] leading-[1.06] text-ivory sm:text-5xl xl:text-6xl">
             Your safe space,
             <br />
             <em className="bg-gradient-to-r from-blush via-rose to-champagne bg-clip-text text-transparent">
@@ -105,11 +105,11 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
             {greetingLine} &ldquo;{personaProfile.tagline}&rdquo; — {personaProfile.display_name}, {personaProfile.age}.
           </p>
 
-          <div className="grid grid-cols-2 gap-2.5 pt-1 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-            <Link href="/chat" className="btn btn-primary inline-flex items-center justify-center gap-1.5 !px-3.5 !py-2.5 text-xs sm:!px-5 sm:!py-3 sm:text-sm">
+          <div className="grid grid-cols-2 gap-2.5 pt-0.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+            <Link href="/chat" className="btn btn-primary inline-flex min-h-[44px] items-center justify-center gap-1.5 !px-3.5 !py-2.5 text-xs font-semibold sm:!px-5 sm:!py-3 sm:text-sm">
               {ctaLabel} <ArrowRight size={15} />
             </Link>
-            <Link href="/moments" className="btn btn-outline inline-flex items-center justify-center gap-1.5 !px-3.5 !py-2.5 text-xs sm:!px-5 sm:!py-3 sm:text-sm">
+            <Link href="/moments" className="btn btn-outline inline-flex min-h-[44px] items-center justify-center gap-1.5 !px-3.5 !py-2.5 text-xs font-semibold sm:!px-5 sm:!py-3 sm:text-sm">
               <Sparkles size={14} /> Moments
             </Link>
           </div>
@@ -123,7 +123,7 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
           onFocus={() => setPaused(true)}
           onBlur={() => setPaused(false)}
         >
-          <div className="relative flex h-[255px] w-full max-w-[310px] items-center justify-center [perspective:1200px] sm:h-[340px] sm:max-w-[400px]">
+          <div className="relative flex h-[250px] w-full max-w-[320px] items-center justify-center [perspective:1200px] sm:h-[340px] sm:max-w-[400px]">
             {SHANAYA_LOOKS.map((card, idx) => {
               const isActive = idx === activeIndex;
               const isPrev = idx === prevIndex;
@@ -136,10 +136,10 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
                   'z-20 scale-100 opacity-100 translate-x-0 rotate-0 shadow-[0_24px_60px_rgba(0,0,0,0.75)] ring-1 ring-white/20';
               } else if (isPrev) {
                 slotClass =
-                  'z-10 -translate-x-14 sm:-translate-x-24 scale-[0.84] opacity-80 -rotate-[9deg] hover:opacity-95 sm:hover:-translate-x-24 cursor-pointer';
+                  'z-10 -translate-x-16 sm:-translate-x-24 scale-[0.82] opacity-75 -rotate-[9deg] hover:opacity-95 sm:hover:-translate-x-24 cursor-pointer';
               } else if (isNext) {
                 slotClass =
-                  'z-10 translate-x-14 sm:translate-x-24 scale-[0.84] opacity-80 rotate-[9deg] hover:opacity-95 sm:hover:translate-x-24 cursor-pointer';
+                  'z-10 translate-x-16 sm:translate-x-24 scale-[0.82] opacity-75 rotate-[9deg] hover:opacity-95 sm:hover:translate-x-24 cursor-pointer';
               }
 
               return (
@@ -148,28 +148,28 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
                   onClick={() => {
                     if (!isActive) setActiveIndex(idx);
                   }}
-                  className={`absolute w-36 sm:w-52 overflow-hidden rounded-[20px] sm:rounded-[22px] border border-rose/35 bg-[#1e1726] p-1.5 transition-all duration-700 ease-out ${slotClass}`}
+                  className={`absolute w-[168px] sm:w-52 overflow-hidden rounded-[20px] sm:rounded-[22px] border border-rose/35 bg-[#1e1726] p-1.5 transition-all duration-700 ease-out ${slotClass}`}
                 >
                   <Image
                     src={card.src}
                     alt={`Shanaya — ${card.title}`}
                     width={360}
                     height={480}
-                    sizes="(max-width: 640px) 144px, 208px"
+                    sizes="(max-width: 640px) 168px, 208px"
                     priority={idx === 0 || isActive}
-                    className="aspect-[3/4] w-full rounded-xl sm:rounded-2xl object-cover"
+                    className="aspect-[3/4] w-full rounded-xl sm:rounded-2xl object-cover object-top"
                   />
-                  <div className="flex items-center justify-between gap-1 px-1.5 py-1.5 sm:px-2 sm:py-2">
+                  <div className="flex items-center justify-between gap-1.5 px-1.5 py-1.5 sm:px-2 sm:py-2">
                     <div className="min-w-0">
-                      <p className="truncate font-serif text-sm font-semibold leading-none text-ivory sm:text-base">
+                      <p className="truncate font-serif text-[13px] font-semibold leading-tight text-ivory sm:text-base">
                         {card.title}
                       </p>
-                      <p className="mt-0.5 truncate text-[9px] text-blush sm:text-[10px]">{card.subtitle}</p>
+                      <p className="mt-0.5 truncate text-[10px] text-blush/90">{card.subtitle}</p>
                     </div>
                     {isActive && (
                       <Link
                         href={`/chat?prompt=${encodeURIComponent(card.prompt)}`}
-                        className="shrink-0 rounded-full bg-rose/20 px-2 py-0.5 text-[9px] font-medium text-blush transition hover:bg-rose hover:text-midnight sm:px-2.5 sm:text-[10px]"
+                        className="shrink-0 rounded-full bg-rose/20 px-2 py-1 text-[10px] font-medium text-blush transition hover:bg-rose hover:text-midnight sm:px-2.5"
                       >
                         Chat →
                       </Link>
@@ -181,12 +181,12 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
           </div>
 
           {/* Deck Controls & Dots */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               aria-label="Previous look"
               onClick={() => setActiveIndex(prevIndex)}
-              className="rounded-full border border-white/10 bg-charcoal/80 p-1.5 text-lavender transition hover:border-rose/40 hover:text-ivory"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-charcoal/80 text-lavender transition hover:border-rose/40 hover:text-ivory sm:h-7 sm:w-7"
             >
               <ChevronLeft size={14} />
             </button>
@@ -207,7 +207,7 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
               type="button"
               aria-label="Next look"
               onClick={() => setActiveIndex(nextIndex)}
-              className="rounded-full border border-white/10 bg-charcoal/80 p-1.5 text-lavender transition hover:border-rose/40 hover:text-ivory"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-charcoal/80 text-lavender transition hover:border-rose/40 hover:text-ivory sm:h-7 sm:w-7"
             >
               <ChevronRight size={14} />
             </button>
