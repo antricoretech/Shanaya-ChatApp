@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, CreditCard, RefreshCw, ShieldAlert, ShieldCheck, X } from 'lucide-react';
+import { Modal } from './Modal';
 import { useAuth } from '../../lib/auth-context';
 import { launchProviderCheckout } from '../../lib/payments-checkout';
 import type { ActiveProvider, CheckoutSession } from '../../lib/api/credits-client';
@@ -115,30 +116,20 @@ export function PurchaseReviewModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Purchase review"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+    <Modal
+      open={open && Boolean(targetId)}
+      title="Purchase Review"
+      onClose={onClose}
+      className="max-h-[90vh] max-w-lg overflow-y-auto rounded-[28px] border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--text)] shadow-2xl"
     >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--text)] shadow-2xl space-y-4">
-        <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-          <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--accent)]">
-              Purchase Review
-            </p>
-            <h3 className="font-serif text-xl font-semibold text-[var(--text)]">
-              {quote?.title || 'Loading offer…'}
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close purchase review"
-            className="grid h-9 w-9 place-items-center rounded-full border border-[var(--border)] bg-[var(--raised)] text-[var(--muted)] hover:text-[var(--text)]"
-          >
-            <X size={16} />
-          </button>
+      <div className="space-y-4">
+        <div className="border-b border-[var(--border)] pb-3 pr-10">
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--accent)]">
+            Purchase Review
+          </p>
+          <h3 className="font-serif text-xl font-semibold text-[var(--text)]">
+            {quote?.title || 'Loading offer…'}
+          </h3>
         </div>
 
         {loading ? (
@@ -259,6 +250,6 @@ export function PurchaseReviewModal({
           </>
         ) : null}
       </div>
-    </div>
+    </Modal>
   );
 }

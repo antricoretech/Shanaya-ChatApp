@@ -337,7 +337,7 @@ export default function CreditsPage() {
           </section>
 
           {/* Content Packs */}
-          {user && contentPacks.length > 0 && (
+          {user && contentPacks.length > 0 ? (
             <section className="space-y-3">
               <h2 className="font-serif text-xl font-semibold text-[var(--text)]">Content Packages</h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -377,7 +377,15 @@ export default function CreditsPage() {
                 ))}
               </div>
             </section>
-          )}
+          ) : (authLoading || loading) ? (
+            <section aria-label="Loading history" className="min-h-[220px] animate-pulse rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+              <div className="h-5 w-40 rounded bg-[var(--raised)]" />
+              <div className="mt-4 space-y-3">
+                <div className="h-12 w-full rounded-xl bg-[var(--raised)]" />
+                <div className="h-12 w-full rounded-xl bg-[var(--raised)]" />
+              </div>
+            </section>
+          ) : null}
 
           {/* Credit Usage & Payment History */}
           {user && (
