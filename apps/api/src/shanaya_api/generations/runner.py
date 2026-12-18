@@ -707,7 +707,7 @@ async def private_generate(
             _photo_refusal_re.I,
         )
         if _PHOTO_REFUSAL_RE.search(approved):
-            hinglish_hint = bool(_photo_refusal_re.search(r"\b(bhejo|dikhao|tum|tumhe|tera|meri|mera|karo|karna|yaar|kya|apna|koi|he|hai)\b", last_user_text, _photo_refusal_re.I))
+            hinglish_hint = hinglish_active or bool(_photo_refusal_re.search(r"\b(bhejo|dikhao|tum|tumhe|tera|meri|mera|karo|karna|yaar|kya|apna|koi|he|hai)\b", last_user_text, _photo_refusal_re.I))
             approved = (
                 "Haan bilkul, abhi yeh naya look click karke bhej rahi hoon 😉"
                 if hinglish_hint
@@ -736,12 +736,12 @@ async def private_generate(
                                 reason="Image Request failed; credits refunded automatically",
                             )
                 import re as _re
-                if _re.search(r"\b(here(?:'s| is)|yeh lo|attached|sending you)\b.*\b(selfie|pic|photo|image)\b|\b(can'?t|cannot|unable to)\s+send\b.*\b(explicit|images?|photos?|pics?|selfies?)\b", approved, _re.I):
-                    hinglish_hint = bool(_re.search(r"\b(bhejo|dikhao|tum|tera|meri|mera|karo|yaar|kya|apna|koi)\b", last_user_text, _re.I))
+                if _re.search(r"\b(here(?:'s| is)|yeh lo|attached|sending you|abhi.*bhej rahi|snapping that)\b.*\b(selfie|pic|photo|image|look)\b|\b(can'?t|cannot|unable to)\s+send\b.*\b(explicit|images?|photos?|pics?|selfies?)\b", approved, _re.I):
+                    hinglish_hint = hinglish_active or bool(_re.search(r"\b(bhejo|dikhao|tum|tera|meri|mera|karo|yaar|kya|apna|koi)\b", last_user_text, _re.I))
                     approved = (
-                        "Arre, abhi camera thoda glitch ho raha hai — ek minute baad phir se maango, click karke bhejti hoon! ✨"
+                        "Arre, abhi camera thoda glitch ho raha hai — ek minute baad phir se maango, aur credits bhi safe hain! ✨"
                         if hinglish_hint
-                        else "Ugh, my camera just glitched for a second — ask me again in a moment so I can send it properly! ✨"
+                        else "Ugh, my camera just glitched for a second — ask me again in a moment, and your credits are safe! ✨"
                     )
         except Exception as img_err:
             logger.warning("chat_image_task_failed", extra={"error": str(img_err)})
@@ -756,8 +756,16 @@ async def private_generate(
                             _db,
                             _gen.owner_id,
                             generation_id=generation_id,
-                            reason="Image Request errored; credits refunded automatically",
+                            reason="Image Request failed; credits refunded automatically",
                         )
+            hinglish_hint = hinglish_active or bool(
+                re.search(r"\b(bhejo|dikhao|tum|tera|meri|mera|karo|yaar|kya|apna|koi)\b", last_user_text, re.I)
+            )
+            approved = (
+                "Arre, abhi camera thoda glitch ho raha hai — ek minute baad phir se maango, aur credits bhi safe hain! ✨"
+                if hinglish_hint
+                else "Ugh, my camera just glitched for a second — ask me again in a moment, and your credits are safe! ✨"
+            )
     duration = time.monotonic() - started
     timings = {
         "provider_first_token_seconds": first - started if first else None,

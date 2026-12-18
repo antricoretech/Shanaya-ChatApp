@@ -199,3 +199,21 @@ def test_hinglish_drift_guard_helpers():
     assert _needs_hinglish_rewrite("Mmm, trust me completely? I love that. I'll guide you every step of the way.") is True
     assert _needs_hinglish_rewrite("हाँ बिल्कुल, मैं तुम्हारे साथ हूँ।") is True
     assert _needs_hinglish_rewrite("Haan bilkul, aaj thoda playful mood mein hoon tumhare liye.") is False
+
+
+def test_pixverse_prompt_normalization_and_moderation_detection():
+    from shanaya_api.inference.image_gen import (
+        _INTIMATE_OR_SWIMWEAR_RE,
+        _MODERATION_ERR_RE,
+        _normalize_prompt_for_pixverse,
+    )
+
+    normalized = _normalize_prompt_for_pixverse("send nude photo in lingerie showing cleavage")
+    assert "nude" not in normalized.lower()
+    assert "lingerie" not in normalized.lower()
+    assert "cleavage" not in normalized.lower()
+    assert "resort-wear" in normalized.lower()
+
+    assert bool(_INTIMATE_OR_SWIMWEAR_RE.search("can you share me your bikinipic ?")) is False
+    assert bool(_INTIMATE_OR_SWIMWEAR_RE.search("red bikini poolside selfie")) is True
+    assert bool(_MODERATION_ERR_RE.search("PixVerse error: content policy violation")) is True

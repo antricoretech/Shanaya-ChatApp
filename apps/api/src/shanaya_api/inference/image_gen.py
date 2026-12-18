@@ -52,6 +52,33 @@ _PIXVERSE_FALLBACK_MODELS = (
     "qwen-image",
     "gemini-3.1-flash-lite",
 )
+_PIXVERSE_GLAMOUR_MODELS = ("seedream-4.0", "qwen-image")
+_PIXVERSE_SEMAPHORE = asyncio.Semaphore(4)
+_INTIMATE_OR_SWIMWEAR_RE = re.compile(
+    r"\b(bikini|swimsuit|swimwear|lingerie|bra|panty|panties|nude|nudes|naked|topless|"
+    r"boobs|tits|breasts|cleavage|pussy|chut|choot|gand|gaand|ass|butt|undress|boudoir)\b|"
+    r"without\s+cloth(?:es)?|bina\s+kapd[oe]",
+    re.I,
+)
+_MODERATION_ERR_RE = re.compile(
+    r"\b(policy|nsfw|sensitive|safety|moderated|prohibited|inappropriate|blocked|violation|content\s+filter)\b",
+    re.I,
+)
+
+_SAFE_REWRITE_REPLACEMENTS = (
+    (re.compile(r"\b(nude|nudes|naked|topless|undress)\b|without\s+cloth(?:es)?|bina\s+kapd[oe]", re.I), "elegant silk resort-wear and delicate gold jewelry"),
+    (re.compile(r"\b(boobs|tits|breasts|nipples|cleavage)\b", re.I), "stylish off-shoulder resort silhouette"),
+    (re.compile(r"\b(pussy|chut|choot|gand|gaand|ass|butt)\b", re.I), "glamorous full-figure poolside pose"),
+    (re.compile(r"\b(bra|panty|panties|lingerie)\b", re.I), "luxury satin evening loungewear"),
+)
+
+
+def _normalize_prompt_for_pixverse(prompt: str) -> str:
+    """Reframe explicit/slang terms into PixVerse-safe editorial glamour phrasing."""
+    normalized = prompt or ""
+    for pattern, replacement in _SAFE_REWRITE_REPLACEMENTS:
+        normalized = pattern.sub(replacement, normalized)
+    return re.sub(r"\s{2,}", " ", normalized).strip()
 
 _SHANAYA_VISUAL_DNA = (
     "22-year-old Indian woman, warm expressive dark eyes, long wavy dark hair, "
@@ -298,27 +325,55 @@ async def generate_chat_image(
             )
             if ref_image and not ref_image.startswith(("http://", "https://")) and not Path(ref_image).is_file():
                 ref_image = None
+            safe_prompt = _normalize_prompt_for_pixverse(prompt)
             final_prompt = (
                 f"Preserve ONLY the exact face, facial features, skin tone, and hair of the woman in the reference photo. "
-                f"Do NOT copy her clothing, saree, or dupatta from the reference photo; dress her strictly in the new outfit and setting requested: {prompt}"
+                f"Do NOT copy her clothing, saree, or dupatta from the reference photo; dress her strictly in the new outfit and setting requested: {safe_prompt}"
                 if ref_image
-                else prompt
+                else safe_prompt
             )
-            order = [primary] + [m for m in _PIXVERSE_FALLBACK_MODELS if m != primary]
+            is_glamour = bool(_INTIMATE_OR_SWIMWEAR_RE.search(prompt))
+            candidate_pool = _PIXVERSE_GLAMOUR_MODELS if is_glamour else _PIXVERSE_FALLBACK_MODELS
+            order = [primary] + [m for m in candidate_pool if m != primary]
             last_err: Exception | None = None
-            for model in order:
-                try:
-                    remote_url = await _run_pixverse_cli(cli_bin, model, final_prompt, relax, ref_image, aspect_ratio=aspect_ratio)
-                    filename = await _save_remote_or_mock_image(remote_url, media_root, conversation_id)
-                    return {
-                        "filename": filename,
-                        "url": f"/api/v1/conversations/{conversation_id}/generated-images/{filename}",
-                        "model_used": model,
-                        "aspect_ratio": aspect_ratio,
-                    }
-                except Exception as exc:
-                    last_err = exc
-                    logger.warning("pixverse_model_failed", extra={"model": model, "error": str(exc)})
+            async with _PIXVERSE_SEMAPHORE:
+                for model in order:
+                    try:
+                        remote_url = await _run_pixverse_cli(cli_bin, model, final_prompt, relax, ref_image, aspect_ratio=aspect_ratio)
+                        filename = await _save_remote_or_mock_image(remote_url, media_root, conversation_id)
+                        return {
+                            "filename": filename,
+                            "url": f"/api/v1/conversations/{conversation_id}/generated-images/{filename}",
+                            "model_used": model,
+                            "aspect_ratio": aspect_ratio,
+                        }
+                    except Exception as exc:
+                        last_err = exc
+                        logger.warning("pixverse_model_failed", extra={"model": model, "error": str(exc)})
+                        if _MODERATION_ERR_RE.search(str(exc)):
+                            soft_prompt = (
+                                f"{_SHANAYA_VISUAL_DNA}, luxury resort-wear editorial portrait, "
+                                f"warm golden hour studio lighting, confident playful smile, photorealistic"
+                            )
+                            try:
+                                remote_url = await _run_pixverse_cli(
+                                    cli_bin,
+                                    model,
+                                    soft_prompt,
+                                    relax,
+                                    ref_image,
+                                    aspect_ratio=aspect_ratio,
+                                )
+                                filename = await _save_remote_or_mock_image(remote_url, media_root, conversation_id)
+                                return {
+                                    "filename": filename,
+                                    "url": f"/api/v1/conversations/{conversation_id}/generated-images/{filename}",
+                                    "model_used": f"{model}:editorial_soft",
+                                    "aspect_ratio": aspect_ratio,
+                                }
+                            except Exception as soft_exc:
+                                last_err = soft_exc
+                                logger.warning("pixverse_soft_retry_failed", extra={"model": model, "error": str(soft_exc)})
             if last_err:
                 if bool(getattr(settings, "image_fallback_enabled", False)):
                     logger.warning("pixverse_all_models_failed_trying_fallback", extra={"error": str(last_err)})
