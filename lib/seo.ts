@@ -375,6 +375,23 @@ export function buildRouteJsonLd(cfg: SeoConfig): Record<string, any> {
       description: cfg.meta_description,
       inLanguage: 'en-IN',
       keywords: (cfg.tags || cfg.keywords || []).join(', '),
+      ...(cfg.schema_type === 'ProfilePage'
+        ? {
+            mainEntity: {
+              '@type': 'Person',
+              '@id': `${siteUrl}/#shanaya`,
+              name: 'Shanaya Mehra',
+              alternateName: 'Shanaya',
+              description: cfg.meta_description,
+              image: `${siteUrl}/shanaya-portrait.jpg`,
+              url: pageUrl,
+              sameAs: [
+                'https://www.instagram.com/shanaya.swim/',
+                'https://www.facebook.com/profile.php?id=61596014375823',
+              ],
+            },
+          }
+        : {}),
     },
     {
       '@type': 'BreadcrumbList',
