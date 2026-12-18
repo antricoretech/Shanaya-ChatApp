@@ -187,3 +187,15 @@ def test_real_hinglish_conversation_turns_stay_hinglish():
     ])
     assert convo.language == Language.HINDI
     assert convo.script == Script.LATIN
+
+
+def test_hinglish_drift_guard_helpers():
+    from shanaya_api.generations.runner import _is_hinglish_active, _needs_hinglish_rewrite
+
+    assert _is_hinglish_active("auto", "hi", "latin") is True
+    assert _is_hinglish_active("hinglish", "und", "contextual") is True
+    assert _is_hinglish_active("auto", "en", "latin") is False
+
+    assert _needs_hinglish_rewrite("Mmm, trust me completely? I love that. I'll guide you every step of the way.") is True
+    assert _needs_hinglish_rewrite("हाँ बिल्कुल, मैं तुम्हारे साथ हूँ।") is True
+    assert _needs_hinglish_rewrite("Haan bilkul, aaj thoda playful mood mein hoon tumhare liye.") is False

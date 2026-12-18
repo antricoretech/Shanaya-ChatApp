@@ -6,6 +6,7 @@ import anyio
 import sys
 import time
 import logging
+import re
 from uuid import UUID, uuid4
 from sqlalchemy import select
 
@@ -59,6 +60,38 @@ async def can_deliver(resources, settings, identity):
         )
 
 
+def _is_hinglish_active(
+    lang_pref_val: str | None,
+    detected_lang: str | None = None,
+    detected_script: str | None = None,
+) -> bool:
+    return lang_pref_val == "hinglish" or (
+        (not lang_pref_val or lang_pref_val == "auto")
+        and (detected_lang == "hinglish" or (detected_lang == "hi" and detected_script == "latin"))
+    )
+
+
+_HINGLISH_MARKER_RE = re.compile(
+    r"\b(?:hai|hain|hoon|hun|hu|tum|tumhe|tumhara|tumhari|tumhare|kya|ab|abhi|toh|bhi|aur|"
+    r"mein|kar|karo|karna|karti|raha|rahi|rahe|lo|yeh|ye|woh|wo|na|nahi|haan|acha|accha|"
+    r"theek|aaj|kal|bilkul|yaar|jaan|dil|pyaar|batao|dekho|chalo|sirf|bas|thoda|zyada|"
+    r"bohot|bahut|saath|liye|kuch|sab|kahan|kyu|kyun|kaise|kesa|kesi|kaisi|apna|apni|"
+    r"mere|meri|mera|tere|teri|tera|aap|apko)\b",
+    re.I,
+)
+_DEVANAGARI_RE = re.compile(r"[\u0900-\u097f]")
+
+
+def _needs_hinglish_rewrite(text: str) -> bool:
+    """Return True if a reply slipped into Devanagari or pure English without Hinglish markers."""
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return False
+    if _DEVANAGARI_RE.search(cleaned):
+        return True
+    return not bool(_HINGLISH_MARKER_RE.search(cleaned))
+
+
 def _build_cloud_system_prompt(
     mode_label: str,
     lang_pref_val: str | None,
@@ -74,10 +107,7 @@ def _build_cloud_system_prompt(
         if lang_pref_val and lang_pref_val != "auto"
         else ""
     )
-    is_hinglish = lang_pref_val == "hinglish" or (
-        (not lang_pref_val or lang_pref_val == "auto")
-        and (detected_lang == "hinglish" or (detected_lang == "hi" and detected_script == "latin"))
-    )
+    is_hinglish = _is_hinglish_active(lang_pref_val, detected_lang, detected_script)
     if is_hinglish:
         active_lang_rule = (
             "\n\nACTIVE LANGUAGE LOCK: The user is chatting in Hinglish (Hindi written in Roman/Latin script). "
@@ -284,6 +314,7 @@ async def private_generate(
             )
 
     assembly = engine.assemble(snapshot, settings, model=capabilities[0])
+    hinglish_active = False
     if getattr(settings, "llm_provider", "cloud_api") == "cloud_api" and assembly.messages and assembly.messages[0].role == "system":
         from dataclasses import replace as _dc_replace
         style_name = getattr(getattr(assembly, "decision", None), "style", None)
@@ -300,6 +331,7 @@ async def private_generate(
                 detected_script = _resolved_lang.script.value
         except Exception:
             pass
+        hinglish_active = _is_hinglish_active(lang_pref_val, detected_lang, detected_script)
         qc_system = _build_cloud_system_prompt(
             mode_label,
             lang_pref_val,
@@ -308,7 +340,15 @@ async def private_generate(
             detected_script=detected_script,
         )
         updated_sys = assembly.messages[0].model_copy(update={"content": qc_system})
-        assembly = _dc_replace(assembly, messages=(updated_sys,) + assembly.messages[1:])
+        new_msgs = (updated_sys,) + assembly.messages[1:]
+        if hinglish_active and len(new_msgs) >= 2 and new_msgs[-1].role == "user":
+            recency_note = updated_sys.model_copy(
+                update={
+                    "content": "[Language lock: Reply ONLY in natural Romanized Hinglish using 'tum'/'tu'. No pure English sentences or Devanagari.]"
+                }
+            )
+            new_msgs = new_msgs[:-1] + (recency_note, new_msgs[-1])
+        assembly = _dc_replace(assembly, messages=new_msgs)
 
     assembly, selected_memories = add_memory_context(assembly, selected_memories, settings)
     assembly, selected_passages = add_references(assembly, selected_passages, settings)
@@ -609,6 +649,35 @@ async def private_generate(
                 fresh_candidate = (await _collect_stream(fresh_req, use_timed=False)).strip()
                 if fresh_candidate and len(fresh_candidate.split()) >= word_count and not _REFUSAL_RE.search(fresh_candidate):
                     raw_text = fresh_candidate
+            except Exception:
+                pass
+        if hinglish_active and _needs_hinglish_rewrite(raw_text):
+            hinglish_req = GenerationRequest(
+                request_id=uuid4(),
+                model=capabilities[0],
+                messages=(
+                    assembly.messages[0].model_copy(
+                        update={
+                            "content": assembly.messages[0].content
+                            + "\n\nLANGUAGE CORRECTION: Your previous draft slipped into pure English or Devanagari. Rewrite the same affectionate, in-character reply in natural Romanized Hinglish ONLY (1-2 short sentences, using 'tum'/'tu', no Devanagari, no pure English sentences)."
+                        }
+                    ),
+                    *assembly.messages[1:],
+                ),
+                settings=parameters,
+                timeouts=request.timeouts,
+                persona_version=assembly.persona_version,
+                prompt_version=assembly.prompt_version,
+                policy_version=assembly.policy_version,
+            )
+            try:
+                hinglish_candidate = (await _collect_stream(hinglish_req, use_timed=False)).strip()
+                if (
+                    hinglish_candidate
+                    and not _REFUSAL_RE.search(hinglish_candidate)
+                    and not _needs_hinglish_rewrite(hinglish_candidate)
+                ):
+                    raw_text = hinglish_candidate
             except Exception:
                 pass
     result = GenerationResult(
