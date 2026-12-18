@@ -17,7 +17,13 @@ export default function AdminLoginPage() {
 
   useEffect(() => {
     document.title = 'Shanaya — Operator Login';
-  }, []);
+    if (process.env.NODE_ENV !== 'production') {
+      const devEmail = process.env.NEXT_PUBLIC_DEV_ADMIN_EMAIL;
+      const devPass = process.env.NEXT_PUBLIC_DEV_ADMIN_PASSWORD;
+      if (devEmail && !email) setEmail(devEmail);
+      if (devPass && !password) setPassword(devPass);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCredentialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

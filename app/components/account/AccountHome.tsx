@@ -45,8 +45,8 @@ export function AccountHome() {
   }));
   if (!data || !membership) {
     return (
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start" aria-busy="true">
-        <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start" aria-busy="true">
+        <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <HomeHeroShowcase
             badgeText="YOUR ACCOUNT"
             greetingLine={`Welcome back, ${user?.display_name || 'Friend'}.`}
@@ -67,8 +67,8 @@ export function AccountHome() {
     );
   }
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
-      <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
+      <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
         <HomeHeroShowcase
           badgeText="YOUR ACCOUNT"
           greetingLine={`Welcome back, ${user?.display_name || 'Friend'}.`}
@@ -82,7 +82,7 @@ export function AccountHome() {
           <div className="flex items-end justify-between">
             <div>
               <p className="text-[10px] sm:text-xs tracking-[.18em] text-accent">YOUR HISTORY</p>
-              <h2 className="mt-0.5 sm:mt-1 font-serif text-2xl sm:text-4xl text-text">Recent conversations</h2>
+              <h2 className="mt-0.5 font-serif text-xl sm:text-2xl text-text">Recent conversations</h2>
             </div>
             <Link href="/chat" className="text-xs sm:text-sm font-medium text-accent">Open Chat →</Link>
           </div>
@@ -103,17 +103,17 @@ export function AccountHome() {
           <div className="flex items-end justify-between">
             <div>
               <p className="text-[10px] sm:text-xs tracking-[.18em] text-accent">JUST FOR YOU</p>
-              <h2 className="mt-0.5 sm:mt-1 font-serif text-2xl sm:text-4xl text-text">Featured Moments</h2>
+              <h2 className="mt-0.5 font-serif text-xl sm:text-2xl text-text">Featured Moments</h2>
             </div>
             <Link href="/moments" className="text-xs sm:text-sm font-medium text-accent">View all →</Link>
           </div>
-          <AutoScrollRow className="mt-3 sm:mt-4">
+          <AutoScrollRow className="mt-2.5 sm:mt-3">
             {data.featured_media.map(item => (
-              <Link key={item.id} href={`/moments?media=${encodeURIComponent(item.id)}`} className="group w-[172px] shrink-0 overflow-hidden rounded-[20px] sm:rounded-[22px] border border-border bg-surface transition hover:border-accent sm:w-[255px] lg:w-[270px]">
-                <img src={item.image_url} alt={item.title} className="aspect-[4/4.7] w-full object-cover object-top" />
-                <div className="p-3 sm:p-4">
-                  <h3 className="truncate font-serif text-lg sm:text-2xl text-text">{item.title}</h3>
-                  <p className="muted mt-0.5 sm:mt-1 truncate text-[11px] sm:text-xs">{item.collection} · {item.required_plan}</p>
+              <Link key={item.id} href={`/moments?media=${encodeURIComponent(item.id)}`} className="group w-[160px] shrink-0 overflow-hidden rounded-[18px] border border-border bg-surface transition hover:border-accent sm:w-[215px] lg:w-[225px]">
+                <img src={item.image_url} alt={item.title} className="aspect-[4/4.2] w-full object-cover object-top" />
+                <div className="p-2.5 sm:p-3">
+                  <h3 className="truncate font-serif text-base sm:text-lg text-text">{item.title}</h3>
+                  <p className="muted mt-0.5 truncate text-[11px]">{item.collection} · {item.required_plan}</p>
                 </div>
               </Link>
             ))}
@@ -141,7 +141,7 @@ export function AccountHome() {
       </div>
 
       {/* Desktop Right-Hand Contextual Panel */}
-      <aside className="hidden space-y-5 xl:sticky xl:top-28 xl:block">
+      <aside className="hidden space-y-3 xl:sticky xl:top-24 xl:block">
         <FollowShanayaCard />
         <Link href="/membership" className="panel flex items-center gap-3.5 p-4 transition hover:border-accent">
           <div className="rounded-2xl bg-raised p-2.5 text-accent"><Crown size={18}/></div>

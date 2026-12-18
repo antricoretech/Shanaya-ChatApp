@@ -110,6 +110,8 @@ def create_app(settings: Settings | None = None,
     app.include_router(payments_router, prefix="/v1")
     app.include_router(private_memory_router, prefix="/v1")
     app.include_router(seo_router, prefix="/v1")
+    from shanaya_api.api.v1.admin.legal import public_router as public_legal_router
+    app.include_router(public_legal_router, prefix="/v1")
     app.include_router(admin_router, prefix="/v1")
     # Last added is outermost: safe failures pass through CORS and request IDs.
     app.add_middleware(SafeErrorMiddleware)

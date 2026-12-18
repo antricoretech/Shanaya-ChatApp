@@ -76,13 +76,13 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
   const nextIndex = (activeIndex + 1) % count;
 
   return (
-    <section className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] border border-border bg-gradient-to-br from-raised via-surface to-bg p-4 shadow-glow sm:p-8">
+    <section className="relative overflow-hidden rounded-[22px] sm:rounded-[24px] border border-border bg-gradient-to-br from-raised via-surface to-bg p-4 shadow-glow sm:p-5 lg:p-6">
       <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-accent/15 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-20 left-1/3 h-64 w-64 rounded-full bg-champagne/10 blur-3xl" />
 
-      <div className="relative z-10 grid items-center gap-4 sm:gap-8 lg:grid-cols-[1.1fr_1fr]">
+      <div className="relative z-10 grid items-center gap-4 sm:gap-6 lg:grid-cols-[1.15fr_0.95fr]">
         {/* Left on desktop, Second on mobile: Editorial Copy + Primary Actions */}
-        <div className="order-2 min-w-0 space-y-3 sm:space-y-5 lg:order-1">
+        <div className="order-2 min-w-0 space-y-2.5 sm:space-y-3.5 lg:order-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/80 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] font-medium text-text">
               <Sparkles size={12} className="text-accent" />
@@ -93,7 +93,7 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
             </span>
           </div>
 
-          <h2 className="font-serif text-[28px] leading-[1.06] text-text sm:text-5xl xl:text-6xl">
+          <h2 className="font-serif text-[28px] leading-[1.06] text-text sm:text-4xl xl:text-[44px]">
             Your private world,
             <br />
             <em className="text-accent">

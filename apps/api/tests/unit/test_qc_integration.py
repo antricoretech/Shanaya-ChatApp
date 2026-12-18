@@ -262,3 +262,16 @@ async def test_discover_daily_scene_variety_and_fallback():
     s = _base_settings(llm_api_key=None)
     picked = await _plan_daily_scene(s, [scene["title"] for scene in _FALLBACK_SCENES[:-1]])
     assert picked["title"] == _FALLBACK_SCENES[-1]["title"]
+
+
+def test_seo_defaults_within_google_character_limits():
+    from shanaya_api.seo_defaults import DEFAULT_SEO_CONFIGS
+
+    for route_key, cfg in DEFAULT_SEO_CONFIGS.items():
+        title = cfg["meta_title"]
+        desc = cfg["meta_description"]
+        assert len(title) <= 60, f"{route_key} title too long: {len(title)}"
+        assert 120 <= len(desc) <= 155, f"{route_key} desc out of 120-155 range: {len(desc)}"
+        combined = f"{title} {desc} {' '.join(cfg.get('keywords', []))}".lower()
+        assert "indiranagar" not in combined
+        assert "bengaluru" not in combined

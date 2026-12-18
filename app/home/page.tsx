@@ -49,8 +49,8 @@ function GuestHome() {
     onClick: () => { if (!user) sendMessage(starter.label); },
   }));
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
-      <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
+      <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
         <HomeHeroShowcase
           badgeText="YOUR STORY STARTS HERE"
           greetingLine="Calm, grounded, and playfully teasing."
@@ -60,15 +60,15 @@ function GuestHome() {
           <FollowShanayaCard />
         </div>
         <HomeMoodSection tiles={guestMoodTiles} />
-        <section className="space-y-3 sm:space-y-4">
+        <section className="space-y-2.5 sm:space-y-3">
           <div className="flex items-end justify-between">
             <div>
               <p className="text-[10px] sm:text-xs tracking-[.18em] text-accent">JUST FOR YOU</p>
-              <h2 className="mt-0.5 sm:mt-1 font-serif text-2xl sm:text-4xl text-text">Featured Moments</h2>
+              <h2 className="mt-0.5 font-serif text-xl sm:text-2xl text-text">Featured Moments</h2>
             </div>
             <Link href="/moments" className="text-xs sm:text-sm font-medium text-accent">View all →</Link>
           </div>
-          <AutoScrollRow>{media.map(item => <div key={item.id} className="w-[172px] shrink-0 sm:w-[255px] lg:w-[270px]"><MediaCard item={item} unlocked={state.unlocked.includes(item.id)} favorite={state.favorites.includes(item.id)} onOpen={() => setSelected(item)} onFavorite={() => toggleFavorite(item.id)}/></div>)}</AutoScrollRow>
+          <AutoScrollRow>{media.map(item => <div key={item.id} className="w-[160px] shrink-0 sm:w-[215px] lg:w-[225px]"><MediaCard item={item} unlocked={state.unlocked.includes(item.id)} favorite={state.favorites.includes(item.id)} onOpen={() => setSelected(item)} onFavorite={() => toggleFavorite(item.id)}/></div>)}</AutoScrollRow>
         </section>
         <Link href="/discover" className="flex items-center justify-between gap-3 rounded-[22px] border border-border bg-surface p-3.5 transition hover:border-accent active:scale-[0.99] xl:hidden">
           <div className="flex items-center gap-3 min-w-0">
@@ -92,7 +92,7 @@ function GuestHome() {
       </div>
 
       {/* Desktop Right-Hand Contextual Panel */}
-      <aside className="hidden space-y-5 xl:sticky xl:top-28 xl:block">
+      <aside className="hidden space-y-3 xl:sticky xl:top-24 xl:block">
         <FollowShanayaCard />
         <div className="panel space-y-3 p-5">
           <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-accent">Lookbook</p>

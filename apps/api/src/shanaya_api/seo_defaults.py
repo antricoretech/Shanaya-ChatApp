@@ -6,25 +6,25 @@ from typing import Any
 DEFAULT_SEO_CONFIGS: dict[str, dict[str, Any]] = {
     "global": {
         "route_key": "global",
-        "meta_title": "Shanaya — Your Private World",
+        "meta_title": "Shanaya Mehra — Luxury Resort Wear, Hinglish Chat & Reels",
         "meta_description": (
-            "Meet Shanaya Mehra, a 22-year-old luxury bikini and resort wear designer based in Delhi, "
-            "showcasing high-end aquatic fashion, natural Hinglish conversations, exclusive Moments, and Discover reels."
+            "Step into Shanaya Mehra's private South Delhi world. Explore luxury resort wear, "
+            "natural Hinglish chats, exclusive Moments, and daily Discover reels."
         ),
         "keywords": [
-            "Shanaya",
             "Shanaya Mehra",
-            "luxury bikini designer",
-            "resort wear Delhi",
-            "aquatic fashion",
-            "Hinglish chat",
-            "exclusive moments",
-            "private world",
+            "Shanaya App",
+            "luxury bikini designer Delhi",
+            "resort wear lookbook",
+            "Hinglish chat companion",
+            "South Delhi fashion studio",
+            "exclusive Moments",
+            "Discover reels",
         ],
-        "og_title": "Shanaya — Your Private World",
+        "og_title": "Shanaya Mehra — Luxury Resort Wear, Hinglish Chat & Reels",
         "og_description": (
-            "A safe space to unwind with a playful spark. Personal conversations, exclusive Moments, "
-            "and curated Discover reels with Shanaya Mehra."
+            "Step into Shanaya Mehra's private South Delhi world. Explore luxury resort wear, "
+            "natural Hinglish chats, exclusive Moments, and daily Discover reels."
         ),
         "og_image_url": "/shanaya-portrait.jpg",
         "canonical_path": "/",
@@ -48,23 +48,23 @@ DEFAULT_SEO_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "home": {
         "route_key": "home",
-        "meta_title": "Home — Unwind with Shanaya Mehra",
+        "meta_title": "Home — Unwind with Shanaya Mehra in South Delhi",
         "meta_description": (
-            "Step into Shanaya Mehra's private world from Delhi. Explore high-end aquatic fashion, "
-            "luxury bikini & resort wear moodboards, natural Hinglish conversations, and exclusive Moments."
+            "Explore Shanaya Mehra's South Delhi studio: luxury swimwear & resort wear "
+            "moodboards, natural Hinglish talks, exclusive Moments, and daily reels."
         ),
         "keywords": [
-            "Shanaya home",
-            "Shanaya Mehra Delhi",
-            "luxury bikini designer",
-            "resort wear fashion",
-            "aquatic fashion",
-            "Hinglish conversation",
+            "Shanaya Mehra home",
+            "South Delhi resort wear",
+            "luxury swimwear designer",
+            "Hinglish chat",
+            "aquatic fashion moodboards",
+            "exclusive Moments",
         ],
-        "og_title": "Shanaya Mehra — Your Safe Space to Unwind",
+        "og_title": "Shanaya Mehra — Your Private World in South Delhi",
         "og_description": (
-            "Calm, grounded, and playfully teasing. Explore Shanaya's private conversations, "
-            "featured Moments, and upcoming releases."
+            "Warm, playful & unhurried. Explore luxury resort wear looks, natural Hinglish "
+            "conversations, featured Moments, and upcoming releases."
         ),
         "og_image_url": "/shanaya-portrait.jpg",
         "canonical_path": "/home",
@@ -115,23 +115,23 @@ DEFAULT_SEO_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "chat": {
         "route_key": "chat",
-        "meta_title": "Chat with Shanaya — Late-Night Hinglish & Multilingual Conversations",
+        "meta_title": "Chat with Shanaya — Natural Hinglish & 15+ Languages",
         "meta_description": (
-            "Start a private one-on-one conversation with Shanaya Mehra. Enjoy thoughtful late-night "
-            "talks, playful teasing, mood-matched styles, and candid selfies in 15+ languages."
+            "Start a private 1-on-1 chat with Shanaya Mehra in natural Hinglish or English. "
+            "Enjoy playful late-night talks, mood modes, and custom in-chat photos."
         ),
         "keywords": [
             "chat with Shanaya",
-            "Hinglish chat",
-            "late night talk",
-            "private conversation",
-            "multilingual chat",
-            "Delhi designer",
+            "Hinglish chat online",
+            "late night romantic chat",
+            "private 1-on-1 chat",
+            "multilingual companion",
+            "in-chat photo requests",
         ],
-        "og_title": "Talk to Shanaya — Private One-on-One Chat",
+        "og_title": "Chat with Shanaya — Private Hinglish & Multilingual Chat",
         "og_description": (
-            "Take a breath and relax your shoulders. Start a private conversation with Shanaya in "
-            "English, Hinglish, Hindi, Gujarati, Marathi, Punjabi, and more."
+            "Unwind in a private 1-on-1 space with Shanaya Mehra. Natural Hinglish, English, "
+            "Hindi, Gujarati, Marathi, Punjabi, and custom in-chat portraits."
         ),
         "og_image_url": "/shanaya-portrait.jpg",
         "canonical_path": "/chat",
@@ -139,14 +139,13 @@ DEFAULT_SEO_CONFIGS: dict[str, dict[str, Any]] = {
         "robots_follow": True,
         "h1_title": "Talk to Shanaya",
         "seo_summary": (
-            "Unhurried, emotionally reassuring conversations in Hinglish, English, and regional languages "
-            "with mood-aware replies and personal memory continuity."
+            "Unhurried, emotionally attentive conversations in Hinglish, English, and 15+ languages "
+            "with mood-matched replies and personal memory continuity."
         ),
         "editorial_content": (
-            "In Chat, Shanaya adapts naturally to your pace and mood — from comforting late-night "
-            "check-ins ('did you drink water today?') to playful, expressive storytelling. Choose "
-            "your preferred language and conversation tone, request candid portraits in-chat, and "
-            "pick up right where you left off across devices."
+            "In Chat, Shanaya adapts naturally to your pace and mood — from warm evening "
+            "check-ins and playful banter to romantic late-night talks. Choose your preferred "
+            "language and mood style, request custom portraits in-chat, and pick up seamlessly across devices."
         ),
         "tags": [
             "1-on-1 Private Chat",
@@ -176,23 +175,23 @@ DEFAULT_SEO_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "discover": {
         "route_key": "discover",
-        "meta_title": "Discover Reels, Photos & Upcoming Releases",
+        "meta_title": "Discover Reels, Resort Looks & Drops — Shanaya Mehra",
         "meta_description": (
-            "Swipe through Shanaya's full-screen vertical Reels, luxury resort-wear photo drops, "
-            "ambient audio moments, and the upcoming release calendar."
+            "Swipe Shanaya Mehra's daily vertical Reels, luxury swimwear & Indo-Western "
+            "photo drops, ambient audio stories, and upcoming collection releases."
         ),
         "keywords": [
             "Shanaya Discover",
-            "Shanaya reels",
-            "vertical photo feed",
-            "Delhi fashion stories",
+            "luxury resort wear reels",
+            "swimwear lookbook India",
+            "Indo-Western fashion stories",
+            "daily photo drops",
             "release calendar",
-            "ambient audio",
         ],
-        "og_title": "Discover — Shanaya's Reels & Photo Feed",
+        "og_title": "Discover — Daily Reels & Resort Lookbook by Shanaya",
         "og_description": (
-            "Swipe through vertical reels, candid photo stories, and upcoming collection drops "
-            "from Shanaya Mehra."
+            "Swipe vertical reels, daily South Delhi studio & poolside photo drops, and upcoming "
+            "collection releases from Shanaya Mehra."
         ),
         "og_image_url": "/shanaya-portrait.jpg",
         "canonical_path": "/discover",
@@ -200,13 +199,13 @@ DEFAULT_SEO_CONFIGS: dict[str, dict[str, Any]] = {
         "robots_follow": True,
         "h1_title": "Discover Reels & Stories",
         "seo_summary": (
-            "A mobile-first, swipeable feed of short video reels, candid photo carousels, and "
+            "A mobile-first, swipeable feed of short video reels, daily resort-wear photo drops, and "
             "scheduled collection reminders."
         ),
         "editorial_content": (
-            "Discover brings together Shanaya's latest vertical Reels, behind-the-scenes pottery "
-            "and monsoon-evening photo posts, and the upcoming Release Calendar. Like, save, or "
-            "jump straight into a conversation about any moment, and set reminders for new drops."
+            "Discover brings together Shanaya's daily South Delhi studio looks, poolside resort-wear "
+            "reels, monsoon-evening photo stories, and the Release Calendar. Like, save, or jump "
+            "straight into a chat about any look, and set reminders for upcoming drops."
         ),
         "tags": [
             "Vertical Reels",
@@ -236,10 +235,10 @@ DEFAULT_SEO_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "moments": {
         "route_key": "moments",
-        "meta_title": "Exclusive Moments — Curated Photo & Video Collections",
+        "meta_title": "Exclusive Moments — Curated Photo & Video Vault",
         "meta_description": (
-            "Browse and unlock Shanaya's exclusive photo sets and video diaries. Filter by photos, "
-            "videos, favorites, or unlocked keepsakes with monthly membership credits."
+            "Unlock Shanaya Mehra's curated photo sets and video diaries. Browse collections, "
+            "save favorites, and keep permanent unlocks with zero duplicate charges."
         ),
         "keywords": [
             "Shanaya Moments",
@@ -294,10 +293,10 @@ DEFAULT_SEO_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "membership": {
         "route_key": "membership",
-        "meta_title": "Membership Plans — Free, Plus & VIP Access",
+        "meta_title": "Membership & Credit Packs — Free, Plus & VIP Access",
         "meta_description": (
-            "Compare Shanaya Free, Plus, and VIP membership plans. Unlock monthly photo and video "
-            "credits, priority chat access, and exclusive scheduled drops."
+            "Compare Shanaya Free, Plus & VIP plans and non-expiring credit packs. Unlock "
+            "monthly Moments, priority chat, and instant UPI or card checkout."
         ),
         "keywords": [
             "Shanaya membership",
