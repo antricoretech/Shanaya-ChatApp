@@ -206,7 +206,7 @@ export default function MomentsLibraryPage() {
                     src={photo.image_url}
                     alt={photo.conversation_title}
                     loading="lazy"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105"
                   />
                 </div>
                 <div className="p-3">
@@ -243,7 +243,7 @@ export default function MomentsLibraryPage() {
                   src={item.image_url}
                   alt={item.title}
                   loading="lazy"
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/25" />
                 <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-white backdrop-blur">

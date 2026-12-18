@@ -217,7 +217,7 @@ export function MomentsLanding() {
                     <img
                       src={featuredCollection.cover_image_url}
                       alt={featuredCollection.title}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover object-top"
                     />
                   ) : (
                     <div className="grid h-full w-full place-items-center bg-[var(--raised)] text-[var(--muted)]">
@@ -290,7 +290,7 @@ export function MomentsLanding() {
                           src={col.cover_image_url}
                           alt={col.title}
                           loading="lazy"
-                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                          className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105"
                         />
                       ) : (
                         <div className="grid h-full w-full place-items-center bg-[var(--raised)] text-[var(--muted)]">
@@ -373,7 +373,7 @@ export function MomentsLanding() {
                           src={item.image_url}
                           alt={item.title}
                           loading="lazy"
-                          className={`h-full w-full object-cover transition duration-300 group-hover:scale-105 ${
+                          className={`h-full w-full object-cover object-top transition duration-300 group-hover:scale-105 ${
                             !unlocked ? 'brightness-90' : ''
                           }`}
                         />
