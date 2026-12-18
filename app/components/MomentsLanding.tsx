@@ -41,6 +41,7 @@ interface ReleaseItem {
   required_plan: string;
   description: string;
   image_url?: string | null;
+  status?: string;
   reminded?: boolean;
 }
 
@@ -465,32 +466,37 @@ export function MomentsLanding() {
           </section>
 
           {/* Upcoming Scheduled Releases */}
-          {releases.length > 0 && (
-            <section className="space-y-3">
-              <h2 className="font-serif text-xl font-semibold text-[var(--text)]">Coming Soon</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {releases.slice(0, 3).map((rel) => (
-                  <div
-                    key={rel.id}
-                    className="flex items-center justify-between gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-serif text-base font-semibold text-[var(--text)]">
-                        {rel.title}
-                      </p>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
-                        <Calendar size={12} className="text-[var(--accent)]" />
-                        <span>
-                          {new Date(rel.release_at).toLocaleDateString()} · {rel.required_plan}
-                        </span>
-                      </p>
+          {(() => {
+            const scheduledReleases = releases.filter((r) => r.status === 'scheduled');
+            const upcomingList = (scheduledReleases.length > 0 ? scheduledReleases : releases).slice(0, 3);
+            if (upcomingList.length === 0) return null;
+            return (
+              <section className="space-y-3">
+                <h2 className="font-serif text-xl font-semibold text-[var(--text)]">Coming Soon</h2>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {upcomingList.map((rel) => (
+                    <div
+                      key={rel.id}
+                      className="flex items-center justify-between gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-serif text-base font-semibold text-[var(--text)]">
+                          {rel.title}
+                        </p>
+                        <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
+                          <Calendar size={12} className="text-[var(--accent)]" />
+                          <span>
+                            {new Date(rel.release_at).toLocaleDateString()} · {rel.required_plan}
+                          </span>
+                        </p>
+                      </div>
+                      <Bell size={16} className="shrink-0 text-[var(--accent)]" />
                     </div>
-                    <Bell size={16} className="shrink-0 text-[var(--accent)]" />
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+                  ))}
+                </div>
+              </section>
+            );
+          })()}
         </>
       )}
 
