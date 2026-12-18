@@ -432,7 +432,7 @@ export function AccountProfile() {
             Legal &amp; Support
           </h3>
           <p className="text-xs leading-relaxed text-muted">
-            Shanaya is a fictional AI digital companion providing automated entertainment conversations and curated media. Review our policies and support channels below.
+            Shanaya is a private digital entertainment and companion experience offering personalized conversations and curated visual Moments. Review our policies and support channels below.
           </p>
           <div className="flex flex-wrap gap-2 pt-1 text-xs">
             <Link href="/legal" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">

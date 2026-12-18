@@ -514,7 +514,7 @@ export default function CreditsPage() {
               <span>Service Disclosure</span>
             </h3>
             <p className="text-xs leading-relaxed text-[var(--muted)]">
-              Shanaya is a fictional AI digital companion. Conversations, Image Requests, and exclusive Moments are digital entertainment experiences.
+              Shanaya is a private digital entertainment experience. Conversations, Image Requests, and exclusive Moments are digital content and services.
             </p>
           </div>
         </aside>

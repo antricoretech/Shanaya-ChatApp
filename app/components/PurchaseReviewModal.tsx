@@ -181,7 +181,7 @@ export function PurchaseReviewModal({
               <p><strong className="text-[var(--text)]">Renewal &amp; Validity:</strong> {quote.renewal_terms}</p>
               <p><strong className="text-[var(--text)]">Refunds:</strong> {quote.refund_summary}</p>
               <p>
-                Shanaya is a fictional AI digital companion service. Digital credits and unlocks are granted only after verified payment confirmation.{' '}
+                Shanaya is a private digital entertainment and companion experience. Digital credits and unlocks are granted only after verified payment confirmation.{' '}
                 <Link href="/legal/terms" className="text-[var(--accent)] underline">Terms</Link> ·{' '}
                 <Link href="/legal/refund-policy" className="text-[var(--accent)] underline">Refund Policy</Link> ·{' '}
                 <Link href="/legal/digital-delivery" className="text-[var(--accent)] underline">Digital Delivery</Link>
