@@ -166,3 +166,24 @@ def test_qc_parity_visual_triggers_and_hinglish_quality():
     assert "HINGLISH QUALITY:" in prompt
     assert "paoge, karoge, rahe ho" in prompt
     assert "wait until later" in prompt
+
+
+def test_real_hinglish_conversation_turns_stay_hinglish():
+    from types import SimpleNamespace
+    from shanaya_api.persona.language import Language, Script, resolve_language
+
+    for text in (
+        "aaj kesa mood he?",
+        "kyu toofani kare aaj?",
+        "jitna apko jana he waha tak",
+    ):
+        pref = resolve_language([SimpleNamespace(role="user", content=text)])
+        assert pref.language == Language.HINDI, text
+        assert pref.script == Script.LATIN, text
+
+    convo = resolve_language([
+        SimpleNamespace(role="user", content="aaj kesa mood he?"),
+        SimpleNamespace(role="user", content="yes bilkul"),
+    ])
+    assert convo.language == Language.HINDI
+    assert convo.script == Script.LATIN

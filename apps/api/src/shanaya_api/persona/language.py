@@ -241,13 +241,13 @@ def infer(text):
     hi_cues = sum(
         bool(re.search(p, text, re.IGNORECASE))
         for p in [
-            r"\b(?:mujhe|mujhse|tumhe|tumko|tumhara|tumhari|tumhare|aapko|meri|mera|mere|tera|teri|tere|tum|main|apna|apni)\b",
-            r"\b(?:hai|hain|hoon|hun|raha|rahi|rahe)\b",
-            r"\b(?:kya|kaise|kaisi|kahan|kyu|kyun|kab|bahut|pasand|abhi|kuch|nahi|haan|acha|accha|theek)\b",
-            r"\b(?:karna|karo|karti|karta|batao|btao|dikhao|bhejo|chahiye|bolna|bolo|milna|lagta|lagti|pyaar|yaar|jaan)\b",
+            r"\b(?:mujhe|mujhse|mujhko|tumhe|tumko|tumhara|tumhari|tumhare|aapko|apko|aapke|apke|aapki|apki|aap|meri|mera|mere|tera|teri|tere|tum|main|apna|apni|apne|hum|hume|hame|humko|tujhe|tujhko|yahan|wahan|waha|yaha|jitna|kitna|utna)\b",
+            r"\b(?:hai|hain|hoon|hun|raha|rahi|rahe|hua|hui|huye|sakta|sakti|sakte|chahta|chahti|chahte)\b",
+            r"\b(?:kya|kaise|kaisi|kese|kesa|kesi|kaisa|kahan|kyu|kyun|kyuki|kab|bahut|bohot|pasand|abhi|aaj|kal|toh|bilkul|zaroor|zarur|kuch|nahi|haan|acha|accha|theek|thoda|zyada|aur|bhi|sirf|bas|mein|tak|mast|maza|mazza)\b",
+            r"\b(?:karna|karo|kare|karein|karen|karenge|karungi|karunga|karti|karta|jana|jaana|aana|dena|lena|batao|btao|bata|dikhao|bhejo|chahiye|bolna|bolo|chalo|dekho|milna|milo|lagta|lagti|pyaar|yaar|jaan)\b",
         ]
     )
-    if hi_cues >= 1 and re.search(r"\b(?:he|ho|tha|thi|na)\b", text, re.IGNORECASE):
+    if hi_cues >= 1 and re.search(r"\b(?:he|ho|tha|thi|na|me|se|ko|ka|ki|ke|pe|par|woh|wo|ye|yeh)\b", text, re.IGNORECASE):
         hi_cues += 1
     if gu_cues >= 2 and not hi_cues:
         return Language.GUJARATI
