@@ -16,8 +16,8 @@ import httpx
 logger = logging.getLogger("shanaya_api.image_gen")
 
 _PHOTO_PATTERNS = (
-    re.compile(r"\b(pic|pics|photo|photos|selfie|selfies|image|snap|outfit|bikini|lingerie)\b", re.I),
-    re.compile(r"\b(bhejo|dikhao|dikha|dekhna|pehna|pehen|kapde|tasveer|photu)\b", re.I),
+    re.compile(r"(?:\b|bikini|swimsuit|lingerie|hot|cute|sexy|mirror)(pic|pics|photo|photos|selfie|selfies|image|snap)\b", re.I),
+    re.compile(r"\b(outfit|bikini|lingerie|swimsuit|bhejo|dikhao|dikha|dekhna|pehna|pehen|kapde|tasveer|photu)\b", re.I),
     re.compile(r"what are you wearing", re.I),
     re.compile(r"send (me )?(a )?(pic|photo|selfie)", re.I),
     re.compile(r"show me", re.I),

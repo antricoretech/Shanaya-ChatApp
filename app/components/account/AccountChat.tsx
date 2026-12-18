@@ -1022,7 +1022,7 @@ export function AccountChat() {
             </div>
           </div>
         )}
-        <div className="flex items-end gap-1.5 rounded-[26px] border border-border bg-[#130f1a]/90 p-1.5 pl-2.5 transition focus-within:border-[#C77D96]/60 focus-within:shadow-[0_0_24px_rgba(199,125,150,0.2)]">
+        <div className="flex items-end gap-1.5 rounded-[26px] border border-border bg-[var(--surface)] p-1.5 pl-2.5 shadow-sm transition focus-within:border-[var(--accent)]/60 focus-within:shadow-[0_0_24px_rgba(199,125,150,0.2)]">
           <button
             type="button"
             title="Quick Sparks & 1-Tap Actions"
@@ -1053,7 +1053,7 @@ export function AccountChat() {
             rows={1}
             aria-label="Message Shanaya"
             placeholder={current?.archived_at ? 'Restore this conversation to write' : 'Message Shanaya…'}
-            className="scrollbar max-h-[120px] min-h-[36px] min-w-0 flex-1 resize-none bg-transparent py-2 text-[15px] leading-snug text-ivory outline-none placeholder:text-lavender/50"
+            className="scrollbar max-h-[120px] min-h-[36px] min-w-0 flex-1 resize-none bg-transparent py-2 text-[15px] leading-snug text-[var(--text)] outline-none placeholder:text-[var(--muted)]"
             maxLength={8000}
             value={draft}
             onChange={e => setDraft(e.target.value)}
@@ -1073,7 +1073,7 @@ export function AccountChat() {
             <button aria-label="Send message" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#C77D96] to-[#a95f7a] text-[#17131E] shadow-md transition hover:brightness-110 disabled:opacity-40" disabled={!current || !!current.archived_at || !draft.trim() || busy || activeAttempt || historyLoading}><ArrowUp size={18}/></button>
           )}
         </div>
-        <div className="mt-1.5 flex min-h-[34px] flex-wrap items-center justify-between gap-2 px-3 text-[11px] text-lavender/80 sm:min-h-[18px]">
+        <div className="mt-1.5 flex min-h-[34px] flex-wrap items-center justify-between gap-2 px-3 text-[11px] text-[var(--muted)] sm:min-h-[18px]">
           {creditSummary ? (
             <>
               <span>
@@ -1083,9 +1083,9 @@ export function AccountChat() {
                   ? `${creditSummary.free_messages_remaining} of ${creditSummary.free_messages_limit} free messages remaining`
                   : `${creditSummary.chat_message_cost} credit per message`}
                 {' · '}
-                <span className="text-champagne/90">Image Request: {creditSummary.image_request_cost} credits</span>
+                <span className="font-medium text-[var(--text)]">Image Request: {creditSummary.image_request_cost} credits</span>
               </span>
-              <Link href="/credits" className="text-blush hover:underline">
+              <Link href="/credits" className="font-medium text-[var(--accent)] hover:underline">
                 {creditSummary.balance} credits · Buy packs →
               </Link>
             </>
