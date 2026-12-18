@@ -801,3 +801,61 @@ async def release_asset(release_id: UUID, request: Request):
         if media_type == "image/svg+xml":
             headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
         return FileResponse(path, media_type=media_type, headers=headers)
+
+
+@router.get("/chat/welcome-prompt")
+async def get_chat_welcome_prompt(request: Request):
+    from fastapi.responses import JSONResponse
+    from shanaya_api.chat_welcome import get_hourly_welcome_prompt
+    from shanaya_api.discover_feed import load_discover_posts
+
+    payload = get_hourly_welcome_prompt()
+    discover_imgs: list[str] = []
+    moment_imgs: list[str] = []
+
+    try:
+        for post in load_discover_posts(request.app.state.settings.media_storage_dir):
+            if post.get("status", "published") != "published":
+                continue
+            urls = post.get("media_urls") or []
+            candidate = urls[0] if urls and post.get("kind", "photo") == "photo" else post.get("poster_url")
+            if candidate and candidate not in discover_imgs:
+                discover_imgs.append(str(candidate))
+            if len(discover_imgs) >= 18:
+                break
+    except Exception:
+        pass
+
+    try:
+        async with request.app.state.resources.sessions() as db:
+            rows = (
+                await db.scalars(
+                    select(CatalogMedia.id)
+                    .where(
+                        CatalogMedia.status == "published",
+                        CatalogMedia.kind == "photo",
+                        CatalogMedia.required_plan == "Free",
+                    )
+                    .order_by(CatalogMedia.created_at.desc())
+                    .limit(18)
+                )
+            ).all()
+            moment_imgs = [f"/api/v1/media/{mid}/asset?variant=preview" for mid in rows]
+    except Exception:
+        pass
+
+    # Interleave latest Discover and Free Moments photos so newly added images appear immediately
+    collage: list[str] = []
+    for idx in range(max(len(discover_imgs), len(moment_imgs))):
+        if idx < len(discover_imgs):
+            collage.append(discover_imgs[idx])
+        if idx < len(moment_imgs):
+            collage.append(moment_imgs[idx])
+        if len(collage) >= 24:
+            break
+
+    payload["collage_images"] = collage[:24]
+    return JSONResponse(
+        content=payload,
+        headers={"Cache-Control": "no-store"},
+    )

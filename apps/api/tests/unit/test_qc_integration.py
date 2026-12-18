@@ -309,3 +309,32 @@ async def test_moments_daily_uniqueness_and_discover_separation():
     picked = await _plan_unique_moment_concept(None, s, used_titles=used, used_summaries=[], tier_hint="Premium")
     assert picked["title"] == _FALLBACK_MOMENT_CONCEPTS[-1]["title"]
     assert picked["required_plan"] == "Premium"
+
+
+def test_chat_welcome_hourly_alternation_and_pool_size():
+    from datetime import datetime, timezone
+    from shanaya_api.chat_welcome import (
+        ENGLISH_WELCOME_MESSAGES,
+        HINGLISH_WELCOME_MESSAGES,
+        get_hourly_welcome_prompt,
+    )
+
+    assert len(ENGLISH_WELCOME_MESSAGES) >= 24
+    assert len(HINGLISH_WELCOME_MESSAGES) >= 24
+    assert len(set(ENGLISH_WELCOME_MESSAGES)) == len(ENGLISH_WELCOME_MESSAGES)
+    assert len(set(HINGLISH_WELCOME_MESSAGES)) == len(HINGLISH_WELCOME_MESSAGES)
+
+    # Even UTC hour -> English, next odd UTC hour -> Hinglish, next even -> different English
+    h0 = datetime(2026, 12, 19, 0, 15, tzinfo=timezone.utc)
+    h1 = datetime(2026, 12, 19, 1, 15, tzinfo=timezone.utc)
+    h2 = datetime(2026, 12, 19, 2, 15, tzinfo=timezone.utc)
+
+    p0 = get_hourly_welcome_prompt(h0)
+    p1 = get_hourly_welcome_prompt(h1)
+    p2 = get_hourly_welcome_prompt(h2)
+
+    assert p0["language"] == "english"
+    assert p1["language"] == "hinglish"
+    assert p2["language"] == "english"
+    assert p0["message"] != p2["message"]
+    assert p0["ttl_seconds"] == 45 * 60
