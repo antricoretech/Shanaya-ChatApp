@@ -50,7 +50,7 @@ function GuestHome() {
   }));
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
-      <div className="flex flex-col gap-5 sm:gap-7">
+      <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
         <HomeHeroShowcase
           badgeText="YOUR STORY STARTS HERE"
           greetingLine="Calm, grounded, and playfully teasing."
@@ -130,7 +130,7 @@ export default function HomePage() {
     }));
     return (
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
-        <div className="flex flex-col gap-5 sm:gap-7">
+        <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
           <HomeHeroShowcase
             badgeText="YOUR PRIVATE WORLD"
             greetingLine="Calm, grounded, and playfully teasing."

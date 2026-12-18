@@ -82,7 +82,7 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
 
       <div className="relative z-10 grid items-center gap-4 sm:gap-8 lg:grid-cols-[1.1fr_1fr]">
         {/* Left on desktop, Second on mobile: Editorial Copy + Primary Actions */}
-        <div className="order-2 space-y-3 sm:space-y-5 lg:order-1">
+        <div className="order-2 min-w-0 space-y-3 sm:space-y-5 lg:order-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/80 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] font-medium text-text">
               <Sparkles size={12} className="text-accent" />
@@ -117,7 +117,7 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
 
         {/* Right on desktop, First (above the fold) on mobile: Interactive Auto-Flipping 3D Card Deck */}
         <div
-          className="order-1 flex flex-col items-center gap-2.5 lg:order-2"
+          className="order-1 flex min-w-0 flex-col items-center gap-2.5 lg:order-2"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onFocus={() => setPaused(true)}

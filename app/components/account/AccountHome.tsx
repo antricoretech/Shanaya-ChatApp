@@ -46,7 +46,7 @@ export function AccountHome() {
   if (!data || !membership) {
     return (
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start" aria-busy="true">
-        <div className="flex flex-col gap-5 sm:gap-7">
+        <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
           <HomeHeroShowcase
             badgeText="YOUR ACCOUNT"
             greetingLine={`Welcome back, ${user?.display_name || 'Friend'}.`}
@@ -68,7 +68,7 @@ export function AccountHome() {
   }
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
-      <div className="flex flex-col gap-5 sm:gap-7">
+      <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
         <HomeHeroShowcase
           badgeText="YOUR ACCOUNT"
           greetingLine={`Welcome back, ${user?.display_name || 'Friend'}.`}
