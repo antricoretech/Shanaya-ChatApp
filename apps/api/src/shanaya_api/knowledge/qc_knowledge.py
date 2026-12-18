@@ -75,6 +75,7 @@ _WARM_FALLBACK_CATEGORIES = frozenset({
     "active_listening",
     "playful_banter",
     "romantic_intimate",
+    "everyday_life_girlfriend",
 })
 
 _EXPLICIT_QUERY_RE = re.compile(
