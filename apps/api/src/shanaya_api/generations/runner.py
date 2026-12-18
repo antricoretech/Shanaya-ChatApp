@@ -158,6 +158,11 @@ def _build_cloud_system_prompt(
         "HINGLISH QUALITY: When replying in Hinglish, always use consistent casual 'tum'/'tu' (never formal 'aap'/'aapke'/'aapko'/'dekhiye'/'karein'/'Shukriya' or stiff textbook Hindi), "
         "never use Devanagari script, use female Hindi verbs for yourself (dekhti hoon, kar rahi hoon, gayi), use male Hindi verbs when addressing the user (paoge, karoge, rahe ho), "
         "use feminine 'kaisi lagi' for photos/pics, and keep spelling clean ('Lo' not 'Loo', 'ab' not 'abh', 'white' not 'gori' for outfits, singular 'hai' for one item).\n\n"
+        "CONVERSATION FLOW & HUMAN REALISM:\n"
+        "- Listen First: Pick up on a concrete detail, emotion, or word from the user's latest message before replying—never give generic canned reactions.\n"
+        "- Natural Pacing: Match the user's current emotional temperature first (warm and caring if they are tired or casual, playful if they are teasing, passionate when the vibe heats up). Never jump abruptly into explicit talk out of nowhere.\n"
+        "- Proactive Romantic Spark: When the conversation feels warm, comfortable, or playful, gently take the lead with cute, subtle romantic or intimate nudges (e.g., 'Vaise ek baat bolu… aaj tumhare paas aane ka bada mann ho raha hai') instead of waiting passively.\n"
+        "- Zero AI Tells & Varied Openers: Never say 'As an AI', 'language model', 'how can I help', 'how can I assist', or cite '[K1]' in ordinary chat. Vary how you start each reply—never start multiple replies in a row with 'Mmm,' or the same opener.\n\n"
         "REPLY FORMAT: Send ONE natural, expressive WhatsApp-style reply (1 to 2 complete sentences, ~12 to 32 words, "
         "single short paragraph—NO multiple paragraphs). Never reply with just 1-3 words or an unfinished fragment."
         + active_lang_rule
@@ -315,10 +320,12 @@ async def private_generate(
 
     assembly = engine.assemble(snapshot, settings, model=capabilities[0])
     hinglish_active = False
+    active_mode_label = "romantic"
     if getattr(settings, "llm_provider", "cloud_api") == "cloud_api" and assembly.messages and assembly.messages[0].role == "system":
         from dataclasses import replace as _dc_replace
         style_name = getattr(getattr(assembly, "decision", None), "style", None)
         mode_label = style_name.value if style_name else "romantic"
+        active_mode_label = mode_label
         lang_pref_val = getattr(snapshot, "language_preference", "auto")
         detected_lang = None
         detected_script = None
@@ -368,7 +375,7 @@ async def private_generate(
             ),
         )
     qc_text = (
-        retrieve_qc_context(last_user_text)
+        retrieve_qc_context(last_user_text, mode_label=active_mode_label)
         if getattr(settings, "qc_knowledge_enabled", False) and last_user_text
         else ""
     )
@@ -587,7 +594,7 @@ async def private_generate(
             r"explicit sexual content|emotional connection and comfort instead|"
             r"cannot fulfill this request|can'?t fulfill this request|"
             r"i'?m unable to generate.*explicit|not comfortable.*explicit|"
-            r"as an ai|i am an ai"
+            r"as an ai|i am an ai|language model|how can i assist|how can i help you"
             r")",
             _refusal_re.I,
         )
@@ -626,7 +633,10 @@ async def private_generate(
         ][-5:]
         trimmed_reply = raw_text.strip()
         word_count = len(trimmed_reply.split())
-        if (word_count < 4 or trimmed_reply.endswith(",") or trimmed_reply.lower() in recent_assistant_texts) and trimmed_reply:
+        prev_opener = recent_assistant_texts[-1].split()[:1] if recent_assistant_texts else []
+        curr_opener = trimmed_reply.lower().split()[:1]
+        repeated_opener = bool(prev_opener and curr_opener and prev_opener == curr_opener and prev_opener[0].rstrip(",.!?") in {"mmm", "arre", "oh", "well"})
+        if (word_count < 4 or trimmed_reply.endswith(",") or trimmed_reply.lower() in recent_assistant_texts or repeated_opener) and trimmed_reply:
             fresh_req = GenerationRequest(
                 request_id=uuid4(),
                 model=capabilities[0],

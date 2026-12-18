@@ -217,3 +217,17 @@ def test_pixverse_prompt_normalization_and_moderation_detection():
     assert bool(_INTIMATE_OR_SWIMWEAR_RE.search("can you share me your bikinipic ?")) is False
     assert bool(_INTIMATE_OR_SWIMWEAR_RE.search("red bikini poolside selfie")) is True
     assert bool(_MODERATION_ERR_RE.search("PixVerse error: content policy violation")) is True
+
+
+def test_stage_aware_qc_knowledge_and_human_realism_prompt():
+    from shanaya_api.generations.runner import _build_cloud_system_prompt
+    from shanaya_api.knowledge.qc_knowledge import retrieve_qc_context
+
+    warm_ctx = retrieve_qc_context("aaj kesa mood he?", mode_label="romantic")
+    assert "Natural Dialogue Style Examples:" in warm_ctx
+    assert "spicy_hinglish_slang_body" not in warm_ctx
+
+    prompt = _build_cloud_system_prompt("romantic", "hinglish", False)
+    assert "CONVERSATION FLOW & HUMAN REALISM:" in prompt
+    assert "Proactive Romantic Spark:" in prompt
+    assert "Zero AI Tells & Varied Openers:" in prompt
