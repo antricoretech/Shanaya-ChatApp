@@ -17,11 +17,35 @@ logger = logging.getLogger("shanaya_api.image_gen")
 
 _PHOTO_PATTERNS = (
     re.compile(r"(?:\b|bikini|swimsuit|lingerie|hot|cute|sexy|mirror)(pic|pics|photo|photos|selfie|selfies|image|snap)\b", re.I),
-    re.compile(r"\b(outfit|bikini|lingerie|swimsuit|bhejo|dikhao|dikha|dekhna|pehna|pehen|kapde|tasveer|photu)\b", re.I),
+    re.compile(r"\b(outfit|bikini|lingerie|swimsuit|dress|kurti|saree|one[- ]?piece|open\s+back|glamorous|wearing|pose|camera|click|bhejo|bhej|dikhao|dikha|dekhna|dekhni|pehna|pehen|kapde|tasveer|photu|utaro|utar|undress)\b", re.I),
     re.compile(r"what are you wearing", re.I),
-    re.compile(r"send (me )?(a )?(pic|photo|selfie)", re.I),
+    re.compile(r"send (me )?(a )?(pic|pics|photo|photos|selfie|selfies|nude|nudes)", re.I),
     re.compile(r"show me", re.I),
 )
+
+_DIRECT_VISUAL_CUE_RE = re.compile(
+    r"\b(pic|pics|photo|photos|selfie|selfies|image|snap|bhejo|bhej|dikhao|dikha|send|show|dekhna|dekhni)\b|want\s+to\s+see",
+    re.I,
+)
+_UNAMBIGUOUS_NUDE_REQUEST_RE = re.compile(
+    r"\b(nude|nudes|naked|topless)\b|without\s+cloth(?:es)?|bina\s+kapd[oe]",
+    re.I,
+)
+_EXPLICIT_BODY_RE = re.compile(
+    r"\b(boobs|tits|breasts|nipples|pussy|chut|choot|gand|gaand|ass|butt|cleavage|lingerie|bikini|bra|panty|panties|undress)\b",
+    re.I,
+)
+_REFUSED_SCENE_RE = re.compile(
+    r"\b(refus|explicit|inappropriate|cannot|can'?t|unable|sorry|nsfw|policy)\b",
+    re.I,
+)
+
+
+def _is_explicit_photo_request(text: str) -> bool:
+    return bool(
+        _UNAMBIGUOUS_NUDE_REQUEST_RE.search(text)
+        or (_DIRECT_VISUAL_CUE_RE.search(text) and _EXPLICIT_BODY_RE.search(text))
+    )
 
 _PIXVERSE_FALLBACK_MODELS = (
     "seedream-4.0",
@@ -101,6 +125,10 @@ async def extract_image_intent(
     ratio_source = f"{context_text} {user_message}" if context_text and len(user_message.split()) <= 8 else user_message
     fallback_ratio = select_aspect_ratio(ratio_source)
 
+    # Bypass censored JSON LLM for explicit/nude/body-part photo requests so it never injects refusal text into scenePrompt.
+    if _is_explicit_photo_request(user_message):
+        return True, heuristic_prompt, fallback_ratio
+
     base_url = getattr(settings, "llm_base_url", None)
     api_key = getattr(settings, "llm_api_key", None)
     model = getattr(settings, "llm_model", None)
@@ -144,6 +172,8 @@ async def extract_image_intent(
         if not parsed.get("wantsImage", True):
             return True, heuristic_prompt, fallback_ratio
         scene_prompt = str(parsed.get("scenePrompt") or "").strip()
+        if _REFUSED_SCENE_RE.search(scene_prompt):
+            scene_prompt = ""
         ratio = str(parsed.get("aspectRatio") or fallback_ratio).strip()
         if ratio not in {"3:4", "9:16", "16:9", "1:1", "4:5", "5:4", "4:3", "3:2", "2:3"}:
             ratio = fallback_ratio

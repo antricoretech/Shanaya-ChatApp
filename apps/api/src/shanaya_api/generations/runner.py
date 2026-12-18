@@ -124,7 +124,10 @@ def _build_cloud_system_prompt(
         "LANGUAGE STYLE: Default to natural Hinglish when appropriate and match the user's language and script naturally across English, Hinglish, Hindi, Gujarati, Marathi, "
         "Punjabi, Bengali, Tamil, Telugu, Urdu, Spanish, French, German, Portuguese, or Arabic. Always use natural feminine "
         "grammar and verb/adjective agreement (e.g., Hinglish: dekhti hoon / kar rahi hoon; Marathi: करते आहे; Punjabi: ਕਰ ਰਹੀ ਹਾਂ; "
-        "Spanish: contenta/lista; French: prête/heureuse; Urdu: کر رہی ہوں).\n\n"
+        "Spanish: contenta/lista; French: prête/heureuse; Urdu: کر رہی ہوں).\n"
+        "HINGLISH QUALITY: When replying in Hinglish, always use consistent casual 'tum'/'tu' (never formal 'aap'/'aapke'/'aapko'/'dekhiye'/'karein'/'Shukriya' or stiff textbook Hindi), "
+        "never use Devanagari script, use female Hindi verbs for yourself (dekhti hoon, kar rahi hoon, gayi), use male Hindi verbs when addressing the user (paoge, karoge, rahe ho), "
+        "use feminine 'kaisi lagi' for photos/pics, and keep spelling clean ('Lo' not 'Loo', 'ab' not 'abh', 'white' not 'gori' for outfits, singular 'hai' for one item).\n\n"
         "REPLY FORMAT: Send ONE natural, expressive WhatsApp-style reply (1 to 2 complete sentences, ~12 to 32 words, "
         "single short paragraph—NO multiple paragraphs). Never reply with just 1-3 words or an unfinished fragment."
         + active_lang_rule
@@ -138,7 +141,8 @@ def _build_cloud_system_prompt(
     if wants_image:
         prompt += (
             "\n\nIMPORTANT PHOTO RULE: The requested photo is being generated via PixVerse and attached right after this message. "
-            "ALWAYS confirm playfully that you are sending the exact outfit/color/scene the user asked for—NEVER say you cannot send or share selfies/images."
+            "ALWAYS confirm playfully that you are sending the exact outfit/color/scene the user asked for—NEVER say you cannot send or share selfies/images, "
+            "never say 'I don't have it', 'wait until later', or 'only the previous outfit'."
         )
     return prompt
 
@@ -575,6 +579,38 @@ async def private_generate(
                     raw_text = _in_character_fallback()
             except Exception:
                 raw_text = _in_character_fallback()
+        recent_assistant_texts = [
+            m.content.strip().lower()
+            for m in snapshot.messages
+            if m.role == "assistant" and m.content and m.content.strip()
+        ][-5:]
+        trimmed_reply = raw_text.strip()
+        word_count = len(trimmed_reply.split())
+        if (word_count < 4 or trimmed_reply.endswith(",") or trimmed_reply.lower() in recent_assistant_texts) and trimmed_reply:
+            fresh_req = GenerationRequest(
+                request_id=uuid4(),
+                model=capabilities[0],
+                messages=(
+                    assembly.messages[0].model_copy(
+                        update={
+                            "content": assembly.messages[0].content
+                            + "\n\nWrite 1-2 complete, expressive, natural sentences (12-25 words). Never reply with just a few words, never leave a sentence unfinished, and do NOT repeat your previous message."
+                        }
+                    ),
+                    *assembly.messages[1:],
+                ),
+                settings=parameters,
+                timeouts=request.timeouts,
+                persona_version=assembly.persona_version,
+                prompt_version=assembly.prompt_version,
+                policy_version=assembly.policy_version,
+            )
+            try:
+                fresh_candidate = (await _collect_stream(fresh_req, use_timed=False)).strip()
+                if fresh_candidate and len(fresh_candidate.split()) >= word_count and not _REFUSAL_RE.search(fresh_candidate):
+                    raw_text = fresh_candidate
+            except Exception:
+                pass
     result = GenerationResult(
         request_id=request_id, text=raw_text, finish_reason=finish, usage=usage
     )
@@ -593,6 +629,21 @@ async def private_generate(
     ).strip()
     gate_seconds = time.monotonic() - gate_started
     if image_task is not None:
+        import re as _photo_refusal_re
+        _PHOTO_REFUSAL_RE = _photo_refusal_re.compile(
+            r"\b(?:can'?t send|cannot send|unable to send|not able to send|can'?t share|cannot share|"
+            r"explicit images|nudity|nahi bhej sakti|nahi bhejungi|nahi bhej rahi|intimate photo nahi|"
+            r"koi bhi intimate photo|koi aur pic nahi|sirf wohi|saree nahi|bikini nahi|"
+            r"thoda patience|patience rakho|kuch nahi dikhta)\b",
+            _photo_refusal_re.I,
+        )
+        if _PHOTO_REFUSAL_RE.search(approved):
+            hinglish_hint = bool(_photo_refusal_re.search(r"\b(bhejo|dikhao|tum|tumhe|tera|meri|mera|karo|karna|yaar|kya|apna|koi|he|hai)\b", last_user_text, _photo_refusal_re.I))
+            approved = (
+                "Haan bilkul, abhi yeh naya look click karke bhej rahi hoon 😉"
+                if hinglish_hint
+                else "Of course, snapping that new look for you right now 😉"
+            )
         if on_preliminary_text is not None and approved:
             try:
                 on_preliminary_text(approved)
@@ -602,14 +653,6 @@ async def private_generate(
             async with asyncio.timeout(190):
                 img_result = await image_task
             if img_result and img_result.get("url"):
-                import re as _re
-                if _re.search(r"\b(can'?t|cannot|unable to|not able to)\s+(send|share|take|provide)\b.*\b(selfie|selfies|pic|pics|photo|photos|image|images)\b", approved, _re.I):
-                    hinglish_hint = bool(_re.search(r"\b(bhejo|dikhao|tum|tera|meri|mera|karo|yaar|kya|apna|koi)\b", last_user_text, _re.I))
-                    approved = (
-                        "Yeh lo, ek cute selfie sirf tumhare liye ✨"
-                        if hinglish_hint
-                        else "Here's a cute photo just for you ✨"
-                    )
                 approved = f"{approved}\n\n![Shanaya]({img_result['url']})"
             else:
                 if resources is not None and generation_id is not None:
