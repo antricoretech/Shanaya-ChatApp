@@ -146,3 +146,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .admin-light [class*="bg-gradient-to-r"][class*="from-[#7e496a]"] span,
 .admin-light [class*="bg-gradient-to-r"][class*="from-[#7e496a]"] svg{color:#FFFFFF!important}
 
+@keyframes shanaya-marquee-left{
+  0%{transform:translate3d(0,0,0)}
+  100%{transform:translate3d(-50%,0,0)}
+}
+@keyframes shanaya-marquee-right{
+  0%{transform:translate3d(-50%,0,0)}
+  100%{transform:translate3d(0,0,0)}
+}
+.animate-marquee-left{
+  animation:shanaya-marquee-left 48s linear infinite;
+  will-change:transform;
+}
+.animate-marquee-right{
+  animation:shanaya-marquee-right 48s linear infinite;
+  will-change:transform;
+}
+@media (prefers-reduced-motion:reduce){
+  .animate-marquee-left,.animate-marquee-right{animation:none}
+}
+
