@@ -113,7 +113,7 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
 
       <div className="relative z-10 grid gap-3 sm:gap-5 lg:grid-cols-[0.82fr_1.48fr] lg:items-center">
         {/* Left: Shanaya's Live Note + Dynamic Mood Readout */}
-        <div className="space-y-2.5 sm:space-y-4">
+        <div className="min-w-0 space-y-2.5 sm:space-y-4">
           <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-champagne/30 bg-champagne/10 px-3 py-1 text-[11px] font-medium tracking-wider text-champagne">
             <Sparkles size={12} />
             <span>SHANAYA&apos;S NOTE</span>
@@ -167,7 +167,7 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
         </div>
 
         {/* Right: Mobile Horizontal Snap Strip -> Desktop 3-col Bento Grid */}
-        <div className="relative">
+        <div className="relative min-w-0">
           <div
             ref={scrollRef}
             onScroll={updateScrollState}

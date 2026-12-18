@@ -88,8 +88,8 @@ export function AppPromotionPill() {
         tabIndex={open ? 0 : -1}
         aria-hidden={!open}
         aria-label="Quiet Chat on Google Play (opens in new tab)"
-        className={`flex h-11 min-w-[144px] flex-1 items-center justify-between gap-1.5 pr-2.5 pl-1 text-text no-underline transition-all duration-200 motion-reduce:transition-none ${
-          open ? 'pointer-events-auto translate-x-0 opacity-100' : 'pointer-events-none -translate-x-2 opacity-0'
+        className={`flex h-11 items-center justify-between gap-1.5 text-text no-underline transition-all duration-200 motion-reduce:transition-none ${
+          open ? 'pointer-events-auto min-w-[144px] flex-1 pr-2.5 pl-1 translate-x-0 opacity-100' : 'pointer-events-none w-0 min-w-0 overflow-hidden p-0 -translate-x-2 opacity-0'
         }`}
       >
         <span className="min-w-0">
