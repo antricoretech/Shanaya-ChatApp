@@ -23,13 +23,61 @@ export function Header({ active, onNotifications }: { active: Page; onMenu?: () 
     return () => { mounted = false; };
   }, [user, transport, active]);
   const name = user?.display_name ?? state.user.name;
-  return <header className="sticky top-0 z-20 flex h-[70px] items-center justify-between border-b border-white/10 bg-[#17131eea] px-5 backdrop-blur-xl sm:px-8 lg:ml-[248px] lg:h-[82px] lg:px-10">
-    <div className="flex items-center gap-3">
-      <Link href="/home" aria-label="Shanaya Home" className="lg:hidden">
-        <ShanayaLogo size={34} showWordmark={false} />
-      </Link>
-      <div><p className="text-[10px] uppercase tracking-[.2em] text-lavender">Shanaya / {titles[active]}</p><h1 className="font-serif text-2xl font-semibold sm:text-3xl">{active === 'home' ? `Hello, ${name} ✨` : titles[active]}</h1></div>
-    </div>
-    <div className="flex items-center gap-2.5 sm:gap-3">{user && balance !== null && <Link href="/credits" className="inline-flex items-center gap-1.5 rounded-full border border-champagne/30 bg-plum/60 px-3 py-1.5 text-xs font-medium text-champagne hover:border-champagne/60"><Coins size={13}/>{balance} credits</Link>}{!user && <span className="hidden rounded-full border border-champagne/25 px-3 py-1 text-xs text-champagne sm:inline">{state.plan}</span>}<Link href="/membership" aria-label="Membership" className="lg:hidden rounded-full bg-charcoal p-3 text-champagne"><Crown size={18}/></Link><button aria-label="Notifications" onClick={onNotifications} className="relative rounded-full bg-charcoal p-3 text-blush"><Bell size={18}/>{!user && state.reminders.length > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose"/>}</button><Link href="/profile" aria-label="Your profile" className="grid h-10 w-10 place-items-center rounded-full bg-rose font-serif text-xl font-bold text-midnight">{name.slice(0, 1).toUpperCase() || 'F'}</Link></div>
-  </header>;
+  return (
+    <header className="sticky top-0 z-20 flex h-[66px] items-center justify-between gap-2 border-b border-border bg-[var(--header-bg)] px-3.5 backdrop-blur-xl sm:h-[74px] sm:px-6 md:ml-[80px] min-[1100px]:ml-[248px] min-[1100px]:h-[82px] min-[1100px]:px-10">
+      <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        <Link href="/home" aria-label="Shanaya Home" className="shrink-0 md:hidden">
+          <ShanayaLogo size={32} showWordmark={false} />
+        </Link>
+        <div className="min-w-0">
+          <p className="truncate text-[10px] uppercase tracking-[.18em] text-muted">Shanaya / {titles[active]}</p>
+          <h1 className="truncate font-serif text-xl font-semibold text-text sm:text-2xl min-[1100px]:text-3xl">
+            {active === 'home' ? `Hello, ${name}` : titles[active]}
+          </h1>
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+        {user && balance !== null && (
+          <Link
+            href="/credits"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-champagne/35 bg-raised/70 px-2.5 py-1 text-[11px] font-semibold text-champagne hover:border-champagne/60 sm:px-3 sm:text-xs"
+          >
+            <Coins size={13} />
+            <span>{balance}</span>
+            <span className="hidden sm:inline">credits</span>
+          </Link>
+        )}
+        {!user && (
+          <span className="hidden rounded-full border border-champagne/30 px-3 py-1 text-xs font-medium text-champagne sm:inline">
+            {state.plan}
+          </span>
+        )}
+        <Link
+          href="/membership"
+          aria-label="Membership"
+          className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface text-champagne transition hover:border-accent md:hidden"
+        >
+          <Crown size={18} />
+        </Link>
+        <button
+          type="button"
+          aria-label="Notifications"
+          onClick={onNotifications}
+          className="relative grid h-11 w-11 place-items-center rounded-full border border-border bg-surface text-accent transition hover:border-accent"
+        >
+          <Bell size={18} />
+          {!user && state.reminders.length > 0 && (
+            <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-accent" />
+          )}
+        </button>
+        <Link
+          href="/profile"
+          aria-label="Your profile"
+          className="grid h-10 w-10 place-items-center rounded-full bg-accent font-serif text-lg font-bold text-on-accent sm:h-11 sm:w-11"
+        >
+          {name.slice(0, 1).toUpperCase() || 'F'}
+        </Link>
+      </div>
+    </header>
+  );
 }

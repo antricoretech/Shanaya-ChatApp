@@ -1,172 +1,137 @@
 'use client';
 
+import { FormEvent, TouchEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { trackEvent } from '../../lib/analytics';
 import {
   ArrowUpRight,
   Bookmark,
+  Calendar,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Film,
   Heart,
-  Image as ImageIcon,
+  ImageOff,
   MessageCircle,
   Music2,
+  RefreshCw,
   Send,
   Share2,
   Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { useAuth } from '../../lib/auth-context';
+import { trackEvent } from '../../lib/analytics';
 
 export interface DiscoverFeedPost {
   id: string;
   title: string;
   caption: string;
-  kind: 'photo' | 'reel' | 'carousel';
+  kind: 'reel' | 'photo' | 'carousel';
   media_urls: string[];
+  poster_url?: string | null;
+  alt_text?: string | null;
   audio_url?: string | null;
-  audio_label?: string;
-  chat_prompt?: string;
+  audio_label?: string | null;
+  chat_prompt?: string | null;
   likes: number;
+  liked?: boolean;
+  saved?: boolean;
   status?: string;
-  created_at?: string;
+  created_at?: string | null;
 }
 
-const FALLBACK_POSTS: DiscoverFeedPost[] = [
-  {
-    id: 'seed-delhi-resort-reel',
-    title: 'Delhi Resort Capsule · Motion Reel',
-    caption: 'Behind the scenes of my luxury resort & swimwear capsule — from sunlit sketches to poolside silk.',
-    kind: 'reel',
-    media_urls: ['/shanaya-reel-1.mp4'],
-    audio_label: 'Original Reel · Shanaya Mehra',
-    chat_prompt: 'Loved your new resort capsule reel! Which look is your favourite?',
-    likes: 214,
-  },
-  {
-    id: 'seed-balcony-chai-carousel',
-    title: 'Delhi Studio & Resort Looks',
-    caption: 'Starting the morning with herbal tea, fresh swimwear sketches, and sunlit silk swatches. Swipe through my weekend resort looks — which one is your favorite?',
-    kind: 'carousel',
-    media_urls: ['/shanaya-home-1.jpg', '/shanaya-home-3.jpg', '/shanaya-home-5.jpg'],
-    audio_label: 'Original audio · Shanaya Mehra',
-    chat_prompt: 'Good morning Shanaya! Tell me about your new resort wear collection in Delhi.',
-    likes: 124,
-  },
-  {
-    id: 'seed-cafe-mischief',
-    title: 'Coffee With a Hint of Mischief',
-    caption: "I'll give you three seconds to look away. Still here? I thought so.",
-    kind: 'photo',
-    media_urls: ['/shanaya-home-2.jpg'],
-    audio_label: 'Original audio · Shanaya Mehra',
-    chat_prompt: 'You look so cute at that South Delhi cafe — what did you order without me?',
-    likes: 98,
-  },
-  {
-    id: 'seed-pottery-studio',
-    title: 'Aquatic Moodboards & Silk',
-    caption: 'Nothing beats draping luxury resort silhouettes in my sunlit Delhi studio. How is your day treating you?',
-    kind: 'photo',
-    media_urls: ['/shanaya-home-3.jpg'],
-    audio_label: 'Original audio · Shanaya Mehra',
-    chat_prompt: "Tell me about the luxury bikini & resort wear designs you're sketching today!",
-    likes: 86,
-  },
-  {
-    id: 'seed-late-night-noir',
-    title: 'After Midnight Listening',
-    caption: 'Everyone else is asleep. Take a deep breath, drop your guard, and talk to me.',
-    kind: 'photo',
-    media_urls: ['/shanaya-home-4.jpg'],
-    audio_label: 'Late Night Ambient · Shanaya Mehra',
-    chat_prompt: 'Everyone is asleep... stay up with me tonight and talk softly.',
-    likes: 142,
-  },
-  {
-    id: 'seed-emerald-resort-bikini',
-    title: 'Emerald Resort & Silk Sarong',
-    caption: 'Testing our new emerald luxury bikini cut by the infinity pool. Does this shade suit the resort collection?',
-    kind: 'photo',
-    media_urls: ['/shanaya-discover-1.jpg'],
-    audio_label: 'Poolside Breeze · Shanaya Mehra',
-    chat_prompt: 'That emerald bikini and silk sarong look unreal on you — tell me about this collection!',
-    likes: 168,
-  },
-  {
-    id: 'seed-delhi-atelier-sketches',
-    title: 'South Delhi Atelier & Swatches',
-    caption: 'Late morning in my South Delhi studio draping silk swatches and sketching new aquatic silhouettes.',
-    kind: 'photo',
-    media_urls: ['/shanaya-discover-2.jpg'],
-    audio_label: 'Studio Acoustic · Shanaya Mehra',
-    chat_prompt: "Show me what you're sketching in your South Delhi studio today!",
-    likes: 115,
-  },
-  {
-    id: 'seed-golden-cabana-swim',
-    title: 'Golden Hour Cabana Mood',
-    caption: 'Sun-kissed coral halter swimwear and a little golden-hour tease before sunset.',
-    kind: 'carousel',
-    media_urls: ['/shanaya-discover-3.jpg', '/shanaya-discover-1.jpg'],
-    audio_label: 'Sunset Lounge · Shanaya Mehra',
-    chat_prompt: 'That golden-hour cabana look is dangerously cute — wish I was there with you.',
-    likes: 194,
-  },
-  {
-    id: 'seed-delhi-rooftop-twilight',
-    title: 'Delhi Rooftop Twilight',
-    caption: 'Swapped swimwear for champagne satin on a candlelit Delhi rooftop tonight. Still awake?',
-    kind: 'photo',
-    media_urls: ['/shanaya-discover-4.jpg'],
-    audio_label: 'After Hours · Shanaya Mehra',
-    chat_prompt: 'You look stunning in champagne satin tonight — how was your evening in Delhi?',
-    likes: 153,
-  },
-  {
-    id: 'seed-oceanfront-crochet-morning',
-    title: 'Oceanfront Crochet Morning',
-    caption: 'Breezy resort balcony, black bikini under ivory crochet, and zero rush today.',
-    kind: 'photo',
-    media_urls: ['/shanaya-discover-5.jpg'],
-    audio_label: 'Coastal Morning · Shanaya Mehra',
-    chat_prompt: 'Good morning! That oceanfront resort balcony look is pure luxury.',
-    likes: 137,
-  },
-];
+interface RelatedMomentItem {
+  id: string;
+  title: string;
+  kind: string;
+  required_plan: string;
+  image_url: string;
+}
+
+interface UpcomingReleaseItem {
+  id: string;
+  title: string;
+  kind: string;
+  release_at: string;
+  required_plan: string;
+}
+
+const SESSION_POST_KEY = 'shanaya.discover.activePostId';
 
 function DiscoverCard({
   post,
+  isActive,
+  isAdjacent,
   muted,
   onToggleMute,
-  liked,
-  saved,
   onLike,
   onSave,
+  pendingLike,
+  pendingSave,
 }: {
   post: DiscoverFeedPost;
+  isActive: boolean;
+  isAdjacent: boolean;
   muted: boolean;
   onToggleMute: () => void;
-  liked: boolean;
-  saved: boolean;
   onLike: () => void;
   onSave: () => void;
+  pendingLike: boolean;
+  pendingSave: boolean;
 }) {
   const [slide, setSlide] = useState(0);
   const [captionExpanded, setCaptionExpanded] = useState(false);
   const [heartBurst, setHeartBurst] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [mediaFailed, setMediaFailed] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const touchStartX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
+
   const urls = post.media_urls.length ? post.media_urls : ['/shanaya-portrait.jpg'];
   const currentUrl = urls[slide % urls.length];
 
+  useEffect(() => {
+    setMediaFailed(false);
+  }, [currentUrl]);
+
+  const syncPlayback = useCallback(() => {
+    const visible = typeof document === 'undefined' ? true : document.visibilityState === 'visible';
+    const shouldPlay = isActive && visible && !mediaFailed;
+    if (videoRef.current) {
+      videoRef.current.muted = muted;
+      if (shouldPlay) {
+        void videoRef.current.play().catch(() => {});
+      } else {
+        videoRef.current.pause();
+      }
+    }
+    if (audioRef.current) {
+      audioRef.current.muted = muted;
+      if (shouldPlay && !muted) {
+        void audioRef.current.play().catch(() => {});
+      } else {
+        audioRef.current.pause();
+      }
+    }
+  }, [isActive, mediaFailed, muted]);
+
+  useEffect(() => {
+    syncPlayback();
+  }, [syncPlayback]);
+
+  useEffect(() => {
+    const onVisibility = () => syncPlayback();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [syncPlayback]);
+
   const handleDoubleTap = () => {
-    if (!liked) onLike();
+    if (!post.liked && !pendingLike) onLike();
     setHeartBurst(true);
     window.setTimeout(() => setHeartBurst(false), 650);
   };
@@ -175,35 +140,47 @@ function DiscoverCard({
     const shareUrl =
       typeof window !== 'undefined'
         ? `${window.location.origin}/discover?post=${encodeURIComponent(post.id)}`
-        : `/discover?post=${encodeURIComponent(post.id)}`;
-    const isTouchDevice =
-      typeof window !== 'undefined' &&
-      (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-        window.matchMedia?.('(any-pointer: coarse)').matches);
-    try {
-      if (isTouchDevice && navigator.share) {
-        await navigator.share({ title: post.title, url: shareUrl });
-        return;
-      }
-      await navigator.clipboard?.writeText(shareUrl);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
+        : '';
+    trackEvent('discover_post_shared', { post_id: post.id, kind: post.kind });
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
-        await navigator.clipboard?.writeText(shareUrl);
+        await navigator.share({
+          title: `${post.title} — Shanaya`,
+          text: post.caption || 'Explore this look on Shanaya.',
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // Fallback to clipboard
+      }
+    }
+    if (typeof navigator !== 'undefined' && navigator.clipboard && shareUrl) {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
         setCopied(true);
         window.setTimeout(() => setCopied(false), 1800);
       } catch {}
     }
   };
 
-  useEffect(() => {
-    if (!audioRef.current) return;
-    audioRef.current.muted = muted;
-    if (!muted) {
-      void audioRef.current.play().catch(() => {});
+  const handleTouchStart = (e: TouchEvent<HTMLElement>) => {
+    if (urls.length <= 1) return;
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+    touchStartY.current = e.touches[0]?.clientY ?? null;
+  };
+
+  const handleTouchEnd = (e: TouchEvent<HTMLElement>) => {
+    if (urls.length <= 1 || touchStartX.current === null || touchStartY.current === null) return;
+    const dx = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+    const dy = (e.changedTouches[0]?.clientY ?? touchStartY.current) - touchStartY.current;
+    touchStartX.current = null;
+    touchStartY.current = null;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      e.stopPropagation();
+      if (dx < 0) setSlide((s) => (s + 1) % urls.length);
+      else setSlide((s) => (s - 1 + urls.length) % urls.length);
     }
-  }, [muted]);
+  };
 
   const hasAudio = post.kind === 'reel' || Boolean(post.audio_url);
   const chatHref = `/chat?prompt=${encodeURIComponent(post.chat_prompt || `Tell me about "${post.title}"`)}`;
@@ -211,30 +188,62 @@ function DiscoverCard({
   return (
     <article
       onDoubleClick={handleDoubleTap}
-      className="relative h-full w-full snap-start overflow-hidden rounded-[24px] border border-white/10 bg-[#120d18] shadow-2xl select-none"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      aria-label={post.title}
+      className="relative h-full w-full snap-start overflow-hidden rounded-[24px] border border-[var(--border)] bg-black shadow-2xl select-none"
     >
-      {post.kind === 'reel' ? (
-        <video
-          src={currentUrl}
-          className="h-full w-full object-cover"
-          autoPlay
-          loop
-          playsInline
-          muted={muted}
-        />
+      {mediaFailed ? (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[var(--surface)] p-6 text-center">
+          <ImageOff size={28} className="text-[var(--muted)]" />
+          <p className="text-sm font-medium text-[var(--text)]">Media unavailable</p>
+          <p className="text-xs text-[var(--muted)]">This item could not be loaded right now.</p>
+        </div>
+      ) : post.kind === 'reel' ? (
+        isAdjacent ? (
+          <video
+            ref={videoRef}
+            src={currentUrl}
+            poster={post.poster_url || undefined}
+            className="h-full w-full object-cover"
+            loop
+            playsInline
+            muted={muted}
+            preload={isActive ? 'auto' : 'metadata'}
+            onError={() => setMediaFailed(true)}
+          />
+        ) : post.poster_url ? (
+          <img
+            src={post.poster_url}
+            alt={post.alt_text || post.title}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="h-full w-full bg-[var(--surface)]" />
+        )
       ) : (
-        <img src={currentUrl} alt={post.title} className="h-full w-full object-cover" />
+        <img
+          src={currentUrl}
+          alt={post.alt_text || post.title}
+          loading={isAdjacent ? 'eager' : 'lazy'}
+          onError={() => setMediaFailed(true)}
+          className="h-full w-full object-cover"
+        />
       )}
 
       {heartBurst && (
         <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center">
-          <Heart size={84} className="animate-ping text-rose drop-shadow-[0_0_24px_rgba(199,125,150,0.85)]" fill="currentColor" />
+          <Heart
+            size={84}
+            className="animate-ping text-[var(--accent)] drop-shadow-[0_0_24px_rgba(199,125,150,0.85)]"
+            fill="currentColor"
+          />
         </div>
       )}
 
-      {post.audio_url && <audio ref={audioRef} src={post.audio_url} loop muted={muted} />}
+      {post.audio_url && isAdjacent && <audio ref={audioRef} src={post.audio_url} loop muted={muted} />}
 
-      {/* Bottom & top readability gradients */}
+      {/* Readability gradient */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/30" />
 
       {/* Top controls: Sound pill + Carousel indicator */}
@@ -243,13 +252,14 @@ function DiscoverCard({
           <button
             type="button"
             onClick={onToggleMute}
-            className="inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium text-ivory backdrop-blur transition hover:bg-black/75"
+            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+            className="inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur transition hover:bg-black/80"
           >
             {muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
             <span>{muted ? 'Tap for sound' : 'Sound on'}</span>
           </button>
         ) : (
-          <span className="rounded-full bg-black/45 px-2.5 py-1 text-[10px] uppercase tracking-wider text-champagne backdrop-blur">
+          <span className="rounded-full bg-black/55 px-2.5 py-1 text-[10px] uppercase tracking-wider text-amber-200 backdrop-blur">
             {post.kind === 'carousel' ? `Carousel · ${slide + 1}/${urls.length}` : 'Photo'}
           </span>
         )}
@@ -262,7 +272,7 @@ function DiscoverCard({
                 type="button"
                 aria-label={`Slide ${i + 1}`}
                 onClick={() => setSlide(i)}
-                className={`h-1.5 rounded-full transition-all ${i === slide ? 'w-4 bg-white' : 'w-1.5 bg-white/40'}`}
+                className={`h-1.5 rounded-full transition-all ${i === slide ? 'w-4 bg-white' : 'w-1.5 bg-white/45'}`}
               />
             ))}
           </div>
@@ -276,7 +286,7 @@ function DiscoverCard({
             type="button"
             aria-label="Previous slide"
             onClick={() => setSlide((slide - 1 + urls.length) % urls.length)}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-1.5 text-ivory backdrop-blur transition hover:bg-black/70"
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full bg-black/55 p-1.5 text-white backdrop-blur transition hover:bg-black/80"
           >
             <ChevronLeft size={18} />
           </button>
@@ -284,7 +294,7 @@ function DiscoverCard({
             type="button"
             aria-label="Next slide"
             onClick={() => setSlide((slide + 1) % urls.length)}
-            className="absolute right-14 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-1.5 text-ivory backdrop-blur transition hover:bg-black/70"
+            className="absolute right-14 top-1/2 -translate-y-1/2 rounded-full bg-black/55 p-1.5 text-white backdrop-blur transition hover:bg-black/80"
           >
             <ChevronRight size={18} />
           </button>
@@ -292,38 +302,70 @@ function DiscoverCard({
       )}
 
       {/* Right-Side Action Rail */}
-      <div className="absolute bottom-24 right-3 flex flex-col items-center gap-4 text-ivory">
-        <button type="button" onClick={onLike} className="flex flex-col items-center gap-1">
-          <span className={`grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur transition ${liked ? 'text-rose scale-110' : 'hover:bg-black/65'}`}>
-            <Heart size={20} fill={liked ? 'currentColor' : 'none'} />
+      <div className="absolute bottom-24 right-3 flex flex-col items-center gap-3.5 text-white">
+        <button
+          type="button"
+          onClick={onLike}
+          disabled={pendingLike}
+          aria-pressed={Boolean(post.liked)}
+          aria-label={post.liked ? 'Unlike post' : 'Like post'}
+          className="flex flex-col items-center gap-1 disabled:opacity-60"
+        >
+          <span
+            className={`grid h-10 w-10 place-items-center rounded-full bg-black/55 backdrop-blur transition ${
+              post.liked ? 'scale-110 text-rose-400' : 'hover:bg-black/75'
+            }`}
+          >
+            <Heart size={20} fill={post.liked ? 'currentColor' : 'none'} />
           </span>
-          <span className="text-[11px] font-medium drop-shadow">{post.likes + (liked ? 1 : 0)}</span>
+          <span className="text-[11px] font-medium drop-shadow">{post.likes}</span>
         </button>
 
-        <Link href={chatHref} className="flex flex-col items-center gap-1">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur transition hover:bg-black/65">
+        <Link href={chatHref} aria-label="Chat about this look" className="flex flex-col items-center gap-1">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-black/55 backdrop-blur transition hover:bg-black/75">
             <MessageCircle size={20} />
           </span>
           <span className="text-[11px] font-medium drop-shadow">Chat</span>
         </Link>
 
-        <button type="button" onClick={onSave} className="flex flex-col items-center gap-1">
-          <span className={`grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur transition ${saved ? 'text-champagne' : 'hover:bg-black/65'}`}>
-            <Bookmark size={20} fill={saved ? 'currentColor' : 'none'} />
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={pendingSave}
+          aria-pressed={Boolean(post.saved)}
+          aria-label={post.saved ? 'Remove from saved' : 'Save post'}
+          className="flex flex-col items-center gap-1 disabled:opacity-60"
+        >
+          <span
+            className={`grid h-10 w-10 place-items-center rounded-full bg-black/55 backdrop-blur transition ${
+              post.saved ? 'text-amber-300' : 'hover:bg-black/75'
+            }`}
+          >
+            <Bookmark size={20} fill={post.saved ? 'currentColor' : 'none'} />
           </span>
-          <span className="text-[11px] font-medium drop-shadow">{saved ? 'Saved' : 'Save'}</span>
+          <span className="text-[11px] font-medium drop-shadow">{post.saved ? 'Saved' : 'Save'}</span>
         </button>
 
-        <button type="button" onClick={() => void handleShare()} className="flex flex-col items-center gap-1">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur transition hover:bg-black/65">
+        <button
+          type="button"
+          onClick={() => void handleShare()}
+          aria-label="Share post"
+          className="flex flex-col items-center gap-1"
+        >
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-black/55 backdrop-blur transition hover:bg-black/75">
             <Share2 size={18} />
           </span>
           <span className="text-[11px] font-medium drop-shadow">{copied ? 'Copied' : 'Share'}</span>
         </button>
 
         {hasAudio && (
-          <button type="button" onClick={onToggleMute} className="flex flex-col items-center gap-1">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur transition hover:bg-black/65">
+          <button
+            type="button"
+            onClick={onToggleMute}
+            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+            className="flex flex-col items-center gap-1"
+          >
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-black/55 backdrop-blur transition hover:bg-black/75">
               {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
             </span>
             <span className="text-[11px] font-medium drop-shadow">{muted ? 'Muted' : 'Audio'}</span>
@@ -332,20 +374,17 @@ function DiscoverCard({
       </div>
 
       {/* Bottom Overlay: Shanaya Profile + Message CTA + Caption */}
-      <div className="absolute bottom-4 left-4 right-16 space-y-2 text-ivory">
+      <div className="absolute bottom-4 left-4 right-16 space-y-2 text-white">
         <div className="flex items-center gap-2.5">
-          <div className="relative shrink-0">
-            <img
-              src="/shanaya-portrait.jpg"
-              alt="Shanaya Mehra"
-              className="h-9 w-9 rounded-full border border-white/30 object-cover"
-            />
-            <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#120d18] bg-emerald-400" />
-          </div>
+          <img
+            src="/shanaya-portrait.jpg"
+            alt="Shanaya Mehra"
+            className="h-9 w-9 shrink-0 rounded-full border border-white/30 object-cover"
+          />
           <span className="text-sm font-semibold drop-shadow">Shanaya Mehra</span>
           <Link
             href={chatHref}
-            className="rounded-full bg-rose px-3 py-1 text-xs font-semibold text-midnight shadow transition hover:bg-blush"
+            className="rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-semibold text-[var(--accent-ink)] shadow transition hover:brightness-110"
           >
             Message
           </Link>
@@ -359,10 +398,10 @@ function DiscoverCard({
               onClick={() => setCaptionExpanded((v) => !v)}
               className="mt-0.5 block text-left"
             >
-              <p className={`${captionExpanded ? '' : 'line-clamp-2'} text-xs leading-relaxed text-[#f0e7ef] drop-shadow`}>
+              <p className={`${captionExpanded ? '' : 'line-clamp-2'} text-xs leading-relaxed text-white/90 drop-shadow`}>
                 {post.caption}
               </p>
-              <span className="text-[10px] font-medium text-champagne/90">
+              <span className="text-[10px] font-medium text-amber-200/95">
                 {captionExpanded ? 'Show less' : 'more'}
               </span>
             </button>
@@ -370,15 +409,15 @@ function DiscoverCard({
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-white/75">
+          <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-white/80">
             <Music2 size={12} className="shrink-0" />
             <span className="truncate">{post.audio_label || 'Original audio · Shanaya Mehra'}</span>
           </div>
           <Link
             href={`/chat?prompt=${encodeURIComponent(`Love this look! ${post.chat_prompt || post.title}`)}`}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/20 bg-black/45 px-2.5 py-1 text-[10px] font-medium text-ivory backdrop-blur transition hover:border-rose/50 hover:bg-black/70"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/25 bg-black/50 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur transition hover:bg-black/75"
           >
-            <Sparkles size={11} className="text-champagne" />
+            <Sparkles size={11} className="text-amber-200" />
             <span>React</span>
           </Link>
         </div>
@@ -387,35 +426,65 @@ function DiscoverCard({
   );
 }
 
-export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: boolean }) {
+export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authenticated?: boolean }) {
   const router = useRouter();
-  const [posts, setPosts] = useState<DiscoverFeedPost[]>(FALLBACK_POSTS);
+  const { user, transport } = useAuth();
+  const authenticated = authenticatedProp ?? Boolean(user);
+
+  const [posts, setPosts] = useState<DiscoverFeedPost[]>([]);
+  const [relatedMoments, setRelatedMoments] = useState<RelatedMomentItem[]>([]);
+  const [upcomingReleases, setUpcomingReleases] = useState<UpcomingReleaseItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'reel' | 'photo' | 'saved'>('all');
   const [muted, setMuted] = useState(true);
-  const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
-  const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
   const [activeSlide, setActiveSlide] = useState(0);
   const [quickNote, setQuickNote] = useState('');
+  const [pendingLikes, setPendingLikes] = useState<Record<string, boolean>>({});
+  const [pendingSaves, setPendingSaves] = useState<Record<string, boolean>>({});
   const feedRef = useRef<HTMLDivElement | null>(null);
+  const restoredPositionRef = useRef(false);
+
+  const fetchFeed = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const data = await transport.request<{ items: DiscoverFeedPost[] }>('/discover/feed?limit=100');
+      setPosts(data.items ?? []);
+    } catch {
+      setLoadError('Unable to load Discover feed right now.');
+    } finally {
+      setLoading(false);
+    }
+  }, [transport]);
+
+  useEffect(() => {
+    void fetchFeed();
+  }, [fetchFeed, user?.id]);
 
   useEffect(() => {
     let active = true;
-    fetch('/api/v1/discover/feed', { credentials: 'include' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data?.items?.length) {
-          setPosts(data.items);
-        }
-      })
-      .catch(() => {});
+    Promise.all([
+      transport.request<RelatedMomentItem[]>('/media/public').catch(() => []),
+      transport.request<{ items: UpcomingReleaseItem[] }>('/releases').catch(() => ({ items: [] })),
+    ]).then(([mediaItems, relPage]) => {
+      if (!active) return;
+      setRelatedMoments((mediaItems ?? []).slice(0, 3));
+      setUpcomingReleases((relPage?.items ?? []).slice(0, 2));
+    });
     return () => {
       active = false;
     };
-  }, []);
+  }, [transport]);
 
+  // Restore ?post= deep link or saved sessionStorage position once posts arrive
   useEffect(() => {
-    if (typeof window === 'undefined' || posts.length === 0) return;
-    const targetId = new URLSearchParams(window.location.search).get('post');
+    if (typeof window === 'undefined' || posts.length === 0 || restoredPositionRef.current) return;
+    const queryPostId = new URLSearchParams(window.location.search).get('post');
+    const savedPostId = window.sessionStorage.getItem(SESSION_POST_KEY);
+    const targetId = queryPostId || savedPostId;
+    restoredPositionRef.current = true;
     if (!targetId) return;
     const idx = posts.findIndex((p) => p.id === targetId);
     if (idx >= 0) {
@@ -433,9 +502,18 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
   const filtered = useMemo(() => {
     if (filter === 'all') return posts;
     if (filter === 'reel') return posts.filter((p) => p.kind === 'reel');
-    if (filter === 'saved') return posts.filter((p) => Boolean(savedIds[p.id]));
+    if (filter === 'saved') return posts.filter((p) => Boolean(p.saved));
     return posts.filter((p) => p.kind === 'photo' || p.kind === 'carousel');
-  }, [filter, posts, savedIds]);
+  }, [filter, posts]);
+
+  const activePost = filtered[Math.min(activeSlide, Math.max(0, filtered.length - 1))] ?? null;
+  const savedPosts = useMemo(() => posts.filter((p) => Boolean(p.saved)), [posts]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && activePost?.id) {
+      window.sessionStorage.setItem(SESSION_POST_KEY, activePost.id);
+    }
+  }, [activePost?.id]);
 
   const jumpToSlide = (targetIndex: number) => {
     const el = feedRef.current;
@@ -449,9 +527,6 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
     jumpToSlide(activeSlide + delta);
   };
 
-  const activePost = filtered[Math.min(activeSlide, Math.max(0, filtered.length - 1))] ?? posts[0];
-  const savedPosts = useMemo(() => posts.filter((p) => Boolean(savedIds[p.id])), [posts, savedIds]);
-
   const sendQuickReply = (e: FormEvent) => {
     e.preventDefault();
     const text = quickNote.trim();
@@ -463,6 +538,8 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         scrollByStep(1);
@@ -476,37 +553,108 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSlide, filtered.length]);
 
-  const handleLike = (postId: string) => {
-    const alreadyLiked = Boolean(likedIds[postId]);
-    setLikedIds((prev) => ({ ...prev, [postId]: !alreadyLiked }));
-    if (!alreadyLiked) {
-      trackEvent('discover_post_liked', { post_id: postId });
+  const handleLike = async (post: DiscoverFeedPost) => {
+    if (!authenticated) {
+      setAuthNotice('Sign in to like Discover posts and sync across devices.');
+      return;
     }
-    if (authenticated && !alreadyLiked) {
-      void fetch(`/api/v1/discover/feed/${encodeURIComponent(postId)}/like`, {
-        method: 'POST',
-        credentials: 'include',
-      }).catch(() => {});
+    if (pendingLikes[post.id]) return;
+    setAuthNotice(null);
+    const nextLiked = !Boolean(post.liked);
+    const optimisticLikes = Math.max(0, post.likes + (nextLiked ? 1 : -1));
+
+    setPendingLikes((prev) => ({ ...prev, [post.id]: true }));
+    setPosts((prev) =>
+      prev.map((p) => (p.id === post.id ? { ...p, liked: nextLiked, likes: optimisticLikes } : p))
+    );
+    if (nextLiked) {
+      trackEvent('discover_post_liked', { post_id: post.id });
+    }
+
+    try {
+      const res = await transport.request<{ id: string; liked: boolean; saved: boolean; likes: number }>(
+        `/discover/feed/${encodeURIComponent(post.id)}/like`,
+        { method: nextLiked ? 'PUT' : 'DELETE' }
+      );
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === post.id ? { ...p, liked: res.liked, saved: res.saved, likes: res.likes } : p
+        )
+      );
+    } catch {
+      setPosts((prev) =>
+        prev.map((p) => (p.id === post.id ? { ...p, liked: post.liked, likes: post.likes } : p))
+      );
+    } finally {
+      setPendingLikes((prev) => ({ ...prev, [post.id]: false }));
     }
   };
 
+  const handleSave = async (post: DiscoverFeedPost) => {
+    if (!authenticated) {
+      setAuthNotice('Sign in to save Discover looks to your collection.');
+      return;
+    }
+    if (pendingSaves[post.id]) return;
+    setAuthNotice(null);
+    const nextSaved = !Boolean(post.saved);
+
+    setPendingSaves((prev) => ({ ...prev, [post.id]: true }));
+    setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, saved: nextSaved } : p)));
+
+    try {
+      const res = await transport.request<{ id: string; liked: boolean; saved: boolean; likes: number }>(
+        `/discover/feed/${encodeURIComponent(post.id)}/save`,
+        { method: nextSaved ? 'PUT' : 'DELETE' }
+      );
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === post.id ? { ...p, liked: res.liked, saved: res.saved, likes: res.likes } : p
+        )
+      );
+    } catch {
+      setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, saved: post.saved } : p)));
+    } finally {
+      setPendingSaves((prev) => ({ ...prev, [post.id]: false }));
+    }
+  };
+
+  const handleFilterChange = (key: 'all' | 'reel' | 'photo' | 'saved') => {
+    if (key === 'saved' && !authenticated) {
+      setAuthNotice('Sign in to view your saved Discover looks.');
+      return;
+    }
+    setAuthNotice(null);
+    setFilter(key);
+    setActiveSlide(0);
+    if (feedRef.current) feedRef.current.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 pb-4 md:pb-0">
       {/* Top Centered Pill Filter: All | Reels | Photos | Saved */}
-      <div className="flex items-center justify-center gap-3">
-        <div className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-[#1a1423] p-1 shadow-lg">
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <div
+          role="tablist"
+          aria-label="Discover filter"
+          className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 shadow-sm"
+        >
           {([
             ['all', 'All'],
             ['reel', 'Reels'],
             ['photo', 'Photos'],
-            ['saved', 'Saved'],
+            ['saved', `Saved${savedPosts.length ? ` (${savedPosts.length})` : ''}`],
           ] as const).map(([key, label]) => (
             <button
               key={key}
               type="button"
-              onClick={() => { setFilter(key); setActiveSlide(0); }}
+              role="tab"
+              aria-selected={filter === key}
+              onClick={() => handleFilterChange(key)}
               className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
-                filter === key ? 'bg-rose text-midnight shadow' : 'text-lavender hover:text-ivory'
+                filter === key
+                  ? 'bg-[var(--accent)] text-[var(--accent-ink)] shadow'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
               {label}
@@ -514,48 +662,60 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
           ))}
         </div>
         {filtered.length > 0 && (
-          <span className="hidden sm:inline-block rounded-full border border-white/10 bg-[#1a1423] px-3 py-1 text-[11px] font-mono text-lavender">
+          <span className="hidden rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-[11px] font-medium text-[var(--muted)] md:inline-flex">
             {Math.min(activeSlide + 1, filtered.length)} / {filtered.length}
           </span>
         )}
       </div>
 
-      {/* 3-Column Editorial Cinema (Desktop) / 2-Column (Tablet) / Pure Reels (Mobile) */}
-      <div className="mx-auto grid max-w-6xl items-start gap-5 md:grid-cols-[minmax(0,470px)_minmax(250px,1fr)] xl:grid-cols-[260px_minmax(0,470px)_290px] xl:justify-center">
+      {authNotice && (
+        <div className="mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--text)] shadow-sm">
+          <span>{authNotice}</span>
+          <Link
+            href="/sign-in?next=/discover"
+            className="shrink-0 rounded-full bg-[var(--accent)] px-3 py-1 font-semibold text-[var(--accent-ink)]"
+          >
+            Sign in
+          </Link>
+        </div>
+      )}
+
+      {/* Adaptive Discover Layout: Mobile single-card snap | Tablet 2-col | Desktop 3-col */}
+      <div className="mx-auto grid w-full max-w-[1220px] grid-cols-1 items-start gap-5 md:grid-cols-[minmax(0,460px)_290px] md:justify-center lg:grid-cols-[270px_minmax(0,460px)_310px]">
         {/* Left Lookbook Queue Rail (Desktop only) */}
-        <aside className="hidden h-[calc(100dvh-13rem)] min-h-[500px] max-h-[760px] flex-col overflow-hidden rounded-[24px] border border-white/10 bg-[#1a1423]/85 p-3.5 shadow-xl xl:flex">
-          <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
-            <span className="text-xs font-semibold text-ivory">Up Next · Lookbook</span>
-            <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-mono text-lavender">
+        <aside className="hidden h-[calc(100dvh-12rem)] min-h-[500px] max-h-[760px] flex-col rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-sm lg:flex">
+          <div className="mb-3 flex items-center justify-between px-1">
+            <span className="text-xs font-semibold tracking-wide text-[var(--text)]">Up Next · Lookbook</span>
+            <span className="rounded-full bg-[var(--raised)] px-2 py-0.5 text-[10px] text-[var(--muted)]">
               {filtered.length} looks
             </span>
           </div>
-          <div className="scrollbar mt-2.5 flex-1 space-y-2 overflow-y-auto pr-1">
+          <div className="scrollbar flex-1 space-y-2 overflow-y-auto pr-1">
             {filtered.map((item, idx) => {
-              const isCurrent = idx === activeSlide;
-              const thumb = item.media_urls[0] || '/shanaya-portrait.jpg';
-              const isVideoThumb = item.kind === 'reel' || thumb.endsWith('.mp4');
+              const thumb = item.poster_url || item.media_urls[0] || '/shanaya-portrait.jpg';
+              const isVideoThumb = !item.poster_url && (item.kind === 'reel' || /\.(mp4|webm|mov)$/i.test(thumb));
+              const isSelected = idx === activeSlide;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => jumpToSlide(idx)}
-                  className={`flex w-full items-center gap-2.5 rounded-xl border p-2 text-left transition ${
-                    isCurrent
-                      ? 'border-[#C77D96]/60 bg-[#2d1e36] shadow-sm'
-                      : 'border-white/5 bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.05]'
+                  className={`flex w-full items-center gap-2.5 rounded-2xl border p-2 text-left transition ${
+                    isSelected
+                      ? 'border-[var(--accent)] bg-[var(--raised)] shadow-sm'
+                      : 'border-[var(--border)] bg-transparent hover:bg-[var(--raised)]/60'
                   }`}
                 >
-                  <div className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#120d18]">
+                  <div className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg border border-[var(--border)] bg-black">
                     {isVideoThumb ? (
-                      <video src={thumb} muted playsInline className="h-full w-full object-cover" />
+                      <video src={thumb} muted playsInline preload="metadata" className="h-full w-full object-cover" />
                     ) : (
-                      <img src={thumb} alt={item.title} className="h-full w-full object-cover" />
+                      <img src={thumb} alt={item.alt_text || item.title} className="h-full w-full object-cover" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium text-ivory">{item.title}</p>
-                    <p className="mt-0.5 truncate text-[10px] text-lavender/80">
+                    <p className="truncate text-xs font-medium text-[var(--text)]">{item.title}</p>
+                    <p className="mt-0.5 truncate text-[10px] text-[var(--muted)]">
                       {item.kind === 'reel' ? 'Reel' : item.kind === 'carousel' ? 'Carousel' : 'Photo'} · {item.likes} likes
                     </p>
                   </div>
@@ -565,18 +725,8 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
           </div>
         </aside>
 
-        {/* Center Ambient Reel Player + Desktop Up/Down Controls */}
-        <div className="relative mx-auto flex w-full max-w-[490px] items-center justify-center gap-3 overflow-hidden rounded-[28px] md:overflow-visible">
-          {activePost && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 -z-10 hidden scale-110 opacity-30 blur-3xl md:block"
-              style={{
-                background:
-                  'radial-gradient(circle at 50% 45%, rgba(199,125,150,0.45), rgba(213,174,120,0.18) 55%, transparent 75%)',
-              }}
-            />
-          )}
+        {/* Center Portrait Media Feed + Desktop Up/Down Controls */}
+        <div className="relative mx-auto flex w-full max-w-[490px] items-center justify-center gap-3">
           <div
             ref={feedRef}
             onScroll={(e) => {
@@ -585,201 +735,239 @@ export function DiscoverReelsFeed({ authenticated = false }: { authenticated?: b
                 setActiveSlide(Math.round(el.scrollTop / el.clientHeight));
               }
             }}
-            className="scrollbar h-[calc(100dvh-13rem)] min-h-[500px] max-h-[760px] w-full max-w-[430px] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-[24px] pr-0.5"
+            className="scrollbar touch-pan-y h-[calc(100dvh-13.5rem)] min-h-[440px] max-h-[760px] w-full max-w-[430px] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-[24px] pr-0.5 md:h-[calc(100dvh-12rem)]"
           >
-        {filtered.length > 0 ? (
-          filtered.map((post) => (
-            <DiscoverCard
-              key={post.id}
-              post={post}
-              muted={muted}
-              onToggleMute={() => setMuted((m) => !m)}
-              liked={Boolean(likedIds[post.id])}
-              saved={Boolean(savedIds[post.id])}
-              onLike={() => handleLike(post.id)}
-              onSave={() => setSavedIds((prev) => ({ ...prev, [post.id]: !prev[post.id] }))}
-            />
-          ))
-        ) : (
-          <div className="panel flex h-full flex-col items-center justify-center p-8 text-center">
-            <p className="text-sm text-lavender">
-              {filter === 'saved'
-                ? 'No saved reels or photos yet. Tap Save on any look.'
-                : `No ${filter === 'reel' ? 'Reels' : 'Photos'} uploaded yet.`}
-            </p>
-            <button type="button" onClick={() => setFilter('all')} className="mt-3 text-xs text-blush underline">
-              Show all posts
-            </button>
+            {loading ? (
+              <div className="flex h-full flex-col items-center justify-center gap-3 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+                <RefreshCw size={22} className="animate-spin text-[var(--accent)]" />
+                <p className="text-xs text-[var(--muted)]">Loading Discover feed…</p>
+              </div>
+            ) : loadError ? (
+              <div className="flex h-full flex-col items-center justify-center gap-3 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+                <p className="text-sm font-medium text-[var(--text)]">{loadError}</p>
+                <button
+                  type="button"
+                  onClick={() => void fetchFeed()}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-ink)]"
+                >
+                  <RefreshCw size={13} />
+                  <span>Retry</span>
+                </button>
+              </div>
+            ) : filtered.length > 0 ? (
+              filtered.map((post, idx) => (
+                <DiscoverCard
+                  key={post.id}
+                  post={post}
+                  isActive={idx === activeSlide}
+                  isAdjacent={Math.abs(idx - activeSlide) <= 1}
+                  muted={muted}
+                  onToggleMute={() => setMuted((m) => !m)}
+                  onLike={() => void handleLike(post)}
+                  onSave={() => void handleSave(post)}
+                  pendingLike={Boolean(pendingLikes[post.id])}
+                  pendingSave={Boolean(pendingSaves[post.id])}
+                />
+              ))
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+                <p className="text-sm text-[var(--muted)]">
+                  {filter === 'saved'
+                    ? 'No saved reels or photos yet. Tap Save on any look.'
+                    : `No ${filter === 'reel' ? 'Reels' : filter === 'photo' ? 'Photos' : 'Discover posts'} available yet.`}
+                </p>
+                {filter !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => handleFilterChange('all')}
+                    className="mt-3 text-xs font-medium text-[var(--accent)] underline"
+                  >
+                    Show all posts
+                  </button>
+                )}
+              </div>
+            )}
           </div>
-        )}
+
+          {filtered.length > 1 && (
+            <div className="hidden flex-col gap-2 md:flex">
+              <button
+                type="button"
+                aria-label="Previous post"
+                disabled={activeSlide <= 0}
+                onClick={() => scrollByStep(-1)}
+                className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-sm transition hover:border-[var(--accent)] disabled:opacity-30"
+              >
+                <ChevronUp size={18} />
+              </button>
+              <button
+                type="button"
+                aria-label="Next post"
+                disabled={activeSlide >= filtered.length - 1}
+                onClick={() => scrollByStep(1)}
+                className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-sm transition hover:border-[var(--accent)] disabled:opacity-30"
+              >
+                <ChevronDown size={18} />
+              </button>
+            </div>
+          )}
         </div>
 
-        {filtered.length > 1 && (
-          <div className="hidden flex-col gap-2 md:flex">
-            <button
-              type="button"
-              aria-label="Previous reel"
-              disabled={activeSlide <= 0}
-              onClick={() => scrollByStep(-1)}
-              className="grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-[#1a1423] text-ivory shadow transition hover:border-rose/50 hover:bg-[#2a1f36] disabled:opacity-30"
-            >
-              <ChevronUp size={18} />
-            </button>
-            <button
-              type="button"
-              aria-label="Next reel"
-              disabled={activeSlide >= filtered.length - 1}
-              onClick={() => scrollByStep(1)}
-              className="grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-[#1a1423] text-ivory shadow transition hover:border-rose/50 hover:bg-[#2a1f36] disabled:opacity-30"
-            >
-              <ChevronDown size={18} />
-            </button>
-          </div>
-        )}
-        </div>
-
-        {/* Right Companion Story, Quick Reply & Saved Vault Rail (Tablet & Desktop only) */}
-        <aside className="hidden h-[calc(100dvh-13rem)] min-h-[500px] max-h-[760px] flex-col justify-between gap-4 overflow-y-auto scrollbar rounded-[24px] border border-white/10 bg-[#1a1423]/85 p-4 shadow-xl md:flex">
-          {activePost && (
+        {/* Right Companion Context, Quick Reply, Related Moments & Releases Rail (Tablet & Desktop) */}
+        <aside className="hidden h-[calc(100dvh-12rem)] min-h-[500px] max-h-[760px] flex-col justify-between gap-4 overflow-y-auto scrollbar rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm md:flex">
+          {activePost ? (
             <div className="space-y-3.5">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex min-w-0 items-center gap-2.5">
                   <img
                     src="/shanaya-portrait.jpg"
                     alt="Shanaya Mehra"
-                    className="h-9 w-9 rounded-full object-cover ring-2 ring-[#C77D96]/45"
+                    className="h-9 w-9 rounded-full object-cover ring-2 ring-[var(--accent)]/40"
                   />
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-ivory">Shanaya Mehra</p>
-                    <p className="truncate text-[10px] text-emerald-300">Online · Delhi</p>
+                    <p className="truncate text-xs font-semibold text-[var(--text)]">Shanaya Mehra</p>
+                    <p className="truncate text-[10px] text-[var(--muted)]">AI Companion · Visual Journal</p>
                   </div>
                 </div>
                 <Link
                   href={`/chat?prompt=${encodeURIComponent(activePost.chat_prompt || `Tell me about "${activePost.title}"`)}`}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#C77D96] px-2.5 py-1 text-[11px] font-semibold text-[#17131E] transition hover:brightness-110"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-ink)] transition hover:brightness-110"
                 >
                   <span>Chat</span>
                   <ArrowUpRight size={12} />
                 </Link>
               </div>
 
-              <div className="space-y-1.5 border-t border-white/10 pt-3">
+              <div className="space-y-1.5 border-t border-[var(--border)] pt-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-serif text-lg leading-snug text-ivory">{activePost.title}</h3>
-                  <span className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] text-blush">
-                    {activePost.likes + (likedIds[activePost.id] ? 1 : 0)} ♥
+                  <h3 className="font-serif text-lg leading-snug text-[var(--text)]">{activePost.title}</h3>
+                  <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--raised)] px-2 py-0.5 text-[10px] text-[var(--accent)]">
+                    {activePost.likes} ♥
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed text-[#dfd4e2]">{activePost.caption}</p>
-                <p className="flex items-center gap-1.5 pt-1 text-[11px] text-champagne/90">
+                <p className="text-xs leading-relaxed text-[var(--muted)]">{activePost.caption}</p>
+                <p className="flex items-center gap-1.5 pt-1 text-[11px] text-[var(--muted)]">
                   <Music2 size={12} />
                   <span className="truncate">{activePost.audio_label || 'Original audio · Shanaya Mehra'}</span>
                 </p>
               </div>
 
               {/* Quick Reply to This Look */}
-              <form onSubmit={sendQuickReply} className="space-y-2 border-t border-white/10 pt-3">
-                <label className="block text-[11px] font-medium text-lavender">
+              <form onSubmit={sendQuickReply} className="space-y-2 border-t border-[var(--border)] pt-3">
+                <label className="block text-[11px] font-medium text-[var(--muted)]">
                   Message Shanaya about this look
                 </label>
-                <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#120d18] px-2.5 py-1.5 focus-within:border-[#C77D96]">
+                <div className="flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-2.5 py-1.5 focus-within:border-[var(--accent)]">
                   <input
                     value={quickNote}
                     onChange={(e) => setQuickNote(e.target.value)}
                     placeholder="Say something sweet…"
-                    className="min-w-0 flex-1 bg-transparent text-xs text-ivory outline-none placeholder:text-lavender/45"
+                    className="min-w-0 flex-1 bg-transparent text-xs text-[var(--text)] outline-none placeholder:text-[var(--muted)]/60"
                   />
                   <button
                     type="submit"
                     disabled={!quickNote.trim()}
                     aria-label="Send message to Shanaya"
-                    className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#C77D96] text-[#17131E] transition hover:brightness-110 disabled:opacity-35"
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--accent)] text-[var(--accent-ink)] transition hover:brightness-110 disabled:opacity-35"
                   >
                     <Send size={12} />
                   </button>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {['Love this outfit 😍', 'Send a selfie like this'].map((chip) => (
+              </form>
+
+              {/* Related Moments */}
+              {relatedMoments.length > 0 && (
+                <div className="space-y-2 border-t border-[var(--border)] pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                      Related Moments
+                    </span>
+                    <Link href="/moments" className="text-[11px] text-[var(--accent)] hover:underline">
+                      View all
+                    </Link>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {relatedMoments.map((m) => (
+                      <Link
+                        key={m.id}
+                        href="/moments"
+                        className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-[var(--border)] bg-black"
+                      >
+                        <img
+                          src={m.image_url}
+                          alt={m.title}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-1.5">
+                          <p className="truncate text-[10px] font-medium text-white">{m.title}</p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Upcoming Releases */}
+              {upcomingReleases.length > 0 && (
+                <div className="space-y-2 border-t border-[var(--border)] pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                      Coming Soon
+                    </span>
+                    <Link href="/moments" className="text-[11px] text-[var(--accent)] hover:underline">
+                      Moments
+                    </Link>
+                  </div>
+                  {upcomingReleases.map((rel) => (
                     <Link
-                      key={chip}
-                      href={`/chat?prompt=${encodeURIComponent(`${chip} (${activePost.title})`)}`}
-                      className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] text-ivory/90 transition hover:border-rose/45 hover:bg-white/[0.08]"
+                      key={rel.id}
+                      href="/moments"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--raised)] px-2.5 py-2 text-xs transition hover:border-[var(--accent)]"
                     >
-                      {chip}
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-[var(--text)]">{rel.title}</p>
+                        <p className="text-[10px] text-[var(--muted)]">{rel.kind} · {rel.required_plan}</p>
+                      </div>
+                      <Calendar size={13} className="shrink-0 text-[var(--accent)]" />
                     </Link>
                   ))}
                 </div>
-              </form>
-            </div>
-          )}
-
-          {/* Saved Vault Section */}
-          <div className="flex-1 space-y-2.5 border-t border-white/10 pt-3.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-ivory">Saved Looks ({savedPosts.length})</span>
-              {savedPosts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => { setFilter('saved'); setActiveSlide(0); }}
-                  className="text-[11px] text-blush hover:underline"
-                >
-                  View all →
-                </button>
               )}
             </div>
+          ) : (
+            <div className="text-xs text-[var(--muted)]">Select a Discover post to view details.</div>
+          )}
+
+          {/* Saved Vault Summary */}
+          <div className="space-y-2 border-t border-[var(--border)] pt-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-[var(--text)]">Saved Looks</span>
+              <span className="rounded-full bg-[var(--raised)] px-2 py-0.5 text-[10px] text-[var(--accent)]">
+                {savedPosts.length} saved
+              </span>
+            </div>
             {savedPosts.length > 0 ? (
-              <div className="grid grid-cols-3 gap-2">
-                {savedPosts.slice(0, 6).map((item) => {
-                  const thumb = item.media_urls[0] || '/shanaya-portrait.jpg';
-                  const isVid = item.kind === 'reel' || thumb.endsWith('.mp4');
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setFilter('all');
-                        const targetIdx = posts.findIndex((p) => p.id === item.id);
-                        if (targetIdx >= 0) window.setTimeout(() => jumpToSlide(targetIdx), 50);
-                      }}
-                      className="group overflow-hidden rounded-xl border border-white/10 bg-[#120d18] transition hover:border-rose/50"
-                    >
-                      {isVid ? (
-                        <video src={thumb} muted playsInline className="aspect-[3/4] w-full object-cover" />
-                      ) : (
-                        <img src={thumb} alt={item.title} className="aspect-[3/4] w-full object-cover transition group-hover:scale-105" />
-                      )}
-                    </button>
-                  );
-                })}
+              <div className="grid grid-cols-3 gap-1.5">
+                {savedPosts.slice(0, 3).map((sp) => (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    onClick={() => handleFilterChange('saved')}
+                    className="aspect-[3/4] overflow-hidden rounded-lg border border-[var(--border)] bg-black"
+                  >
+                    <img
+                      src={sp.poster_url || sp.media_urls[0] || '/shanaya-portrait.jpg'}
+                      alt={sp.alt_text || sp.title}
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
               </div>
             ) : (
-              <p className="text-[11px] leading-relaxed text-lavender/75">
-                Tap <strong className="text-ivory">Save</strong> on any reel or photo to collect your favourites here.
+              <p className="text-[11px] leading-relaxed text-[var(--muted)]">
+                Tap Bookmark on any look to save it here across sessions.
               </p>
             )}
-          </div>
-
-          {/* Bottom Quick Navigation & Controls */}
-          <div className="mt-auto space-y-2 border-t border-white/10 pt-3.5">
-            <div className="grid grid-cols-2 gap-2">
-              <Link
-                href="/moments"
-                className="flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2 text-[11px] font-medium text-ivory transition hover:border-rose/40 hover:bg-white/[0.07]"
-              >
-                <ImageIcon size={12} className="text-blush" />
-                <span>Moments</span>
-              </Link>
-              <Link
-                href="/membership"
-                className="flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2 text-[11px] font-medium text-ivory transition hover:border-champagne/40 hover:bg-white/[0.07]"
-              >
-                <Sparkles size={12} className="text-champagne" />
-                <span>Membership</span>
-              </Link>
-            </div>
-            <p className="text-center text-[10px] text-lavender/65">
-              Use ↑ / ↓ keys or scroll to browse looks
-            </p>
           </div>
         </aside>
       </div>

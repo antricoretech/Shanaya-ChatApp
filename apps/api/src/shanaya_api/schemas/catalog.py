@@ -71,3 +71,63 @@ class GeneratedChatPhotoOutput(Schema):
     filename: str
     image_url: str
     created_at: datetime
+
+
+class DiscoverPostOutput(Schema):
+    id: str
+    title: str
+    caption: str
+    kind: str
+    media_urls: list[str]
+    poster_url: str | None = None
+    alt_text: str | None = None
+    audio_url: str | None = None
+    audio_label: str | None = None
+    chat_prompt: str | None = None
+    likes: int = 0
+    liked: bool = False
+    saved: bool = False
+    status: str = "published"
+    publish_at: str | None = None
+    sort_order: int = 0
+    created_at: str | None = None
+
+
+class DiscoverFeedPage(Schema):
+    items: list[DiscoverPostOutput]
+    next_cursor: str | None = None
+    total: int = 0
+
+
+class DiscoverInteractionOutput(Schema):
+    id: str
+    liked: bool
+    saved: bool
+    likes: int
+
+
+class MomentCollectionOutput(Schema):
+    id: UUID
+    slug: str
+    title: str
+    description: str
+    cover_image_url: str | None = None
+    featured: bool = False
+    featured_order: int = 0
+    sort_order: int = 0
+    status: str
+    publish_at: datetime | None = None
+    photo_count: int = 0
+    video_count: int = 0
+    total_count: int = 0
+
+
+class MomentCollectionDetailOutput(Schema):
+    collection: MomentCollectionOutput
+    items: list[MediaOutput]
+
+
+class MomentsPageOutput(Schema):
+    items: list[MediaOutput]
+    total: int = 0
+    next_cursor: str | None = None

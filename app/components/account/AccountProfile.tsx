@@ -14,12 +14,14 @@ import {
   Lock,
   LogOut,
   MessageSquare,
+  Palette,
   ShieldCheck,
   Trash2,
   User as UserIcon,
   Video,
 } from 'lucide-react';
 import { useAuth } from '../../../lib/auth-context';
+import { FollowShanayaCard } from '../FollowShanayaCard';
 import type { ApiModels, AccountUser } from '../../../lib/api/account-client';
 import { Modal } from '../Modal';
 
@@ -136,11 +138,11 @@ export function AccountProfile() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       {/* Profile Hero Card */}
-      <section className="relative overflow-hidden rounded-[28px] border border-white/15 bg-gradient-to-br from-[#35223d] via-[#22192c] to-[#17131e] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.45)] sm:p-8">
-        <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-[#C77D96]/15 blur-3xl" />
+      <section className="relative overflow-hidden rounded-[28px] border border-border bg-gradient-to-br from-raised via-surface to-bg p-6 shadow-glow sm:p-8">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-accent/15 blur-3xl" />
         <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#C77D96] to-[#D5AE78] font-serif text-3xl font-bold text-[#17131E] shadow-lg">
+            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-accent font-serif text-3xl font-bold text-on-accent shadow-lg">
               {initial}
             </div>
             <div className="min-w-0 space-y-1">
@@ -167,7 +169,7 @@ export function AccountProfile() {
             </span>
             <Link
               href="/membership"
-              className="rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-ivory transition hover:border-rose/50 hover:bg-white/10"
+              className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-text transition hover:border-accent hover:bg-raised/60"
             >
               Manage plan →
             </Link>
@@ -176,14 +178,14 @@ export function AccountProfile() {
 
         {/* Activity Stats Strip */}
         <div className="relative z-10 mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 backdrop-blur-sm">
+          <div className="rounded-2xl border border-border bg-surface/80 p-3.5 backdrop-blur-sm">
             <div className="flex items-center gap-1.5 text-[11px] text-lavender">
               <MessageSquare size={13} className="text-blush" />
               <span>Conversations</span>
             </div>
             <p className="mt-1 font-serif text-2xl text-ivory">{summary?.conversation_count ?? '—'}</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 backdrop-blur-sm">
+          <div className="rounded-2xl border border-border bg-surface/80 p-3.5 backdrop-blur-sm">
             <div className="flex items-center gap-1.5 text-[11px] text-lavender">
               <ImageIcon size={13} className="text-champagne" />
               <span>Photos Unlocked</span>
@@ -192,7 +194,7 @@ export function AccountProfile() {
               {summary ? `${summary.photos_used}/${summary.photos_limit}` : '—'}
             </p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 backdrop-blur-sm">
+          <div className="rounded-2xl border border-border bg-surface/80 p-3.5 backdrop-blur-sm">
             <div className="flex items-center gap-1.5 text-[11px] text-lavender">
               <Video size={13} className="text-emerald-300" />
               <span>Videos Unlocked</span>
@@ -201,7 +203,7 @@ export function AccountProfile() {
               {summary ? `${summary.videos_used}/${summary.videos_limit}` : '—'}
             </p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 backdrop-blur-sm">
+          <div className="rounded-2xl border border-border bg-surface/80 p-3.5 backdrop-blur-sm">
             <div className="flex items-center gap-1.5 text-[11px] text-lavender">
               <Heart size={13} className="text-rose" />
               <span>Favorites</span>
@@ -211,14 +213,17 @@ export function AccountProfile() {
         </div>
 
         {/* Quick Section Jump Bar */}
-        <nav className="relative z-10 mt-5 flex flex-wrap gap-2 border-t border-white/10 pt-4 text-xs">
-          <a href="#profile-details" className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-ivory hover:border-rose/40">
+        <nav className="relative z-10 mt-5 flex flex-wrap gap-2 border-t border-border pt-4 text-xs">
+          <Link href="/profile/appearance" className="rounded-full border border-accent/40 bg-selected/60 px-3 py-1.5 font-medium text-accent hover:border-accent">
+            <span className="inline-flex items-center gap-1.5"><Palette size={13} /> Appearance</span>
+          </Link>
+          <a href="#profile-details" className="rounded-full border border-border bg-surface px-3 py-1.5 text-text hover:border-accent">
             Personal Details
           </a>
-          <a href="#profile-security" className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-ivory hover:border-rose/40">
+          <a href="#profile-security" className="rounded-full border border-border bg-surface px-3 py-1.5 text-text hover:border-accent">
             Password &amp; Sessions
           </a>
-          <a href="#profile-privacy" className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-ivory hover:border-rose/40">
+          <a href="#profile-privacy" className="rounded-full border border-border bg-surface px-3 py-1.5 text-text hover:border-accent">
             Privacy &amp; Account Controls
           </a>
         </nav>
@@ -235,7 +240,7 @@ export function AccountProfile() {
       {error && (
         <p
           role="alert"
-          className="rounded-2xl border border-rose/35 bg-rose/10 px-4 py-3 text-sm text-[#f2a6ad] animate-chat-in"
+          className="rounded-2xl border border-rose/35 bg-rose/10 px-4 py-3 text-sm text-danger animate-chat-in"
         >
           {error}
         </p>
@@ -248,7 +253,7 @@ export function AccountProfile() {
             <UserIcon size={18} className="text-blush" />
             <h3 className="font-serif text-2xl text-ivory">Personal details</h3>
           </div>
-          <label className="block text-sm text-[#e4dae6]">
+          <label className="block text-sm text-text">
             Display name
             <input
               className="input mt-2"
@@ -258,7 +263,7 @@ export function AccountProfile() {
               onChange={e => setName(e.target.value)}
             />
           </label>
-          <div className="rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5 text-xs text-lavender">
+          <div className="rounded-xl border border-border bg-bg/60 px-3.5 py-2.5 text-xs text-lavender">
             Account Email (User ID): <span className="font-mono text-ivory">{user.email}</span>
           </div>
           <button className="btn btn-primary" disabled={busy}>
@@ -273,7 +278,7 @@ export function AccountProfile() {
             <h3 className="font-serif text-2xl text-ivory">Security &amp; password</h3>
           </div>
 
-          <form onSubmit={submitPasswordChange} className="space-y-3 border-b border-white/10 pb-5">
+          <form onSubmit={submitPasswordChange} className="space-y-3 border-b border-border pb-5">
             <label className="block text-xs text-lavender">
               Current password
               <input
@@ -326,7 +331,7 @@ export function AccountProfile() {
               {sessions.map(session => (
                 <div
                   key={session.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 text-xs"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-bg/60 px-3 py-2.5 text-xs"
                 >
                   <p>
                     <span className="font-medium text-ivory">
@@ -399,20 +404,55 @@ export function AccountProfile() {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 disabled={busy || !password}
-                className="rounded-xl border border-white/15 px-4 py-2.5 text-xs font-medium text-blush transition hover:bg-white/5 disabled:opacity-40"
+                className="rounded-xl border border-border px-4 py-2.5 text-xs font-medium text-accent transition hover:bg-raised/60 disabled:opacity-40"
                 onClick={() => setConfirmDisableMode('deactivate')}
               >
                 Deactivate account
               </button>
               <button
                 disabled={busy || !password}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose/35 bg-rose/10 px-4 py-2.5 text-xs font-medium text-[#f2a6ad] transition hover:bg-rose/20 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose/35 bg-rose/10 px-4 py-2.5 text-xs font-medium text-danger transition hover:bg-rose/20 disabled:opacity-40"
                 onClick={() => setConfirmDisableMode('delete')}
               >
                 <Trash2 size={14} />
                 Delete account
               </button>
             </div>
+          </div>
+        </section>
+      </div>
+
+      <div className="grid gap-5 md:grid-cols-2">
+        <FollowShanayaCard />
+        <section className="panel space-y-3 p-5">
+          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-accent">
+            Service &amp; Policies
+          </p>
+          <h3 className="font-serif text-xl font-semibold text-text">
+            Legal &amp; Support
+          </h3>
+          <p className="text-xs leading-relaxed text-muted">
+            Shanaya is a fictional AI digital companion providing automated entertainment conversations and curated media. Review our policies and support channels below.
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1 text-xs">
+            <Link href="/legal" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
+              Legal Center
+            </Link>
+            <Link href="/legal/terms" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
+              Terms
+            </Link>
+            <Link href="/legal/privacy" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
+              Privacy
+            </Link>
+            <Link href="/legal/refund-policy" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
+              Refund Policy
+            </Link>
+            <Link href="/legal/support" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
+              Support
+            </Link>
+            <Link href="/legal/about" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
+              About Shanaya
+            </Link>
           </div>
         </section>
       </div>

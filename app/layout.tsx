@@ -17,14 +17,20 @@ const cormorant = Cormorant_Garamond({
 });
 import { AuthProvider } from '../lib/auth-context';
 import { AppProvider } from '../lib/app-context';
+import { ThemeProvider } from '../lib/theme-context';
 import { AppShell } from './components/AppShell';
+import { ThemeBootstrap } from './components/ThemeBootstrap';
 import { GoogleAnalytics } from './components/GoogleAnalytics';
 import { fetchSeoConfig, getSiteUrl } from '../lib/seo';
 
 export const viewport: Viewport = {
-  themeColor: '#17131e',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#FAF7F4' },
+    { media: '(prefers-color-scheme: dark)', color: '#17131E' },
+  ],
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -95,6 +101,11 @@ export async function generateMetadata(): Promise<Metadata> {
       ],
       apple: '/apple-icon.png',
     },
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: 'default',
+      title: 'Shanaya',
+    },
   };
 }
 
@@ -137,8 +148,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || 'vEUNPrb7wM9jr7W9_gqBvN-bBU_wjEp7zrIoNgbaUKc';
 
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${cormorant.variable}`}>
+    <html lang="en" data-theme="atelier" suppressHydrationWarning className={`${plusJakarta.variable} ${cormorant.variable}`}>
       <head>
+        <ThemeBootstrap />
         <meta name="google-site-verification" content={googleSiteVerification} />
         <script async src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`} />
         <script
@@ -160,9 +172,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <AuthProvider>
-          <AppProvider>
-            <AppShell>{children}</AppShell>
-          </AppProvider>
+          <ThemeProvider>
+            <AppProvider>
+              <AppShell>{children}</AppShell>
+            </AppProvider>
+          </ThemeProvider>
         </AuthProvider>
       </body>
     </html>

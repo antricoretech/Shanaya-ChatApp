@@ -541,7 +541,7 @@ export function AccountChat() {
   ];
   const profileRailContent = (
     <div className="space-y-3.5">
-      <div className="group relative overflow-hidden rounded-2xl border border-white/15 bg-[#1a1322] shadow-lg">
+      <div className="group relative overflow-hidden rounded-2xl border border-border bg-surface shadow-lg">
         <div className="absolute inset-x-2.5 top-2.5 z-10 flex gap-1">
           {PORTRAIT_LOOKS.map((look, idx) => (
             <button
@@ -549,7 +549,7 @@ export function AccountChat() {
               type="button"
               aria-label={`View ${look.label}`}
               onClick={() => setPortraitIndex(idx)}
-              className={`h-1 flex-1 rounded-full transition-all ${idx === portraitIndex ? 'bg-[#F2EDE9] shadow-[0_0_8px_rgba(242,237,233,0.7)]' : 'bg-white/30 hover:bg-white/55'}`}
+              className={`h-1 flex-1 rounded-full transition-all ${idx === portraitIndex ? 'bg-[#F2EDE9] shadow-[0_0_8px_rgba(242,237,233,0.7)]' : 'bg-white/30 hover:bg-raised/505'}`}
             />
           ))}
         </div>
@@ -565,12 +565,12 @@ export function AccountChat() {
             className="aspect-[4/5] w-full object-cover object-top transition duration-500 group-hover:scale-[1.03]"
           />
         </button>
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#120d18] via-[#120d18]/75 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/85 via-black/50 to-transparent" />
         <button
           type="button"
           aria-label="Expand portrait"
           onClick={() => setLightboxImage({ src: activeLook.src, alt: `${personaProfile.display_name} — ${activeLook.label}` })}
-          className="absolute right-2.5 top-5 z-10 rounded-full border border-white/15 bg-black/40 px-2 py-0.5 text-[10px] font-medium text-ivory/90 backdrop-blur-md transition hover:border-rose/50 hover:bg-black/65"
+          className="absolute right-2.5 top-5 z-10 rounded-full border border-border bg-black/40 px-2 py-0.5 text-[10px] font-medium text-ivory/90 backdrop-blur-md transition hover:border-rose/50 hover:bg-black/65"
         >
           {activeLook.label}
         </button>
@@ -583,7 +583,7 @@ export function AccountChat() {
             <button
               type="button"
               onClick={() => triggerRailPrompt(liveStatus.icebreaker)}
-              className="max-w-[155px] truncate rounded-full border border-white/15 bg-black/45 px-2 py-0.5 text-[10px] text-champagne backdrop-blur-md transition hover:border-rose/50 hover:text-ivory"
+              className="max-w-[155px] truncate rounded-full border border-border bg-black/45 px-2 py-0.5 text-[10px] text-champagne backdrop-blur-md transition hover:border-rose/50 hover:text-ivory"
               title="Tap to ask about this"
             >
               {liveStatus.badge}
@@ -598,8 +598,8 @@ export function AccountChat() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 space-y-2.5">
-        <p className="text-xs leading-relaxed text-[#dfd4e2]">{personaProfile.bio}</p>
+      <div className="rounded-2xl border border-border bg-bg/70 p-3 space-y-2.5">
+        <p className="text-xs leading-relaxed text-muted">{personaProfile.bio}</p>
         <div className="flex flex-wrap gap-1.5">
           {railPrompts.map(item => (
             <button
@@ -607,7 +607,7 @@ export function AccountChat() {
               type="button"
               disabled={!current || !!current.archived_at || historyLoading}
               onClick={() => triggerRailPrompt(item.prompt)}
-              className="inline-flex items-center gap-1 rounded-full border border-[#C77D96]/25 bg-[#2a1f34]/80 px-2.5 py-1 text-[11px] font-medium text-ivory/90 transition hover:border-[#C77D96]/60 hover:bg-[#3a2a47] hover:text-ivory disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-full border border-[#C77D96]/25 bg-raised/70 px-2.5 py-1 text-[11px] font-medium text-ivory/90 transition hover:border-[#C77D96]/60 hover:bg-selected hover:text-ivory disabled:opacity-40"
             >
               <span>{item.icon}</span>
               <span>{item.label}</span>
@@ -616,7 +616,7 @@ export function AccountChat() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 space-y-2.5">
+      <div className="rounded-2xl border border-border bg-bg/70 p-3 space-y-2.5">
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-ivory">Chat Photos ({conversationImages.length})</span>
           <a href="/moments" className="text-[11px] font-medium text-blush hover:underline">All Moments →</a>
@@ -628,7 +628,7 @@ export function AccountChat() {
                 key={img.src}
                 type="button"
                 onClick={() => setLightboxImage(img)}
-                className="group overflow-hidden rounded-xl border border-white/10 transition hover:border-rose/50"
+                className="group overflow-hidden rounded-xl border border-border transition hover:border-rose/50"
               >
                 <img src={img.src} alt={img.alt} className="aspect-[3/4] w-full object-cover transition duration-300 group-hover:scale-105" />
               </button>
@@ -639,7 +639,7 @@ export function AccountChat() {
             type="button"
             disabled={!current || !!current.archived_at || historyLoading}
             onClick={() => triggerRailPrompt('Can you send me a cute candid selfie right now?')}
-            className="flex w-full items-center gap-3 rounded-xl border border-dashed border-[#C77D96]/35 bg-gradient-to-r from-[#C77D96]/10 via-[#35253F]/40 to-[#D5AE78]/10 p-3 text-left transition hover:border-[#C77D96]/70 hover:from-[#C77D96]/20 disabled:opacity-40"
+            className="flex w-full items-center gap-3 rounded-xl border border-dashed border-[#C77D96]/35 bg-raised/55 p-3 text-left transition hover:border-[#C77D96]/70 hover:from-[#C77D96]/20 disabled:opacity-40"
           >
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#C77D96]/20 text-blush">
               <Camera size={16} />
@@ -655,14 +655,14 @@ export function AccountChat() {
       <div className="grid grid-cols-2 gap-2">
         <a
           href="/moments"
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-ivory/90 transition hover:border-rose/40 hover:bg-white/[0.06]"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-bg/70 px-3 py-2 text-xs font-medium text-ivory/90 transition hover:border-rose/40 hover:bg-raised/60"
         >
           <Images size={13} className="text-blush" />
           <span>Moments</span>
         </a>
         <a
           href="/discover"
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-ivory/90 transition hover:border-champagne/40 hover:bg-white/[0.06]"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-bg/70 px-3 py-2 text-xs font-medium text-ivory/90 transition hover:border-champagne/40 hover:bg-raised/60"
         >
           <Sparkles size={13} className="text-champagne" />
           <span>Discover</span>
@@ -670,9 +670,9 @@ export function AccountChat() {
       </div>
     </div>
   );
-  return <div className="mx-auto grid h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-10.5rem)] min-h-[500px] max-w-6xl gap-4 xl:grid-cols-[1fr_280px]">
-    <section className="relative flex min-h-0 flex-col overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-b from-[#221a2d]/95 via-[#1a1423]/95 to-[#17131e] shadow-[0_24px_80px_rgba(0,0,0,0.55)]">
-      <header className="relative flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#231b2c]/85 px-4 py-3 backdrop-blur-xl">
+  return <div className="mx-auto grid h-[calc(100dvh-11.5rem)] md:h-[calc(100dvh-10.5rem)] min-h-[440px] max-w-6xl gap-4 xl:grid-cols-[1fr_280px]">
+    <section className="relative flex min-h-0 flex-col overflow-hidden rounded-[28px] border border-border bg-surface shadow-glow">
+      <header className="relative flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface/90 px-4 py-3 backdrop-blur-xl">
         <div className="pointer-events-none absolute -left-8 -top-8 h-24 w-44 rounded-full bg-[#C77D96]/15 blur-2xl" />
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="relative shrink-0">
@@ -681,27 +681,27 @@ export function AccountChat() {
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <p className="truncate text-sm font-semibold text-ivory">{personaProfile.display_name}</p>
+              <p className="truncate text-sm font-semibold text-[var(--color-text)]">{personaProfile.display_name}</p>
               <button
                 type="button"
                 title="Tap to ask about this"
                 onClick={() => { if (current && !current.archived_at) setDraft(liveStatus.icebreaker); }}
-                className="inline-flex max-w-[160px] sm:max-w-none truncate items-center rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] text-champagne transition hover:border-rose/40 hover:bg-white/10"
+                className="inline-flex max-w-[160px] sm:max-w-none truncate items-center rounded-full border border-border bg-raised/50 px-2.5 py-0.5 text-[10px] text-champagne transition hover:border-rose/40 hover:bg-raised"
               >
                 {liveStatus.badge}
               </button>
             </div>
-            <p className="truncate text-[11px] text-emerald-300/90">
+            <p className="truncate text-[11px] text-[var(--color-text-muted)]">
               {activeAttempt && !readingPhase && (!approvedText || pacingHold)
                 ? expectingPhoto
                   ? 'sending photo…'
                   : 'typing…'
-                : 'Online'}
+                : 'Available'}
             </p>
             <div className="sr-only">{current && <PersonaPreview conversation={current}/>}</div>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex min-h-[40px] shrink-0 items-center gap-1.5 sm:gap-2">
           {current && (
             <>
               <button
@@ -710,7 +710,7 @@ export function AccountChat() {
                 aria-label={current.archived_at ? 'Restore conversation' : 'Archive conversation'}
                 disabled={historyLoading || (busy && !activeAttempt)}
                 onClick={() => void change({ archived: !current.archived_at })}
-                className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-white/10 bg-charcoal/70 p-2 text-lavender hover:text-ivory"
+                className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-border bg-[var(--color-surface-elevated)] p-2 text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
               >
                 {current.archived_at ? <ArchiveRestore size={14}/> : <Archive size={14}/>}
               </button>
@@ -720,13 +720,13 @@ export function AccountChat() {
                 aria-label="Delete conversation"
                 disabled={busy}
                 onClick={() => void erase()}
-                className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-white/10 bg-charcoal/70 p-2 text-[#f2a6ad] hover:bg-rose/10"
+                className="grid min-h-10 min-w-10 place-items-center rounded-lg border border-border bg-[var(--color-surface-elevated)] p-2 text-danger hover:bg-rose/10"
               >
                 <Trash2 size={14}/>
               </button>
             </>
           )}
-          <button type="button" onClick={() => setShowProfileRail(true)} aria-label="Open profile and gallery" className="xl:hidden inline-flex min-h-10 items-center gap-1 rounded-lg border border-white/10 bg-charcoal px-3 py-2 text-xs text-blush">
+          <button type="button" onClick={() => setShowProfileRail(true)} aria-label="Open profile and gallery" className="xl:hidden inline-flex min-h-10 items-center gap-1 rounded-lg border border-border bg-[var(--color-surface-elevated)] px-3 py-2 text-xs text-[var(--color-accent)]">
             <Images size={13}/><span className="hidden sm:inline">Gallery</span>{conversationImages.length > 0 && <span>({conversationImages.length})</span>}
           </button>
         </div>
@@ -745,14 +745,14 @@ export function AccountChat() {
         className="scrollbar relative min-h-0 flex-1 overflow-y-auto px-3.5 py-4 sm:px-6"
         aria-live="polite"
       >
-        <div className="mx-auto mb-4 flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-lavender/90 backdrop-blur-sm">
+        <div className="mx-auto mb-4 flex w-fit items-center gap-1.5 rounded-full border border-border bg-white/[0.04] px-3 py-1 text-[11px] text-lavender/90 backdrop-blur-sm">
           <Lock size={11} className="text-champagne" />
           <span>Private conversation with {personaProfile.display_name}</span>
         </div>
         {!current && <p className="muted text-center text-sm">Loading your private conversation with Shanaya…</p>}
         {historyLoading && <p role="status" className="muted text-center text-sm">Loading messages…</p>}
         {current && !historyLoading && messages.length === 0 && !activeAttempt && (
-          <div className="mx-auto my-6 max-w-md rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-center space-y-3">
+          <div className="mx-auto my-6 max-w-md rounded-2xl border border-border bg-bg/70 p-4 text-center space-y-3">
             <p className="font-serif text-xl text-ivory">Pick your vibe with {personaProfile.display_name}</p>
             <p className="text-xs text-lavender">Choose a preferred chat language or tap a starter below to begin.</p>
             <div className="flex flex-wrap justify-center gap-2">
@@ -807,7 +807,7 @@ export function AccountChat() {
             <div key={message.id}>
               {showDayDivider && (
                 <div className="my-4 flex justify-center">
-                  <span className="rounded-full border border-white/10 bg-[#231b2c]/85 px-3 py-0.5 text-[10px] font-medium tracking-wide text-lavender/85 backdrop-blur-sm">
+                  <span className="rounded-full border border-border bg-surface/90 px-3 py-0.5 text-[10px] font-medium tracking-wide text-lavender/85 backdrop-blur-sm">
                     {formatDayLabel(message.created_at)}
                   </span>
                 </div>
@@ -830,7 +830,7 @@ export function AccountChat() {
                         title="Remove reaction"
                         aria-label={`Selected reaction ${reacted}, click to remove`}
                         onClick={(e) => { e.stopPropagation(); void toggleReaction(message.id, reacted); }}
-                        className="absolute -bottom-2.5 right-2 z-10 inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-rose/50 bg-[#231b2c] px-1.5 text-xs shadow-md transition hover:scale-110"
+                        className="absolute -bottom-2.5 right-2 z-10 inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-rose/50 bg-surface px-1.5 text-xs shadow-md transition hover:scale-110"
                       >
                         {reacted}
                       </button>
@@ -842,13 +842,13 @@ export function AccountChat() {
                         onDoubleClick={isAssistant ? () => void toggleReaction(message.id, '❤️') : undefined}
                         className={`relative whitespace-pre-wrap break-words rounded-[22px] px-4 py-2.5 text-[15px] leading-[1.45] tracking-[-0.01em] shadow-sm ${
                           isAssistant
-                            ? 'rounded-tl-md border border-white/10 bg-[#2b2038]/92 text-[#F5EFF7]'
-                            : 'rounded-tr-md bg-gradient-to-br from-[#C77D96] to-[#9b5470] font-medium text-[#17131E] shadow-md'
+                            ? 'rounded-tl-md border border-border bg-raised/75 text-text'
+                            : 'rounded-tr-md bg-accent font-medium text-on-accent shadow-md'
                         }`}
                       >
                         <div>{seg.text}</div>
                         {ts && isLastSeg && (
-                          <span className={`mt-1 flex items-center gap-1 text-[10px] ${isAssistant ? 'text-lavender/60' : 'justify-end text-[#17131E]/70'}`}>
+                          <span className={`mt-1 flex items-center gap-1 text-[10px] ${isAssistant ? 'text-lavender/60' : 'justify-end text-on-accent/75'}`}>
                             <span>{ts}</span>
                             {!isAssistant && <CheckCheck size={12} className="opacity-80" aria-hidden="true" />}
                           </span>
@@ -860,7 +860,7 @@ export function AccountChat() {
                         <button
                           type="button"
                           onClick={() => setLightboxImage({ src: seg.src, alt: seg.alt })}
-                          className="group/img relative block overflow-hidden rounded-[22px] rounded-tl-md border border-white/15 bg-[#1b1523] p-1.5 text-left shadow-lg transition hover:border-rose/50 focus:outline-none"
+                          className="group/img relative block overflow-hidden rounded-[22px] rounded-tl-md border border-border bg-surface p-1.5 text-left shadow-lg transition hover:border-rose/50 focus:outline-none"
                         >
                           <img
                             src={seg.src}
@@ -883,7 +883,7 @@ export function AccountChat() {
                           type="button"
                           onClick={() => void toggleReaction(message.id, emoji)}
                           className={`rounded-full px-1.5 py-0.5 text-[11px] transition ${
-                            reacted === emoji ? 'bg-rose/25 ring-1 ring-rose/50' : 'bg-white/5 hover:bg-white/10'
+                            reacted === emoji ? 'bg-rose/25 ring-1 ring-rose/50' : 'bg-raised/50 hover:bg-raised'
                           }`}
                         >
                           {emoji}
@@ -902,7 +902,7 @@ export function AccountChat() {
             <div className="flex max-w-[84%] flex-col items-start space-y-2 sm:max-w-[74%]">
               {splitMessageSegments(approvedText).map((seg, idx) =>
                 seg.kind === 'text' ? (
-                  <div key={idx} className="whitespace-pre-wrap break-words rounded-[22px] rounded-tl-md border border-white/10 bg-[#2b2038]/90 px-4 py-2.5 text-sm leading-6 text-[#F2EDE9]">
+                  <div key={idx} className="whitespace-pre-wrap break-words rounded-[22px] rounded-tl-md border border-border bg-raised/75 px-4 py-2.5 text-sm leading-6 text-text">
                     {seg.text}
                   </div>
                 ) : (
@@ -910,7 +910,7 @@ export function AccountChat() {
                     key={`${idx}:${seg.src}`}
                     type="button"
                     onClick={() => setLightboxImage({ src: seg.src, alt: seg.alt })}
-                    className="block overflow-hidden rounded-[22px] rounded-tl-md border border-white/15 bg-[#1b1523] p-1.5 text-left shadow-lg"
+                    className="block overflow-hidden rounded-[22px] rounded-tl-md border border-border bg-surface p-1.5 text-left shadow-lg"
                   >
                     <img src={seg.src} alt={seg.alt} className="block max-h-80 w-auto rounded-[16px] object-cover"/>
                   </button>
@@ -923,11 +923,11 @@ export function AccountChat() {
           <div role="status" className="flex items-end gap-2 justify-start mt-2">
             <img src="/shanaya-portrait.jpg" alt="Shanaya" className="mb-1 h-7 w-7 shrink-0 rounded-full border border-rose/30 object-cover"/>
             {attempt.status === 'cancelling' ? (
-              <div className="inline-flex items-center gap-1.5 rounded-[22px] rounded-tl-md border border-white/10 bg-[#2b2038]/90 px-4 py-2.5 text-xs text-lavender">
+              <div className="inline-flex items-center gap-1.5 rounded-[22px] rounded-tl-md border border-border bg-raised/75 px-4 py-2.5 text-xs text-lavender">
                 <span>Stopping…</span>
               </div>
             ) : expectingPhoto ? (
-              <div className="inline-flex items-center gap-2 rounded-[22px] rounded-tl-md border border-white/10 bg-[#2b2038]/90 px-4 py-3 text-xs text-blush shadow-sm">
+              <div className="inline-flex items-center gap-2 rounded-[22px] rounded-tl-md border border-border bg-raised/75 px-4 py-3 text-xs text-blush shadow-sm">
                 <Camera size={14} className="animate-pulse text-rose" />
                 <span>Sending photo</span>
                 <span className="inline-flex items-center gap-1">
@@ -937,7 +937,7 @@ export function AccountChat() {
                 </span>
               </div>
             ) : (
-              <div className="inline-flex items-center gap-1.5 rounded-[22px] rounded-tl-md border border-white/10 bg-[#2b2038]/90 px-4 py-3.5 text-xs text-lavender shadow-sm" aria-label="Shanaya is typing">
+              <div className="inline-flex items-center gap-1.5 rounded-[22px] rounded-tl-md border border-border bg-raised/75 px-4 py-3.5 text-xs text-lavender shadow-sm" aria-label="Shanaya is typing">
                 <span className="h-2 w-2 animate-bounce rounded-full bg-blush [animation-delay:-0.3s]"/>
                 <span className="h-2 w-2 animate-bounce rounded-full bg-blush [animation-delay:-0.15s]"/>
                 <span className="h-2 w-2 animate-bounce rounded-full bg-blush"/>
@@ -955,16 +955,16 @@ export function AccountChat() {
               if (scroll.current) scroll.current.scrollTo({ top: scroll.current.scrollHeight, behavior: 'smooth' });
               setShowJumpToBottom(false);
             }}
-            className="pointer-events-auto -mt-10 mb-2 inline-flex items-center gap-1.5 rounded-full border border-rose/40 bg-[#231b2c]/95 px-3 py-1.5 text-xs font-medium text-ivory shadow-lg backdrop-blur-md transition hover:border-rose/70 hover:bg-[#2d2139]"
+            className="pointer-events-auto -mt-10 mb-2 inline-flex items-center gap-1.5 rounded-full border border-rose/40 bg-surface/95 px-3 py-1.5 text-xs font-medium text-ivory shadow-lg backdrop-blur-md transition hover:border-rose/70 hover:bg-raised"
           >
             <span>Jump to latest</span>
             <ArrowDown size={13} className="text-blush" />
           </button>
         </div>
       )}
-      {error && <p role="alert" className="px-4 py-2 text-xs text-[#f2a6ad] bg-rose/10 border-t border-rose/20">{error}</p>}
+      {error && <p role="alert" className="px-4 py-2 text-xs text-danger bg-rose/10 border-t border-rose/20">{error}</p>}
       {((messages.at(-1)?.role === 'user' && !busy) || error) && (
-        <div className="flex flex-wrap gap-4 border-t border-white/5 px-4 py-1.5 text-xs text-blush">
+        <div className="flex flex-wrap gap-4 border-t border-border px-4 py-1.5 text-xs text-blush">
           {messages.at(-1)?.role === 'user' && !busy && (!activeAttempt || attempt?.status === 'pending') && <button type="button" onClick={() => void retryGeneration()}>{attempt?.status === 'pending' ? 'Continue reply' : 'Retry reply'}</button>}
           {current && (error || attempt?.status === 'pending') && <button type="button" onClick={() => void recover().catch(report)}>Refresh status</button>}
         </div>
@@ -972,7 +972,7 @@ export function AccountChat() {
 
       <form ref={sparksRef as unknown as React.RefObject<HTMLFormElement>} onSubmit={send} className="relative px-3.5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
         {showSparks && current && !current.archived_at && (
-          <div className="animate-chat-in absolute bottom-full left-3.5 z-30 mb-2.5 w-[calc(100%-1.75rem)] max-w-[360px] rounded-[22px] border border-white/15 bg-[#1b1324]/95 p-3 shadow-[0_20px_55px_rgba(0,0,0,0.72)] ring-1 ring-rose/15 backdrop-blur-xl sm:left-5">
+          <div className="animate-chat-in absolute bottom-full left-3.5 z-30 mb-2.5 w-[calc(100%-1.75rem)] max-w-[360px] rounded-[22px] border border-border bg-surface/95 p-3 shadow-[0_20px_55px_rgba(0,0,0,0.72)] ring-1 ring-rose/15 backdrop-blur-xl sm:left-5">
             <div className="mb-2.5 flex items-center justify-between px-0.5">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-champagne">
                 <Sparkles size={12} />
@@ -982,7 +982,7 @@ export function AccountChat() {
                 type="button"
                 aria-label="Close quick sparks"
                 onClick={() => setShowSparks(false)}
-                className="rounded-full p-1 text-lavender/70 transition hover:bg-white/10 hover:text-ivory"
+                className="rounded-full p-1 text-lavender/70 transition hover:bg-raised hover:text-ivory"
               >
                 <X size={13} />
               </button>
@@ -1006,7 +1006,7 @@ export function AccountChat() {
                 </button>
               ))}
             </div>
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2.5">
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-border pt-2.5">
               <span className="text-[10px] font-medium uppercase tracking-wider text-lavender/65 mr-0.5">Delhi:</span>
               {contextPrompts.map(item => (
                 <button
@@ -1014,7 +1014,7 @@ export function AccountChat() {
                   type="button"
                   disabled={busy || activeAttempt || historyLoading}
                   onClick={() => { setDraft(item.prompt); setShowSparks(false); composerRef.current?.focus(); }}
-                  className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] text-blush transition hover:border-rose/50 hover:bg-rose/15"
+                  className="rounded-full border border-border bg-white/[0.05] px-2.5 py-1 text-[11px] text-blush transition hover:border-rose/50 hover:bg-rose/15"
                 >
                   {item.label}
                 </button>
@@ -1022,7 +1022,7 @@ export function AccountChat() {
             </div>
           </div>
         )}
-        <div className="flex items-end gap-1.5 rounded-[26px] border border-white/15 bg-[#130f1a]/90 p-1.5 pl-2.5 transition focus-within:border-[#C77D96]/60 focus-within:shadow-[0_0_24px_rgba(199,125,150,0.2)]">
+        <div className="flex items-end gap-1.5 rounded-[26px] border border-border bg-[#130f1a]/90 p-1.5 pl-2.5 transition focus-within:border-[#C77D96]/60 focus-within:shadow-[0_0_24px_rgba(199,125,150,0.2)]">
           <button
             type="button"
             title="Quick Sparks & 1-Tap Actions"
@@ -1033,7 +1033,7 @@ export function AccountChat() {
             className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition ${
               showSparks
                 ? 'bg-rose/25 text-blush ring-1 ring-rose/50'
-                : 'text-champagne hover:bg-white/10 hover:text-blush'
+                : 'text-champagne hover:bg-raised hover:text-blush'
             }`}
           >
             <Sparkles size={17}/>
@@ -1044,7 +1044,7 @@ export function AccountChat() {
             aria-label="Image Request"
             disabled={!current || !!current.archived_at || historyLoading}
             onClick={() => setDraft('Can you send me a cute candid selfie right now?')}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-lavender hover:bg-white/10 hover:text-blush transition"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-lavender hover:bg-raised hover:text-blush transition"
           >
             <Camera size={17}/>
           </button>
@@ -1073,22 +1073,26 @@ export function AccountChat() {
             <button aria-label="Send message" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#C77D96] to-[#a95f7a] text-[#17131E] shadow-md transition hover:brightness-110 disabled:opacity-40" disabled={!current || !!current.archived_at || !draft.trim() || busy || activeAttempt || historyLoading}><ArrowUp size={18}/></button>
           )}
         </div>
-        {creditSummary && (
-          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-3 text-[11px] text-lavender/80">
-            <span>
-              {creditSummary.subscription.chat_remaining > 0
-                ? `${creditSummary.subscription.chat_remaining} subscription chat messages left`
-                : creditSummary.free_messages_remaining > 0
-                ? `${creditSummary.free_messages_remaining} of ${creditSummary.free_messages_limit} free messages remaining`
-                : `${creditSummary.chat_message_cost} credit per message`}
-              {' · '}
-              <span className="text-champagne/90">Image Request: {creditSummary.image_request_cost} credits</span>
-            </span>
-            <Link href="/credits" className="text-blush hover:underline">
-              {creditSummary.balance} credits · Buy packs →
-            </Link>
-          </div>
-        )}
+        <div className="mt-1.5 flex min-h-[34px] flex-wrap items-center justify-between gap-2 px-3 text-[11px] text-lavender/80 sm:min-h-[18px]">
+          {creditSummary ? (
+            <>
+              <span>
+                {creditSummary.subscription.chat_remaining > 0
+                  ? `${creditSummary.subscription.chat_remaining} subscription chat messages left`
+                  : creditSummary.free_messages_remaining > 0
+                  ? `${creditSummary.free_messages_remaining} of ${creditSummary.free_messages_limit} free messages remaining`
+                  : `${creditSummary.chat_message_cost} credit per message`}
+                {' · '}
+                <span className="text-champagne/90">Image Request: {creditSummary.image_request_cost} credits</span>
+              </span>
+              <Link href="/credits" className="text-blush hover:underline">
+                {creditSummary.balance} credits · Buy packs →
+              </Link>
+            </>
+          ) : (
+            <span className="opacity-60">Loading message rates…</span>
+          )}
+        </div>
       </form>
       {showOptInModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
@@ -1121,10 +1125,10 @@ export function AccountChat() {
         </div>
       )}
     </section>
-    <aside className="hidden xl:block scrollbar max-h-[calc(100dvh-10.5rem)] overflow-y-auto rounded-[28px] border border-white/10 bg-gradient-to-b from-[#221a2d]/95 via-[#1a1423]/95 to-[#17131e] p-3.5 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">{profileRailContent}</aside>
+    <aside className="hidden xl:block scrollbar max-h-[calc(100dvh-10.5rem)] overflow-y-auto rounded-[28px] border border-border bg-gradient-to-b from-[#221a2d]/95 via-[#1a1423]/95 to-[#17131e] p-3.5 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">{profileRailContent}</aside>
     {showProfileRail && (
       <div className="fixed inset-0 z-50 flex justify-end xl:hidden bg-black/75" onClick={() => setShowProfileRail(false)}>
-        <div className="scrollbar h-full w-80 max-w-[88vw] overflow-y-auto border-l border-white/10 bg-[#1b1621] p-4 shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className="scrollbar h-full w-80 max-w-[88vw] overflow-y-auto border-l border-border bg-[#1b1621] p-4 shadow-2xl" onClick={e => e.stopPropagation()}>
           <div className="mb-3 flex items-center justify-between"><span className="font-serif text-lg text-ivory">Shanaya &amp; Gallery</span><button type="button" onClick={() => setShowProfileRail(false)} className="rounded-lg p-1 text-lavender hover:text-ivory"><X size={16}/></button></div>
           {profileRailContent}
         </div>
@@ -1134,7 +1138,7 @@ export function AccountChat() {
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4" onClick={() => setLightboxImage(null)}>
         <div className="relative max-h-[90vh] max-w-3xl" onClick={e => e.stopPropagation()}>
           <button type="button" aria-label="Close photo" onClick={() => setLightboxImage(null)} className="absolute -right-2 -top-2 rounded-full bg-charcoal p-2 text-ivory shadow-lg border border-white/20"><X size={16}/></button>
-          <img src={lightboxImage.src} alt={lightboxImage.alt} className="max-h-[85vh] w-auto rounded-2xl border border-white/15 object-contain shadow-2xl"/>
+          <img src={lightboxImage.src} alt={lightboxImage.alt} className="max-h-[85vh] w-auto rounded-2xl border border-border object-contain shadow-2xl"/>
         </div>
       </div>
     )}

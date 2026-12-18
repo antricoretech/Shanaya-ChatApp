@@ -8,7 +8,22 @@ import { AccountMembership } from '../components/account/AccountMembership';
 
 export default function MembershipPage() {
   const { user, loading } = useAuth();
-  if (loading) return <p role="status" className="muted">Checking account…</p>;
+  if (loading) {
+    return (
+      <div className="space-y-8" aria-busy="true" aria-label="Loading membership plans">
+        <div className="mx-auto max-w-2xl space-y-3 text-center">
+          <div className="mx-auto h-3 w-28 animate-pulse rounded bg-[var(--raised)]" />
+          <div className="mx-auto h-10 w-64 animate-pulse rounded bg-[var(--raised)]" />
+          <div className="mx-auto h-4 w-80 animate-pulse rounded bg-[var(--raised)]" />
+        </div>
+        <div className="grid gap-5 lg:grid-cols-3">
+          {[0, 1, 2].map((idx) => (
+            <div key={idx} className="min-h-[260px] animate-pulse rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm" />
+          ))}
+        </div>
+      </div>
+    );
+  }
   if (user) return <AccountMembership/>;
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -46,19 +61,19 @@ export default function MembershipPage() {
       <div className="grid gap-5 lg:grid-cols-3">
         {tiers.map(subscription => <MembershipCard key={subscription.name} subscription={subscription}/>)}
       </div>
-      <section className="panel overflow-hidden p-5 sm:p-6">
-        <h3 className="font-serif text-2xl text-ivory">Compare plans at a glance</h3>
+      <section className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] overflow-hidden p-5 sm:p-6 shadow-sm">
+        <h3 className="font-serif text-2xl text-[var(--text)]">Compare plans at a glance</h3>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm">
-            <thead className="border-b border-white/10 text-lavender">
+            <thead className="border-b border-[var(--border)] text-[var(--muted)]">
               <tr>
                 <th className="py-2.5 pr-4">Feature</th>
                 <th className="px-4 py-2.5">Free</th>
-                <th className="px-4 py-2.5 text-blush">Premium</th>
-                <th className="pl-4 py-2.5 text-champagne">Premium Plus</th>
+                <th className="px-4 py-2.5 text-[var(--accent)]">Premium</th>
+                <th className="pl-4 py-2.5 text-[var(--text)]">Premium Plus</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-[#dfd4e2]">
+            <tbody className="divide-y divide-[var(--border)] text-[var(--text)]">
               <tr><td className="py-2.5 pr-4">Private Chat</td><td className="px-4 py-2.5">Included</td><td className="px-4 py-2.5">Included</td><td className="pl-4 py-2.5">Priority</td></tr>
               <tr><td className="py-2.5 pr-4">Monthly Photo Unlocks</td><td className="px-4 py-2.5">Limited</td><td className="px-4 py-2.5">Expanded</td><td className="pl-4 py-2.5">Highest</td></tr>
               <tr><td className="py-2.5 pr-4">Monthly Video Unlocks</td><td className="px-4 py-2.5">—</td><td className="px-4 py-2.5">Included</td><td className="pl-4 py-2.5">Expanded</td></tr>
@@ -67,8 +82,8 @@ export default function MembershipPage() {
           </table>
         </div>
       </section>
-      <div className="panel p-5 text-sm text-[#c6b7c8]">
-        <ShieldCheck className="mb-2 text-champagne"/>Guest demo switches only change this browser. No payment is processed.
+      <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 text-xs text-[var(--muted)] shadow-sm">
+        <ShieldCheck className="mb-2 text-[var(--accent)]"/>Guest demo switches only change this browser. No payment is processed.
       </div>
     </div>
   );

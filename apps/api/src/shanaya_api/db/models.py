@@ -96,11 +96,13 @@ class UserPreferences(Base):
         CheckConstraint("(private_memory_semantic_enabled = false AND private_memory_semantic_consent_at IS NULL AND private_memory_semantic_consent_version IS NULL) OR (private_memory_semantic_enabled = true AND private_memory_semantic_consent_at IS NOT NULL AND private_memory_semantic_consent_version IS NOT NULL)", name="ck_private_memory_semantic_consent_pair"),
         CheckConstraint("(adult_intimacy_opt_in = false AND adult_intimacy_confirmed_at IS NULL AND adult_intimacy_confirmed_version IS NULL) OR (adult_intimacy_opt_in = true AND adult_intimacy_confirmed_at IS NOT NULL AND adult_intimacy_confirmed_version IS NOT NULL)", name="ck_adult_intimacy_consent_pair"),
         CheckConstraint("(adult_intimacy_opt_in = true) OR (default_conversation_mode != 'adult_intimacy')", name="ck_user_preferences_adult_mode_guard"),
+        CheckConstraint("appearance_theme IS NULL OR appearance_theme IN ('atelier','rose-midnight')", name="ck_user_preferences_appearance_theme"),
     )
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     release_notifications: Mapped[bool] = mapped_column(Boolean, default=False)
     default_conversation_mode: Mapped[str] = mapped_column(String(20), default="auto", server_default="auto")
     language_preference: Mapped[str] = mapped_column(String(24), default="auto", server_default="auto")
+    appearance_theme: Mapped[str | None] = mapped_column(String(24), nullable=True)
     private_memory_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     private_memory_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     private_memory_consent_version: Mapped[str | None] = mapped_column(String(40))
@@ -725,6 +727,58 @@ class PaymentProviderEvent(Base):
     payload_summary: Mapped[dict] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
+
+class DiscoverUserInteraction(Base):
+    __tablename__ = "discover_user_interactions"
+    __table_args__ = (
+        UniqueConstraint("user_id", "post_id", name="uq_discover_interaction_user_post"),
+        Index("ix_discover_interaction_post_liked", "post_id", "liked"),
+        Index("ix_discover_interaction_user_saved", "user_id", "saved", "saved_at"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    post_id: Mapped[str] = mapped_column(String(120), index=True)
+    liked: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    saved: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    liked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    saved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class MomentCollection(Base):
+    __tablename__ = "moment_collections"
+    __table_args__ = (
+        CheckConstraint("status IN ('draft','scheduled','published','archived')", name="ck_moment_collection_status"),
+        Index("ix_moment_collections_status_order", "status", "sort_order", "created_at"),
+        Index("ix_moment_collections_featured", "featured", "featured_order"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    slug: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    cover_media_id: Mapped[UUID | None] = mapped_column(ForeignKey("catalog_media.id", ondelete="SET NULL"))
+    cover_asset_key: Mapped[str | None] = mapped_column(String(180))
+    featured: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    featured_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    status: Mapped[str] = mapped_column(String(16), default="published", server_default="published")
+    publish_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class MomentCollectionItem(Base):
+    __tablename__ = "moment_collection_items"
+    __table_args__ = (
+        UniqueConstraint("collection_id", "media_id", name="uq_moment_collection_item"),
+        Index("ix_moment_collection_items_order", "collection_id", "sort_order", "created_at"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    collection_id: Mapped[UUID] = mapped_column(ForeignKey("moment_collections.id", ondelete="CASCADE"), index=True)
+    media_id: Mapped[UUID] = mapped_column(ForeignKey("catalog_media.id", ondelete="CASCADE"), index=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 APP_TABLES = set(Base.metadata.tables)

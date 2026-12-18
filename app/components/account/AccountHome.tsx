@@ -6,6 +6,7 @@ import { ArrowRight, CalendarDays, Crown, MessageCircle } from 'lucide-react';
 import { AutoScrollRow } from '../AutoScrollRow';
 import { HomeHeroShowcase } from '../HomeHeroShowcase';
 import { HomeMoodSection, type MoodTile } from '../HomeMoodSection';
+import { FollowShanayaCard } from '../FollowShanayaCard';
 import { useAuth } from '../../../lib/auth-context';
 import type { Dashboard } from '../../../lib/api/catalog-client';
 import type { Membership } from '../../../lib/api/membership-client';
@@ -34,7 +35,6 @@ export function AccountHome() {
     return () => { active = false; };
   }, [transport]);
   if (error) return <div role="alert" className="panel p-6 text-sm text-blush">{error}<button className="ml-3 underline" onClick={() => { setError(''); void Promise.all([transport.request<Dashboard>('/dashboard'), transport.request<Membership>('/membership/me')]).then(([value, plan]) => { setData(value); setMembership(plan); }).catch(() => setError('Your dashboard could not be loaded. Retry to reconnect.')); }}>Retry</button></div>;
-  if (!data || !membership) return <p role="status" className="muted">Loading your account dashboard…</p>;
   const moodTiles: MoodTile[] = CHAT_STARTERS.map(starter => ({
     id: starter.id,
     emoji: starter.emoji,
@@ -43,35 +43,131 @@ export function AccountHome() {
     href: `/chat?starter=${starter.id}`,
     accent: STARTER_STYLES[starter.id]?.accent ?? 'from-[#35253f]/70 to-[#1e1726]',
   }));
-  return <div className="flex flex-col gap-5 sm:gap-8">
-    <div className="md:order-1">
-      <HomeHeroShowcase
-        badgeText="YOUR ACCOUNT"
-        greetingLine={`Welcome back, ${user?.display_name || 'Friend'}.`}
-        ctaLabel="Continue a conversation"
-      />
-    </div>
-    <div className="md:order-2">
-      <HomeMoodSection tiles={moodTiles} />
-    </div>
-    <div className="hidden md:order-6 md:grid md:grid-cols-3 md:gap-5">
-      <Link href="/chat" className="panel flex items-center gap-4 p-5 transition hover:border-rose/40"><div className="rounded-2xl bg-plum p-3 text-blush"><MessageCircle size={18}/></div><div><p className="text-[10px] tracking-[.16em] text-lavender">RECENT CONVERSATIONS</p><p className="mt-1 text-xl font-semibold">{data.recent_conversations.length}</p><p className="mt-1 text-xs text-blush">Open Chat →</p></div></Link>
-      <Link href="/membership" className="panel flex items-center gap-4 p-5 transition hover:border-rose/40"><div className="rounded-2xl bg-plum p-3 text-blush"><Crown size={18}/></div><div><p className="text-[10px] tracking-[.16em] text-lavender">MEMBERSHIP</p><p className="mt-1 text-lg font-semibold">{membership.plan.name} · {membership.status.replaceAll('_', ' ')}</p><p className="mt-1 text-xs text-blush">Photos {membership.usage.photos_used}/{membership.usage.photos_limit} · Videos {membership.usage.videos_used}/{membership.usage.videos_limit}</p><p className="mt-1 text-xs text-blush">View membership →</p></div></Link>
-      <Link href="/discover" className="panel flex items-center gap-4 p-5 transition hover:border-rose/40"><div className="rounded-2xl bg-plum p-3 text-blush"><CalendarDays size={18}/></div><div><p className="text-[10px] tracking-[.16em] text-lavender">UPCOMING RELEASES</p><p className="mt-1 text-xl font-semibold">{data.upcoming_releases.length}</p><p className="mt-1 text-xs text-blush">Explore Discover →</p></div></Link>
-    </div>
-    <section className="md:order-3"><div className="flex items-end justify-between"><div><p className="text-[10px] sm:text-xs tracking-[.18em] text-rose">YOUR HISTORY</p><h2 className="mt-0.5 sm:mt-1 font-serif text-2xl sm:text-4xl">Recent conversations</h2></div><Link href="/chat" className="text-xs sm:text-sm font-medium text-blush">Open Chat →</Link></div>{data.recent_conversations.length ? <div className="mt-3 sm:mt-4 grid gap-2.5 sm:gap-3 sm:grid-cols-2 xl:grid-cols-3">{data.recent_conversations.map(item => <Link key={item.id} href={`/chat?conversation=${item.id}`} className="panel p-3.5 sm:p-4 transition active:scale-[0.99] hover:border-rose/40"><p className="text-sm sm:text-base font-medium">{item.title}</p><p className="muted mt-1 sm:mt-2 text-[11px] sm:text-xs">Updated {new Date(item.updated_at).toLocaleString()}</p></Link>)}</div> : <p className="panel muted mt-3 sm:mt-4 p-4 sm:p-5 text-xs sm:text-sm">Your conversations will appear here. Start with a hello.</p>}</section>
-    <section className="md:order-4"><div className="flex items-end justify-between"><div><p className="text-[10px] sm:text-xs tracking-[.18em] text-rose">JUST FOR YOU</p><h2 className="mt-0.5 sm:mt-1 font-serif text-2xl sm:text-4xl">Featured Moments</h2></div><Link href="/moments" className="text-xs sm:text-sm font-medium text-blush">View all →</Link></div><AutoScrollRow className="mt-3 sm:mt-4">{data.featured_media.map(item => <Link key={item.id} href={`/moments?media=${encodeURIComponent(item.id)}`} className="group w-[172px] shrink-0 overflow-hidden rounded-[20px] sm:rounded-[22px] border border-white/10 bg-[#241e2b] transition hover:border-rose/40 sm:w-[255px] lg:w-[270px]"><img src={item.image_url} alt={item.title} className="aspect-[4/4.7] w-full object-cover object-top"/><div className="p-3 sm:p-4"><h3 className="truncate font-serif text-lg sm:text-2xl">{item.title}</h3><p className="muted mt-0.5 sm:mt-1 truncate text-[11px] sm:text-xs">{item.collection} · {item.required_plan}</p></div></Link>)}</AutoScrollRow></section>
-    <Link href="/discover" className="flex items-center justify-between gap-3 rounded-[22px] border border-rose/25 bg-gradient-to-r from-[#2c1d33] via-[#22172a] to-[#1a1322] p-3.5 transition active:scale-[0.99] md:hidden">
-      <div className="flex items-center gap-3 min-w-0">
-        <img src="/shanaya-discover-1.jpg" alt="Shanaya Discover Lookbook" className="h-12 w-12 shrink-0 rounded-xl object-cover object-top ring-1 ring-white/15" />
-        <div className="min-w-0">
-          <p className="text-[10px] font-medium tracking-[.16em] text-champagne">DAILY LOOKBOOK</p>
-          <p className="truncate font-serif text-lg text-ivory">Fresh drops on Discover</p>
-          <p className="truncate text-[11px] text-lavender/80">Swipe reels, outfits &amp; reply to Shanaya</p>
+  if (!data || !membership) {
+    return (
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start" aria-busy="true">
+        <div className="flex flex-col gap-5 sm:gap-7">
+          <HomeHeroShowcase
+            badgeText="YOUR ACCOUNT"
+            greetingLine={`Welcome back, ${user?.display_name || 'Friend'}.`}
+            ctaLabel="Continue a conversation"
+          />
+          <div className="xl:hidden">
+            <FollowShanayaCard />
+          </div>
+          <HomeMoodSection tiles={moodTiles} />
+          <div className="h-[140px] animate-pulse rounded-[24px] border border-border bg-surface/60" />
+          <div className="h-[260px] animate-pulse rounded-[24px] border border-border bg-surface/60" />
+        </div>
+        <aside className="hidden space-y-5 xl:sticky xl:top-28 xl:block">
+          <FollowShanayaCard />
+          <div className="h-[220px] animate-pulse rounded-[24px] border border-border bg-surface/60" />
+        </aside>
+      </div>
+    );
+  }
+  return (
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
+      <div className="flex flex-col gap-5 sm:gap-7">
+        <HomeHeroShowcase
+          badgeText="YOUR ACCOUNT"
+          greetingLine={`Welcome back, ${user?.display_name || 'Friend'}.`}
+          ctaLabel="Continue a conversation"
+        />
+        <div className="xl:hidden">
+          <FollowShanayaCard />
+        </div>
+        <HomeMoodSection tiles={moodTiles} />
+        <section>
+          <div className="flex items-end justify-between">
+            <div>
+              <p className="text-[10px] sm:text-xs tracking-[.18em] text-accent">YOUR HISTORY</p>
+              <h2 className="mt-0.5 sm:mt-1 font-serif text-2xl sm:text-4xl text-text">Recent conversations</h2>
+            </div>
+            <Link href="/chat" className="text-xs sm:text-sm font-medium text-accent">Open Chat →</Link>
+          </div>
+          {data.recent_conversations.length ? (
+            <div className="mt-3 sm:mt-4 grid gap-2.5 sm:gap-3 sm:grid-cols-2">
+              {data.recent_conversations.map(item => (
+                <Link key={item.id} href={`/chat?conversation=${item.id}`} className="panel p-3.5 sm:p-4 transition active:scale-[0.99] hover:border-accent">
+                  <p className="text-sm sm:text-base font-medium text-text">{item.title}</p>
+                  <p className="muted mt-1 sm:mt-2 text-[11px] sm:text-xs">Updated {new Date(item.updated_at).toLocaleString()}</p>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="panel muted mt-3 sm:mt-4 p-4 sm:p-5 text-xs sm:text-sm">Your conversations will appear here. Start with a hello.</p>
+          )}
+        </section>
+        <section>
+          <div className="flex items-end justify-between">
+            <div>
+              <p className="text-[10px] sm:text-xs tracking-[.18em] text-accent">JUST FOR YOU</p>
+              <h2 className="mt-0.5 sm:mt-1 font-serif text-2xl sm:text-4xl text-text">Featured Moments</h2>
+            </div>
+            <Link href="/moments" className="text-xs sm:text-sm font-medium text-accent">View all →</Link>
+          </div>
+          <AutoScrollRow className="mt-3 sm:mt-4">
+            {data.featured_media.map(item => (
+              <Link key={item.id} href={`/moments?media=${encodeURIComponent(item.id)}`} className="group w-[172px] shrink-0 overflow-hidden rounded-[20px] sm:rounded-[22px] border border-border bg-surface transition hover:border-accent sm:w-[255px] lg:w-[270px]">
+                <img src={item.image_url} alt={item.title} className="aspect-[4/4.7] w-full object-cover object-top" />
+                <div className="p-3 sm:p-4">
+                  <h3 className="truncate font-serif text-lg sm:text-2xl text-text">{item.title}</h3>
+                  <p className="muted mt-0.5 sm:mt-1 truncate text-[11px] sm:text-xs">{item.collection} · {item.required_plan}</p>
+                </div>
+              </Link>
+            ))}
+          </AutoScrollRow>
+        </section>
+        <Link href="/discover" className="flex items-center justify-between gap-3 rounded-[22px] border border-border bg-surface p-3.5 transition hover:border-accent active:scale-[0.99] xl:hidden">
+          <div className="flex items-center gap-3 min-w-0">
+            <img src="/shanaya-discover-1.jpg" alt="Shanaya Discover Lookbook" className="h-12 w-12 shrink-0 rounded-xl object-cover object-top ring-1 ring-border" />
+            <div className="min-w-0">
+              <p className="text-[10px] font-medium tracking-[.16em] text-champagne">DAILY LOOKBOOK</p>
+              <p className="truncate font-serif text-lg text-text">Fresh drops on Discover</p>
+              <p className="truncate text-[11px] text-muted">Swipe reels, outfits &amp; reply to Shanaya</p>
+            </div>
+          </div>
+          <span className="shrink-0 rounded-full bg-selected px-3 py-1.5 text-[11px] font-semibold text-accent">Open →</span>
+        </Link>
+        <div className="panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-6">
+          <div>
+            <p className="text-[10px] sm:text-xs tracking-widest text-champagne">COMING SOON</p>
+            <h3 className="mt-1 sm:mt-2 font-serif text-2xl sm:text-3xl text-text">{data.upcoming_releases[0]?.title ?? 'New stories ahead'}</h3>
+            <p className="muted mt-0.5 sm:mt-1 text-xs sm:text-sm">Explore upcoming releases and set an email reminder.</p>
+          </div>
+          <Link href="/discover" className="btn btn-outline flex min-h-[42px] items-center justify-center gap-2 text-xs sm:text-sm"><CalendarDays size={16}/> Explore releases</Link>
         </div>
       </div>
-      <span className="shrink-0 rounded-full bg-rose/20 px-3 py-1.5 text-[11px] font-semibold text-blush">Open →</span>
-    </Link>
-    <div className="panel flex flex-col gap-3 border-champagne/20 bg-gradient-to-br from-[#23192c] to-[#18121f] p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-6 md:order-5"><div><p className="text-[10px] sm:text-xs tracking-widest text-champagne">COMING SOON</p><h3 className="mt-1 sm:mt-2 font-serif text-2xl sm:text-3xl">{data.upcoming_releases[0]?.title ?? 'New stories ahead'}</h3><p className="muted mt-0.5 sm:mt-1 text-xs sm:text-sm">Explore upcoming releases and set an email reminder.</p></div><Link href="/discover" className="btn btn-outline flex min-h-[42px] items-center justify-center gap-2 text-xs sm:text-sm"><CalendarDays size={16}/> Explore releases</Link></div>
-  </div>;
+
+      {/* Desktop Right-Hand Contextual Panel */}
+      <aside className="hidden space-y-5 xl:sticky xl:top-28 xl:block">
+        <FollowShanayaCard />
+        <Link href="/membership" className="panel flex items-center gap-3.5 p-4 transition hover:border-accent">
+          <div className="rounded-2xl bg-raised p-2.5 text-accent"><Crown size={18}/></div>
+          <div className="min-w-0">
+            <p className="text-[10px] tracking-[.14em] text-muted">MEMBERSHIP</p>
+            <p className="mt-0.5 truncate text-base font-semibold text-text">{membership.plan.name} · {membership.status.replaceAll('_', ' ')}</p>
+            <p className="mt-0.5 text-xs text-muted">Photos {membership.usage.photos_used}/{membership.usage.photos_limit} · Videos {membership.usage.videos_used}/{membership.usage.videos_limit}</p>
+          </div>
+        </Link>
+        <Link href="/chat" className="panel flex items-center gap-3.5 p-4 transition hover:border-accent">
+          <div className="rounded-2xl bg-raised p-2.5 text-accent"><MessageCircle size={18}/></div>
+          <div className="min-w-0">
+            <p className="text-[10px] tracking-[.14em] text-muted">CONVERSATIONS</p>
+            <p className="mt-0.5 text-base font-semibold text-text">{data.recent_conversations.length} active</p>
+            <p className="mt-0.5 text-xs text-accent">Continue chatting →</p>
+          </div>
+        </Link>
+        <Link href="/discover" className="panel flex items-center gap-3.5 p-4 transition hover:border-accent">
+          <div className="rounded-2xl bg-raised p-2.5 text-accent"><CalendarDays size={18}/></div>
+          <div className="min-w-0">
+            <p className="text-[10px] tracking-[.14em] text-muted">UPCOMING RELEASES</p>
+            <p className="mt-0.5 text-base font-semibold text-text">{data.upcoming_releases.length} scheduled</p>
+            <p className="mt-0.5 text-xs text-accent">Explore Discover →</p>
+          </div>
+        </Link>
+      </aside>
+    </div>
+  );
 }

@@ -107,9 +107,9 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
   };
 
   return (
-    <section className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] border border-white/10 bg-gradient-to-br from-[#1f1729] via-[#17121f] to-[#120e19] p-3.5 shadow-[0_24px_70px_rgba(0,0,0,0.45)] sm:p-6">
-      <div className="pointer-events-none absolute -left-24 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-[#C77D96]/12 blur-3xl" />
-      <div className="pointer-events-none absolute -right-20 -bottom-20 h-64 w-64 rounded-full bg-[#D5AE78]/10 blur-3xl" />
+    <section className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] border border-border bg-surface p-3.5 shadow-glow sm:p-6">
+      <div className="pointer-events-none absolute -left-24 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/10 blur-3xl" />
+      <div className="pointer-events-none absolute -right-20 -bottom-20 h-64 w-64 rounded-full bg-champagne/10 blur-3xl" />
 
       <div className="relative z-10 grid gap-3 sm:gap-5 lg:grid-cols-[0.82fr_1.48fr] lg:items-center">
         {/* Left: Shanaya's Live Note + Dynamic Mood Readout */}
@@ -120,47 +120,46 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
           </div>
 
           <div className="flex items-baseline justify-between gap-2 sm:block">
-            <h3 className="font-serif text-xl leading-tight text-ivory sm:text-4xl">
-              What&apos;s your vibe <em className="text-blush">tonight?</em>
+            <h3 className="font-serif text-xl leading-tight text-text sm:text-4xl">
+              What&apos;s your vibe <em className="text-accent">tonight?</em>
             </h3>
             {canScrollRight && (
               <button
                 type="button"
                 onClick={scrollNextMoods}
-                className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-blush transition hover:text-ivory lg:hidden"
+                className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-accent transition hover:opacity-80 lg:hidden"
               >
                 <span>More</span>
                 <ChevronRight size={13} className="animate-pulse" />
               </button>
             )}
           </div>
-          <p className="hidden sm:block text-xs leading-5 text-lavender/85 sm:text-sm">
+          <p className="hidden sm:block text-xs leading-5 text-muted sm:text-sm">
             {activeTile
               ? `${activeTile.emoji} ${activeTile.label} — ${activeTile.hint}`
               : 'Tap any mood card to jump straight into chat.'}
           </p>
 
           {/* Compact Audio-Wave Quote Strip */}
-          <div className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2 sm:items-start sm:gap-3 sm:p-3.5 backdrop-blur-md">
+          <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-raised/40 px-3 py-2 sm:items-start sm:gap-3 sm:p-3.5">
             <div className="relative shrink-0">
               <img
                 src="/shanaya-portrait.jpg"
                 alt={personaProfile.display_name}
-                className="h-8 w-8 sm:h-10 sm:w-10 rounded-full border border-rose/50 object-cover object-top"
+                className="h-8 w-8 sm:h-10 sm:w-10 rounded-full border border-accent/50 object-cover object-top"
               />
-              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#17121f] bg-emerald-400" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] sm:text-xs font-semibold text-ivory">{personaProfile.display_name}</span>
+                <span className="text-[11px] sm:text-xs font-semibold text-text">{personaProfile.display_name}</span>
                 <span className="inline-flex h-3 items-end gap-0.5" aria-hidden="true">
-                  <span className="h-2 w-0.5 animate-pulse rounded-full bg-rose" />
-                  <span className="h-3 w-0.5 animate-pulse rounded-full bg-blush [animation-delay:150ms]" />
+                  <span className="h-2 w-0.5 animate-pulse rounded-full bg-accent" />
+                  <span className="h-3 w-0.5 animate-pulse rounded-full bg-accent/70 [animation-delay:150ms]" />
                   <span className="h-1.5 w-0.5 animate-pulse rounded-full bg-champagne [animation-delay:300ms]" />
-                  <span className="h-2.5 w-0.5 animate-pulse rounded-full bg-rose [animation-delay:450ms]" />
+                  <span className="h-2.5 w-0.5 animate-pulse rounded-full bg-accent [animation-delay:450ms]" />
                 </span>
               </div>
-              <p className="mt-0.5 line-clamp-1 sm:line-clamp-none text-[11px] sm:text-xs italic leading-4 sm:leading-5 text-[#dfd0de]">
+              <p className="mt-0.5 line-clamp-1 sm:line-clamp-none text-[11px] sm:text-xs italic leading-4 sm:leading-5 text-muted">
                 &ldquo;{personaProfile.opening_line}&rdquo;
               </p>
             </div>
@@ -187,31 +186,31 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
                   onClick={tile.onClick}
                   onMouseEnter={() => setHoveredId(tile.id)}
                   onMouseLeave={() => setHoveredId(null)}
-                  className={`group relative flex w-[148px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#1e1727]/85 p-3 backdrop-blur-md transition-all duration-300 active:scale-[0.97] lg:w-auto lg:shrink lg:hover:-translate-y-1 lg:p-4 ${meta.ring}`}
+                  className={`group relative flex w-[148px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-border bg-bg p-3 transition-all duration-300 active:scale-[0.97] lg:w-auto lg:shrink lg:hover:-translate-y-1 lg:p-4 ${meta.ring}`}
                 >
                   {/* Soft ambient corner glow */}
                   <div
-                    className={`pointer-events-none absolute -right-5 -top-5 h-20 w-20 rounded-full ${meta.glow} blur-2xl transition-opacity duration-300 group-hover:opacity-100 opacity-60`}
+                    className={`pointer-events-none absolute -right-5 -top-5 h-20 w-20 rounded-full ${meta.glow} blur-2xl transition-opacity duration-300 group-hover:opacity-100 opacity-50`}
                   />
 
                   {/* Top row: Glowing Emoji + Micro Tag */}
                   <div className="relative z-10 flex items-center justify-between gap-1.5">
-                    <span className="relative grid h-8 w-8 lg:h-9 lg:w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.05] text-base lg:text-lg transition-transform duration-300 group-hover:scale-110">
+                    <span className="relative grid h-8 w-8 lg:h-9 lg:w-9 place-items-center rounded-xl border border-border bg-raised/70 text-base lg:text-lg transition-transform duration-300 group-hover:scale-110">
                       {tile.emoji}
                     </span>
-                    <span className="rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[8px] lg:px-2 lg:text-[9px] font-semibold tracking-[0.1em] text-lavender/90">
+                    <span className="rounded-full border border-border bg-surface px-1.5 py-0.5 text-[8px] lg:px-2 lg:text-[9px] font-semibold tracking-[0.1em] text-muted">
                       {meta.tag}
                     </span>
                   </div>
 
                   {/* Bottom row: Title + Hint + Touch-visible Arrow */}
                   <div className="relative z-10 mt-2.5 lg:mt-4">
-                    <p className="truncate text-[13px] lg:text-sm font-semibold leading-snug text-ivory">{tile.label}</p>
+                    <p className="truncate text-[13px] lg:text-sm font-semibold leading-snug text-text">{tile.label}</p>
                     <div className="mt-0.5 lg:mt-1 flex items-center justify-between gap-1">
-                      <p className="line-clamp-1 text-[10px] lg:text-[11px] text-lavender/80">{tile.hint}</p>
+                      <p className="line-clamp-1 text-[10px] lg:text-[11px] text-muted">{tile.hint}</p>
                       <ArrowRight
                         size={12}
-                        className="shrink-0 text-blush/80 lg:-translate-x-1 lg:opacity-0 transition-all duration-300 lg:group-hover:translate-x-0 lg:group-hover:opacity-100"
+                        className="shrink-0 text-accent lg:-translate-x-1 lg:opacity-0 transition-all duration-300 lg:group-hover:translate-x-0 lg:group-hover:opacity-100"
                       />
                     </div>
                   </div>
@@ -222,12 +221,12 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
 
           {/* Right-edge fade + animated chevron hint when more cards lie off-screen */}
           {canScrollRight && (
-            <div className="pointer-events-none absolute inset-y-0 -right-1 flex items-center justify-end bg-gradient-to-l from-[#120e19] via-[#120e19]/75 to-transparent pl-6 pr-0.5 lg:hidden">
+            <div className="pointer-events-none absolute inset-y-0 -right-1 flex items-center justify-end bg-gradient-to-l from-[var(--surface)] via-[var(--surface)]/80 to-transparent pl-6 pr-0.5 lg:hidden">
               <button
                 type="button"
                 aria-label="Scroll more mood options"
                 onClick={scrollNextMoods}
-                className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border border-rose/35 bg-[#23192c]/95 text-blush shadow-lg backdrop-blur-md transition active:scale-90"
+                className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border border-accent/35 bg-surface/95 text-accent shadow-lg backdrop-blur-md transition active:scale-90"
               >
                 <ChevronRight size={15} className="animate-pulse" />
               </button>
@@ -242,7 +241,7 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
                 <span
                   key={dot}
                   className={`h-1.5 rounded-full transition-all duration-300 ${
-                    dot === activeDot ? 'w-5 bg-rose' : 'w-1.5 bg-white/20'
+                    dot === activeDot ? 'w-5 bg-accent' : 'w-1.5 bg-border'
                   }`}
                 />
               );

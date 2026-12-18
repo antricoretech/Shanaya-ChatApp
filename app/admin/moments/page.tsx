@@ -3,14 +3,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Archive,
+  ArrowDown,
+  ArrowUp,
   CheckCircle,
   Edit3,
+  Eye,
   Film,
+  FolderOpen,
   Image as ImageIcon,
   Plus,
   RefreshCw,
   Search,
   Sparkles,
+  Star,
   Trash2,
   Upload,
   X,
@@ -34,8 +39,28 @@ interface MediaItem {
   created_at: string;
 }
 
+interface CollectionItem {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  cover_media_id?: string | null;
+  cover_image_url?: string | null;
+  featured: boolean;
+  featured_order: number;
+  sort_order: number;
+  status: 'draft' | 'scheduled' | 'published' | 'archived';
+  publish_at?: string | null;
+  media_ids: string[];
+  photo_count: number;
+  video_count: number;
+  total_count: number;
+  created_at: string;
+}
+
 export default function AdminMomentsPage() {
   const [media, setMedia] = useState<MediaItem[]>([]);
+  const [collections, setCollections] = useState<CollectionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [kindFilter, setKindFilter] = useState<'all' | 'photo' | 'video'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
@@ -64,17 +89,135 @@ export default function AdminMomentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  // Collection modal state
+  const [colModalOpen, setColModalOpen] = useState(false);
+  const [editingColId, setEditingColId] = useState<string | null>(null);
+  const [colTitle, setColTitle] = useState('');
+  const [colSlug, setColSlug] = useState('');
+  const [colDescription, setColDescription] = useState('');
+  const [colFeatured, setColFeatured] = useState(false);
+  const [colFeaturedOrder, setColFeaturedOrder] = useState(0);
+  const [colSortOrder, setColSortOrder] = useState(0);
+  const [colStatus, setColStatus] = useState<'published' | 'scheduled' | 'draft' | 'archived'>('published');
+  const [colPublishAt, setColPublishAt] = useState('');
+  const [colCoverMediaId, setColCoverMediaId] = useState('');
+  const [colCoverFile, setColCoverFile] = useState<File | null>(null);
+  const [colMediaIds, setColMediaIds] = useState<string[]>([]);
+  const [previewCol, setPreviewCol] = useState<CollectionItem | null>(null);
+
   const fetchMedia = () => {
     setLoading(true);
-    adminFetch<MediaItem[]>('/media')
-      .then((res) => {
-        setMedia(res);
+    Promise.all([
+      adminFetch<MediaItem[]>('/media'),
+      adminFetch<CollectionItem[]>('/moments/collections').catch(() => []),
+    ])
+      .then(([mediaRes, colRes]) => {
+        setMedia(mediaRes);
+        setCollections(colRes);
         setLoading(false);
       })
       .catch((err) => {
         setError(err.message || 'Failed to fetch media assets.');
         setLoading(false);
       });
+  };
+
+  const openCreateCollection = () => {
+    setEditingColId(null);
+    setColTitle('');
+    setColSlug('');
+    setColDescription('');
+    setColFeatured(false);
+    setColFeaturedOrder(0);
+    setColSortOrder(collections.length);
+    setColStatus('published');
+    setColPublishAt(new Date(Date.now() + 3600000).toISOString().slice(0, 16));
+    setColCoverMediaId('');
+    setColCoverFile(null);
+    setColMediaIds([]);
+    setColModalOpen(true);
+  };
+
+  const openEditCollection = (c: CollectionItem) => {
+    setEditingColId(c.id);
+    setColTitle(c.title);
+    setColSlug(c.slug);
+    setColDescription(c.description || '');
+    setColFeatured(c.featured);
+    setColFeaturedOrder(c.featured_order);
+    setColSortOrder(c.sort_order);
+    setColStatus(c.status);
+    setColPublishAt(c.publish_at ? new Date(c.publish_at).toISOString().slice(0, 16) : new Date(Date.now() + 3600000).toISOString().slice(0, 16));
+    setColCoverMediaId(c.cover_media_id || '');
+    setColCoverFile(null);
+    setColMediaIds(c.media_ids || []);
+    setColModalOpen(true);
+  };
+
+  const toggleColMedia = (id: string) => {
+    setColMediaIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const moveColMedia = (id: string, dir: -1 | 1) => {
+    setColMediaIds((prev) => {
+      const idx = prev.indexOf(id);
+      if (idx < 0) return prev;
+      const nextIdx = idx + dir;
+      if (nextIdx < 0 || nextIdx >= prev.length) return prev;
+      const copy = [...prev];
+      [copy[idx], copy[nextIdx]] = [copy[nextIdx], copy[idx]];
+      return copy;
+    });
+  };
+
+  const handleSaveCollection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const form = new FormData();
+      form.append('title', colTitle);
+      form.append('slug', colSlug);
+      form.append('description', colDescription);
+      form.append('featured', String(colFeatured));
+      form.append('featured_order', String(colFeaturedOrder));
+      form.append('sort_order', String(colSortOrder));
+      form.append('status', colStatus);
+      form.append('cover_media_id', colCoverMediaId);
+      form.append('media_ids', JSON.stringify(colMediaIds));
+      if (colStatus === 'scheduled' && colPublishAt) {
+        form.append('publish_at', new Date(colPublishAt).toISOString());
+      } else if (editingColId && colStatus !== 'scheduled') {
+        form.append('publish_at', '');
+      }
+      if (colCoverFile) form.append('cover_file', colCoverFile);
+
+      if (editingColId) {
+        await adminFetch(`/moments/collections/${editingColId}`, { method: 'PATCH', body: form });
+        setSuccess(`Collection '${colTitle}' updated.`);
+      } else {
+        await adminFetch('/moments/collections', { method: 'POST', body: form });
+        setSuccess(`Collection '${colTitle}' created.`);
+      }
+      setColModalOpen(false);
+      fetchMedia();
+    } catch (err: any) {
+      setError(err.message || 'Failed to save collection.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteCollection = async (c: CollectionItem) => {
+    if (!window.confirm(`Delete collection '${c.title}'? Media items will remain intact.`)) return;
+    try {
+      await adminFetch(`/moments/collections/${c.id}`, { method: 'DELETE' });
+      setSuccess(`Deleted collection '${c.title}'.`);
+      fetchMedia();
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete collection.');
+    }
   };
 
   useEffect(() => {
@@ -267,6 +410,14 @@ export default function AdminMomentsPage() {
         action={
           <div className="flex flex-wrap gap-2">
             <button
+              type="button"
+              onClick={openCreateCollection}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-ivory text-xs font-medium transition-colors"
+            >
+              <FolderOpen size={15} />
+              <span>New Collection</span>
+            </button>
+            <button
               onClick={() => {
                 openCreateModal();
                 setModalMode(null);
@@ -294,6 +445,71 @@ export default function AdminMomentsPage() {
         onClearError={() => setError(null)}
         onClearSuccess={() => setSuccess(null)}
       />
+
+      {/* Editorial Collections & Featured Shelves */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-serif text-xl text-ivory">Collections &amp; Editorial Shelves ({collections.length})</h2>
+            <p className="text-xs text-lavender">Control featured hero shelves, collection covers, item ordering, and scheduled drops.</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {collections.map((c) => (
+            <div key={c.id} className="rounded-2xl bg-[#1d1527] border border-white/10 p-4 flex flex-col justify-between gap-3">
+              <div className="flex items-start gap-3">
+                {c.cover_image_url ? (
+                  <img src={c.cover_image_url} alt={c.title} className="h-14 w-12 rounded-xl object-cover border border-white/10 shrink-0" />
+                ) : (
+                  <div className="grid h-14 w-12 place-items-center rounded-xl bg-[#130f1a] border border-white/10 text-lavender shrink-0">
+                    <FolderOpen size={18} />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <h3 className="text-sm font-semibold text-ivory truncate">{c.title}</h3>
+                    {c.featured && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-champagne/20 text-champagne text-[10px] font-mono">
+                        <Star size={10} /> Featured
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-lavender line-clamp-1">{c.description || c.slug}</p>
+                  <p className="text-[10px] font-mono text-lavender/80 mt-1">
+                    {c.photo_count} photos · {c.video_count} videos · {c.status}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/5">
+                <button
+                  type="button"
+                  onClick={() => setPreviewCol(c)}
+                  className="px-2.5 py-1 rounded-lg text-xs border border-white/10 bg-white/5 hover:bg-white/10 text-ivory inline-flex items-center gap-1"
+                >
+                  <Eye size={12} />
+                  <span>Preview</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openEditCollection(c)}
+                  className="px-2.5 py-1 rounded-lg text-xs border border-white/10 bg-white/5 hover:bg-white/10 text-ivory inline-flex items-center gap-1"
+                >
+                  <Edit3 size={12} />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCollection(c)}
+                  aria-label={`Delete collection ${c.title}`}
+                  className="p-1.5 rounded-lg bg-white/5 hover:bg-rose/20 text-lavender hover:text-rose border border-white/10"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -812,6 +1028,196 @@ export default function AdminMomentsPage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {/* Create / Edit Collection Modal */}
+      {colModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <form onSubmit={handleSaveCollection} className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <h3 className="font-serif text-lg font-semibold text-ivory">
+                {editingColId ? 'Edit Collection' : 'Create Moment Collection'}
+              </h3>
+              <button type="button" onClick={() => setColModalOpen(false)} className="text-lavender hover:text-ivory">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-lavender mb-1">Collection Title</label>
+                <input
+                  type="text"
+                  required
+                  value={colTitle}
+                  onChange={(e) => setColTitle(e.target.value)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-lavender mb-1">URL Slug (optional)</label>
+                <input
+                  type="text"
+                  value={colSlug}
+                  onChange={(e) => setColSlug(e.target.value)}
+                  placeholder="auto-generated-from-title"
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs text-lavender mb-1">Description</label>
+              <textarea
+                rows={2}
+                value={colDescription}
+                onChange={(e) => setColDescription(e.target.value)}
+                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+              <label className="flex items-center gap-2 text-xs text-ivory py-2">
+                <input
+                  type="checkbox"
+                  checked={colFeatured}
+                  onChange={(e) => setColFeatured(e.target.checked)}
+                />
+                <span>Featured Shelf</span>
+              </label>
+              <div>
+                <label className="block text-xs text-lavender mb-1">Featured Order</label>
+                <input
+                  type="number"
+                  value={colFeaturedOrder}
+                  onChange={(e) => setColFeaturedOrder(Number(e.target.value) || 0)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-lavender mb-1">Shelf Order</label>
+                <input
+                  type="number"
+                  value={colSortOrder}
+                  onChange={(e) => setColSortOrder(Number(e.target.value) || 0)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-lavender mb-1">Status</label>
+                <select
+                  value={colStatus}
+                  onChange={(e) => setColStatus(e.target.value as any)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory"
+                >
+                  <option value="published">Published</option>
+                  <option value="scheduled">Scheduled</option>
+                  <option value="draft">Draft</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </div>
+            </div>
+
+            {colStatus === 'scheduled' && (
+              <div>
+                <label className="block text-xs text-lavender mb-1">Scheduled Publish Time (Local)</label>
+                <input
+                  type="datetime-local"
+                  required
+                  value={colPublishAt}
+                  onChange={(e) => setColPublishAt(e.target.value)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs text-lavender mb-1">Cover from Existing Media</label>
+                <select
+                  value={colCoverMediaId}
+                  onChange={(e) => setColCoverMediaId(e.target.value)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory"
+                >
+                  <option value="">Auto (first published item)</option>
+                  {media.map((m) => (
+                    <option key={m.id} value={m.id}>{m.title} ({m.kind})</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs text-lavender mb-1">Or Upload Custom Cover Image</label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setColCoverFile(e.target.files?.[0] ?? null)}
+                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-lavender"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs text-lavender">Assign &amp; Order Media Items ({colMediaIds.length} selected)</label>
+              {colMediaIds.length > 0 && (
+                <div className="space-y-1.5 rounded-xl bg-[#130f1a] border border-white/10 p-2.5 max-h-40 overflow-y-auto">
+                  {colMediaIds.map((mid, idx) => {
+                    const item = media.find((m) => m.id === mid);
+                    return (
+                      <div key={mid} className="flex items-center justify-between gap-2 text-xs text-ivory">
+                        <span className="truncate">{idx + 1}. {item?.title || mid}</span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button type="button" onClick={() => moveColMedia(mid, -1)} className="p-1 rounded bg-white/5 hover:bg-white/10"><ArrowUp size={12} /></button>
+                          <button type="button" onClick={() => moveColMedia(mid, 1)} className="p-1 rounded bg-white/5 hover:bg-white/10"><ArrowDown size={12} /></button>
+                          <button type="button" onClick={() => toggleColMedia(mid)} className="p-1 rounded bg-rose/10 text-rose"><X size={12} /></button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto rounded-xl bg-[#130f1a] border border-white/10 p-2.5">
+                {media.map((m) => (
+                  <label key={m.id} className="flex items-center gap-2 text-xs text-lavender hover:text-ivory cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={colMediaIds.includes(m.id)}
+                      onChange={() => toggleColMedia(m.id)}
+                    />
+                    <span className="truncate">{m.title} ({m.kind}, {m.status})</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setColModalOpen(false)} className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-lavender">Cancel</button>
+              <button type="submit" disabled={submitting} className="px-4 py-2 rounded-xl bg-blush hover:bg-blush/90 text-xs font-semibold text-midnight">
+                {submitting ? 'Saving…' : editingColId ? 'Save Collection' : 'Create Collection'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Collection Preview Modal */}
+      {previewCol && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" role="dialog" aria-modal="true">
+          <div className="w-full max-w-lg rounded-2xl bg-[#1d1527] border border-white/15 overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+              <div>
+                <h3 className="font-serif text-base font-semibold text-ivory">{previewCol.title}</h3>
+                <p className="text-[11px] font-mono text-lavender">{previewCol.status} · {previewCol.photo_count} photos · {previewCol.video_count} videos</p>
+              </div>
+              <button type="button" onClick={() => setPreviewCol(null)} className="text-lavender hover:text-ivory"><X size={18} /></button>
+            </div>
+            {previewCol.cover_image_url && (
+              <img src={previewCol.cover_image_url} alt={previewCol.title} className="w-full h-52 object-cover" />
+            )}
+            <div className="p-4 space-y-2 text-xs text-ivory/90">
+              <p>{previewCol.description || 'No description.'}</p>
+              <p className="text-[11px] text-lavender">Assigned items: {previewCol.media_ids.length}</p>
+            </div>
+          </div>
         </div>
       )}
     </div>

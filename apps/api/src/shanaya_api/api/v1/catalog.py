@@ -5,16 +5,19 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import FileResponse
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from shanaya_api.auth.sessions import authenticated, current_identity, lock_identity, mutation
 from shanaya_api.core.errors import ApiError
-from shanaya_api.db.models import (CatalogMedia, Conversation, MediaFavorite, MediaUnlock, Release,
-                                   ReleaseInterest, ReleaseReminder, utcnow)
-from shanaya_api.discover_feed import load_discover_posts, save_discover_posts, upload_dir
+from shanaya_api.db.models import (CatalogMedia, Conversation, DiscoverUserInteraction, MediaFavorite, MediaUnlock,
+                                   MomentCollection, MomentCollectionItem, Release, ReleaseInterest, ReleaseReminder, utcnow)
+from shanaya_api.discover_feed import is_post_visible_to_public, load_discover_posts, upload_dir
 from shanaya_api.membership.plans import effective_plan
 from shanaya_api.membership.service import ensure_subscription
-from shanaya_api.schemas.catalog import (GeneratedChatPhotoOutput, HomeOutput, InterestInput, InterestOutput,
+from shanaya_api.schemas.catalog import (DiscoverFeedPage, DiscoverInteractionOutput, DiscoverPostOutput,
+                                         GeneratedChatPhotoOutput, HomeOutput, InterestInput, InterestOutput,
+                                         MomentCollectionDetailOutput, MomentCollectionOutput, MomentsPageOutput,
                                          RecentConversationOutput, MediaOutput, ReminderOutput, ReleaseOutput, ReleasePage)
 
 router = APIRouter(tags=["Catalog and releases"])
@@ -168,38 +171,521 @@ async def unfavorite(media_id: UUID, request: Request, identity=Depends(mutation
     return Response(status_code=204)
 
 
-@router.get("/discover/feed")
-async def get_discover_feed(request: Request):
-    """Return published Discover Reels, Carousels, and Photos."""
+def _collection_is_public(col: MomentCollection, now: datetime) -> bool:
+    if col.status == "published":
+        return True
+    if col.status == "scheduled" and col.publish_at is not None:
+        return col.publish_at <= now
+    return False
+
+
+async def _viewer_media_flags(db, user_id: UUID | None) -> tuple[set[UUID], set[UUID]]:
+    if user_id is None:
+        return set(), set()
+    favs = set((await db.scalars(select(MediaFavorite.media_id).where(MediaFavorite.owner_id == user_id))).all())
+    unlocks = set((await db.scalars(select(MediaUnlock.media_id).where(MediaUnlock.owner_id == user_id))).all())
+    return favs, unlocks
+
+
+async def _build_collection_outputs(db, collections: list[MomentCollection]) -> list[MomentCollectionOutput]:
+    if not collections:
+        return []
+    col_ids = [c.id for c in collections]
+    rows = (
+        await db.execute(
+            select(MomentCollectionItem.collection_id, CatalogMedia)
+            .join(CatalogMedia, CatalogMedia.id == MomentCollectionItem.media_id)
+            .where(
+                MomentCollectionItem.collection_id.in_(col_ids),
+                CatalogMedia.status == "published",
+            )
+            .order_by(MomentCollectionItem.sort_order.asc(), MomentCollectionItem.created_at.asc())
+        )
+    ).all()
+    items_by_col: dict[UUID, list[CatalogMedia]] = {cid: [] for cid in col_ids}
+    for cid, media_row in rows:
+        items_by_col.setdefault(cid, []).append(media_row)
+
+    outputs: list[MomentCollectionOutput] = []
+    for col in collections:
+        col_items = items_by_col.get(col.id, [])
+        photo_count = sum(1 for m in col_items if m.kind == "photo")
+        video_count = sum(1 for m in col_items if m.kind == "video")
+        cover_url: str | None = None
+        if col.cover_asset_key:
+            cover_url = f"/api/v1/moments/collections/{col.id}/cover"
+        elif col.cover_media_id is not None:
+            cover_url = media_image_url(col.cover_media_id)
+        elif col_items:
+            cover_url = media_image_url(col_items[0].id)
+        outputs.append(
+            MomentCollectionOutput(
+                id=col.id,
+                slug=col.slug,
+                title=col.title,
+                description=col.description,
+                cover_image_url=cover_url,
+                featured=bool(col.featured),
+                featured_order=int(col.featured_order),
+                sort_order=int(col.sort_order),
+                status=col.status,
+                publish_at=col.publish_at,
+                photo_count=photo_count,
+                video_count=video_count,
+                total_count=len(col_items),
+            )
+        )
+    return outputs
+
+
+@router.get("/moments/collections", response_model=list[MomentCollectionOutput])
+async def list_moment_collections(
+    request: Request,
+    featured: bool | None = Query(default=None),
+):
+    """Return published (and due scheduled) Moment collections ordered for editorial shelves."""
+    now = utcnow()
+    async with request.app.state.resources.sessions() as db:
+        query = select(MomentCollection).where(MomentCollection.status.in_(("published", "scheduled")))
+        if featured is True:
+            query = query.where(MomentCollection.featured.is_(True)).order_by(
+                MomentCollection.featured_order.asc(), MomentCollection.sort_order.asc(), MomentCollection.created_at.desc()
+            )
+        else:
+            query = query.order_by(MomentCollection.sort_order.asc(), MomentCollection.created_at.desc())
+        cols = [c for c in (await db.scalars(query)).all() if _collection_is_public(c, now)]
+        return await _build_collection_outputs(db, cols)
+
+
+@router.get("/moments/collections/{collection_id}/cover")
+async def get_collection_cover(collection_id: UUID, request: Request):
+    """Serve a public collection's custom cover asset."""
+    now = utcnow()
+    async with request.app.state.resources.sessions() as db:
+        col = await db.scalar(select(MomentCollection).where(MomentCollection.id == collection_id))
+        if col is None or not _collection_is_public(col, now) or not col.cover_asset_key:
+            raise ApiError(404, "not_found", "Collection cover not found.")
+        path = asset_path(request, col.cover_asset_key)
+        guessed, _ = mimetypes.guess_type(path.name)
+        media_type = guessed or "image/jpeg"
+        headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+        if media_type == "image/svg+xml":
+            headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+        return FileResponse(path, media_type=media_type, headers=headers)
+
+
+@router.get("/moments/collections/{slug_or_id}", response_model=MomentCollectionDetailOutput)
+async def get_moment_collection_detail(
+    slug_or_id: str,
+    request: Request,
+    identity=Depends(current_identity),
+):
+    """Return a single public Moment collection and its ordered published media."""
+    now = utcnow()
+    parsed_uuid: UUID | None = None
+    try:
+        parsed_uuid = UUID(slug_or_id)
+    except ValueError:
+        parsed_uuid = None
+
+    async with request.app.state.resources.sessions() as db:
+        if parsed_uuid is not None:
+            col = await db.scalar(select(MomentCollection).where(MomentCollection.id == parsed_uuid))
+        else:
+            col = await db.scalar(select(MomentCollection).where(MomentCollection.slug == slug_or_id))
+        if col is None or not _collection_is_public(col, now):
+            raise ApiError(404, "not_found", "Collection not found.")
+        media_rows = (
+            await db.scalars(
+                select(CatalogMedia)
+                .join(MomentCollectionItem, MomentCollectionItem.media_id == CatalogMedia.id)
+                .where(
+                    MomentCollectionItem.collection_id == col.id,
+                    CatalogMedia.status == "published",
+                )
+                .order_by(MomentCollectionItem.sort_order.asc(), MomentCollectionItem.created_at.asc())
+            )
+        ).all()
+        favs, unlocks = await _viewer_media_flags(db, identity.user_id if identity else None)
+        col_out = (await _build_collection_outputs(db, [col]))[0]
+        return MomentCollectionDetailOutput(
+            collection=col_out,
+            items=[media_output(m, m.id in favs, m.id in unlocks) for m in media_rows],
+        )
+
+
+@router.get("/moments/search", response_model=MomentsPageOutput)
+async def search_moments(
+    request: Request,
+    q: str | None = Query(default=None, max_length=100),
+    kind: str | None = Query(default=None, pattern="^(photo|video)$"),
+    sort: str = Query(default="latest", pattern="^(latest|oldest|title)$"),
+    cursor: int = Query(default=0, ge=0),
+    limit: int = Query(default=40, ge=1, le=100),
+    identity=Depends(current_identity),
+):
+    """Search published Moments with sorting and pagination."""
+    query = select(CatalogMedia).where(CatalogMedia.status == "published")
+    if kind:
+        query = query.where(CatalogMedia.kind == kind)
+    if q and q.strip():
+        term = f"%{q.strip()}%"
+        query = query.where(
+            (CatalogMedia.title.ilike(term))
+            | (CatalogMedia.collection.ilike(term))
+            | (CatalogMedia.description.ilike(term))
+            | (CatalogMedia.category.ilike(term))
+        )
+    if sort == "oldest":
+        query = query.order_by(CatalogMedia.created_at.asc(), CatalogMedia.id.asc())
+    elif sort == "title":
+        query = query.order_by(CatalogMedia.title.asc(), CatalogMedia.id.asc())
+    else:
+        query = query.order_by(CatalogMedia.created_at.desc(), CatalogMedia.id.desc())
+
+    async with request.app.state.resources.sessions() as db:
+        rows = (await db.scalars(query)).all()
+        total = len(rows)
+        page_rows = rows[cursor : cursor + limit]
+        favs, unlocks = await _viewer_media_flags(db, identity.user_id if identity else None)
+        next_cursor = str(cursor + limit) if (cursor + limit) < total else None
+        return MomentsPageOutput(
+            items=[media_output(m, m.id in favs, m.id in unlocks) for m in page_rows],
+            total=total,
+            next_cursor=next_cursor,
+        )
+
+
+@router.get("/moments/latest", response_model=MomentsPageOutput)
+async def list_latest_moments(
+    request: Request,
+    kind: str | None = Query(default=None, pattern="^(photo|video)$"),
+    cursor: int = Query(default=0, ge=0),
+    limit: int = Query(default=24, ge=1, le=100),
+    identity=Depends(current_identity),
+):
+    """Return latest published Moments ordered newest-first."""
+    return await search_moments(request, q=None, kind=kind, sort="latest", cursor=cursor, limit=limit, identity=identity)
+
+
+@router.get("/moments/library/saved", response_model=MomentsPageOutput)
+async def list_saved_moments(
+    request: Request,
+    kind: str | None = Query(default=None, pattern="^(photo|video)$"),
+    cursor: int = Query(default=0, ge=0),
+    limit: int = Query(default=40, ge=1, le=100),
+    identity=Depends(authenticated),
+):
+    """Return authenticated user's saved Moments."""
+    query = (
+        select(CatalogMedia)
+        .join(MediaFavorite, MediaFavorite.media_id == CatalogMedia.id)
+        .where(MediaFavorite.owner_id == identity.user_id, CatalogMedia.status == "published")
+        .order_by(MediaFavorite.created_at.desc(), CatalogMedia.id.desc())
+    )
+    if kind:
+        query = query.where(CatalogMedia.kind == kind)
+    async with request.app.state.resources.sessions() as db:
+        rows = (await db.scalars(query)).all()
+        total = len(rows)
+        page_rows = rows[cursor : cursor + limit]
+        favs, unlocks = await _viewer_media_flags(db, identity.user_id)
+        next_cursor = str(cursor + limit) if (cursor + limit) < total else None
+        return MomentsPageOutput(
+            items=[media_output(m, m.id in favs, m.id in unlocks) for m in page_rows],
+            total=total,
+            next_cursor=next_cursor,
+        )
+
+
+@router.get("/moments/library/unlocked", response_model=MomentsPageOutput)
+async def list_unlocked_moments(
+    request: Request,
+    kind: str | None = Query(default=None, pattern="^(photo|video)$"),
+    cursor: int = Query(default=0, ge=0),
+    limit: int = Query(default=40, ge=1, le=100),
+    identity=Depends(authenticated),
+):
+    """Return authenticated user's unlocked Moments."""
+    query = (
+        select(CatalogMedia)
+        .join(MediaUnlock, MediaUnlock.media_id == CatalogMedia.id)
+        .where(MediaUnlock.owner_id == identity.user_id, CatalogMedia.status == "published")
+        .order_by(MediaUnlock.created_at.desc(), CatalogMedia.id.desc())
+    )
+    if kind:
+        query = query.where(CatalogMedia.kind == kind)
+    async with request.app.state.resources.sessions() as db:
+        rows = (await db.scalars(query)).all()
+        total = len(rows)
+        page_rows = rows[cursor : cursor + limit]
+        favs, unlocks = await _viewer_media_flags(db, identity.user_id)
+        next_cursor = str(cursor + limit) if (cursor + limit) < total else None
+        return MomentsPageOutput(
+            items=[media_output(m, m.id in favs, m.id in unlocks) for m in page_rows],
+            total=total,
+            next_cursor=next_cursor,
+        )
+
+
+def _discover_post_output(
+    post: dict,
+    likes_count: int,
+    liked: bool,
+    saved: bool,
+) -> DiscoverPostOutput:
+    raw_order = post.get("sort_order", 0)
+    sort_order = raw_order if isinstance(raw_order, int) and not isinstance(raw_order, bool) else 0
+    return DiscoverPostOutput(
+        id=str(post["id"]),
+        title=str(post.get("title", "")),
+        caption=str(post.get("caption", "")),
+        kind=str(post.get("kind", "photo")),
+        media_urls=[str(u) for u in (post.get("media_urls") or [])],
+        poster_url=post.get("poster_url"),
+        alt_text=post.get("alt_text"),
+        audio_url=post.get("audio_url"),
+        audio_label=post.get("audio_label"),
+        chat_prompt=post.get("chat_prompt"),
+        likes=likes_count,
+        liked=liked,
+        saved=saved,
+        status=str(post.get("status", "published")),
+        publish_at=post.get("publish_at"),
+        sort_order=sort_order,
+        created_at=post.get("created_at"),
+    )
+
+
+async def _load_discover_interaction_maps(
+    db, post_ids: list[str], user_id: UUID | None
+) -> tuple[dict[str, int], set[str], set[str]]:
+    if not post_ids:
+        return {}, set(), set()
+    counts_rows = (
+        await db.execute(
+            select(DiscoverUserInteraction.post_id, func.count())
+            .where(
+                DiscoverUserInteraction.post_id.in_(post_ids),
+                DiscoverUserInteraction.liked.is_(True),
+            )
+            .group_by(DiscoverUserInteraction.post_id)
+        )
+    ).all()
+    likes_map = {str(pid): int(cnt) for pid, cnt in counts_rows}
+    viewer_liked: set[str] = set()
+    viewer_saved: set[str] = set()
+    if user_id is not None:
+        viewer_rows = (
+            await db.execute(
+                select(
+                    DiscoverUserInteraction.post_id,
+                    DiscoverUserInteraction.liked,
+                    DiscoverUserInteraction.saved,
+                ).where(
+                    DiscoverUserInteraction.user_id == user_id,
+                    DiscoverUserInteraction.post_id.in_(post_ids),
+                )
+            )
+        ).all()
+        for pid, is_liked, is_saved in viewer_rows:
+            if is_liked:
+                viewer_liked.add(str(pid))
+            if is_saved:
+                viewer_saved.add(str(pid))
+    return likes_map, viewer_liked, viewer_saved
+
+
+async def _set_discover_interaction(
+    request: Request,
+    identity,
+    post_id: str,
+    *,
+    liked: bool | None = None,
+    saved: bool | None = None,
+) -> DiscoverInteractionOutput:
     media_root = request.app.state.settings.media_storage_dir.resolve()
-    posts = [p for p in load_discover_posts(media_root) if p.get("status", "published") == "published"]
-    return {"items": posts}
+    posts = load_discover_posts(media_root)
+    if not any(p.get("id") == post_id and is_post_visible_to_public(p) for p in posts):
+        raise ApiError(404, "not_found", "Discover post not found.")
+    now = utcnow()
+    insert_values: dict = {
+        "user_id": identity.user_id,
+        "post_id": post_id,
+        "liked": bool(liked) if liked is not None else False,
+        "saved": bool(saved) if saved is not None else False,
+        "liked_at": now if liked is True else None,
+        "saved_at": now if saved is True else None,
+        "created_at": now,
+        "updated_at": now,
+    }
+    update_values: dict = {"updated_at": now}
+    if liked is not None:
+        update_values["liked"] = liked
+        update_values["liked_at"] = now if liked else None
+    if saved is not None:
+        update_values["saved"] = saved
+        update_values["saved_at"] = now if saved else None
+
+    async with request.app.state.resources.sessions() as db, db.begin():
+        await lock_identity(db, identity, request.app.state.settings)
+        stmt = (
+            pg_insert(DiscoverUserInteraction)
+            .values(**insert_values)
+            .on_conflict_do_update(
+                constraint="uq_discover_interaction_user_post",
+                set_=update_values,
+            )
+        )
+        await db.execute(stmt)
+        row = await db.scalar(
+            select(DiscoverUserInteraction).where(
+                DiscoverUserInteraction.user_id == identity.user_id,
+                DiscoverUserInteraction.post_id == post_id,
+            )
+        )
+        likes_count = await db.scalar(
+            select(func.count()).where(
+                DiscoverUserInteraction.post_id == post_id,
+                DiscoverUserInteraction.liked.is_(True),
+            )
+        )
+    return DiscoverInteractionOutput(
+        id=post_id,
+        liked=bool(row.liked) if row else False,
+        saved=bool(row.saved) if row else False,
+        likes=int(likes_count or 0),
+    )
+
+
+@router.get("/discover/feed", response_model=DiscoverFeedPage)
+async def get_discover_feed(
+    request: Request,
+    kind: str | None = Query(default=None, pattern="^(all|reel|photo|carousel|saved)$"),
+    cursor: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
+    identity=Depends(current_identity),
+):
+    """Return published Discover Reels, Carousels, and Photos with durable viewer state."""
+    if kind == "saved" and (not identity or not identity.user_id):
+        raise ApiError(401, "authentication_required", "Sign in to view saved Discover posts.")
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    public_posts = [p for p in load_discover_posts(media_root) if is_post_visible_to_public(p)]
+    post_ids = [str(p["id"]) for p in public_posts]
+    async with request.app.state.resources.sessions() as db:
+        likes_map, viewer_liked, viewer_saved = await _load_discover_interaction_maps(
+            db, post_ids, identity.user_id if identity else None
+        )
+    if kind == "saved":
+        filtered = [p for p in public_posts if str(p["id"]) in viewer_saved]
+    elif kind in ("reel", "photo", "carousel"):
+        filtered = [p for p in public_posts if p.get("kind") == kind]
+    else:
+        filtered = public_posts
+    total = len(filtered)
+    page_items = filtered[cursor : cursor + limit]
+    next_cursor = str(cursor + limit) if (cursor + limit) < total else None
+    return DiscoverFeedPage(
+        items=[
+            _discover_post_output(
+                p,
+                likes_map.get(str(p["id"]), 0),
+                str(p["id"]) in viewer_liked,
+                str(p["id"]) in viewer_saved,
+            )
+            for p in page_items
+        ],
+        next_cursor=next_cursor,
+        total=total,
+    )
+
+
+@router.get("/discover/saved", response_model=DiscoverFeedPage)
+async def get_discover_saved(
+    request: Request,
+    cursor: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
+    identity=Depends(authenticated),
+):
+    """Return authenticated user's saved Discover posts."""
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    public_posts = [p for p in load_discover_posts(media_root) if is_post_visible_to_public(p)]
+    post_ids = [str(p["id"]) for p in public_posts]
+    async with request.app.state.resources.sessions() as db:
+        likes_map, viewer_liked, viewer_saved = await _load_discover_interaction_maps(
+            db, post_ids, identity.user_id
+        )
+    saved_posts = [p for p in public_posts if str(p["id"]) in viewer_saved]
+    total = len(saved_posts)
+    page_items = saved_posts[cursor : cursor + limit]
+    next_cursor = str(cursor + limit) if (cursor + limit) < total else None
+    return DiscoverFeedPage(
+        items=[
+            _discover_post_output(
+                p,
+                likes_map.get(str(p["id"]), 0),
+                str(p["id"]) in viewer_liked,
+                True,
+            )
+            for p in page_items
+        ],
+        next_cursor=next_cursor,
+        total=total,
+    )
 
 
 @router.get("/discover/media/{filename}")
 async def get_discover_media_file(filename: str, request: Request):
-    """Serve an uploaded Discover reel, image, or audio file."""
+    """Serve an uploaded Discover reel, image, poster, or audio file only if publicly published."""
     safe_name = Path(filename).name
     if safe_name != filename:
         raise ApiError(400, "invalid_filename", "Invalid filename.")
-    root = upload_dir(request.app.state.settings.media_storage_dir.resolve()).resolve()
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    expected_url = f"/api/v1/discover/media/{safe_name}"
+    public_posts = [p for p in load_discover_posts(media_root) if is_post_visible_to_public(p)]
+    is_public_asset = any(
+        expected_url in (p.get("media_urls") or [])
+        or p.get("poster_url") == expected_url
+        or p.get("audio_url") == expected_url
+        for p in public_posts
+    )
+    if not is_public_asset:
+        raise ApiError(404, "not_found", "Discover media file not found.")
+    root = upload_dir(media_root).resolve()
     target = (root / safe_name).resolve()
     if root not in target.parents or not target.is_file():
         raise ApiError(404, "not_found", "Discover media file not found.")
     return FileResponse(target)
 
 
-@router.post("/discover/feed/{post_id}/like")
-async def toggle_discover_like(post_id: str, request: Request, identity=Depends(authenticated)):
-    """Increment like count on a Discover post."""
-    media_root = request.app.state.settings.media_storage_dir.resolve()
-    posts = load_discover_posts(media_root)
-    for post in posts:
-        if post.get("id") == post_id:
-            post["likes"] = int(post.get("likes", 0)) + 1
-            save_discover_posts(media_root, posts)
-            return {"id": post_id, "likes": post["likes"]}
-    raise ApiError(404, "not_found", "Discover post not found.")
+@router.put("/discover/feed/{post_id}/like", response_model=DiscoverInteractionOutput)
+async def like_discover_post(post_id: str, request: Request, identity=Depends(mutation)):
+    """Idempotently like a Discover post for the authenticated user."""
+    return await _set_discover_interaction(request, identity, post_id, liked=True)
+
+
+@router.delete("/discover/feed/{post_id}/like", response_model=DiscoverInteractionOutput)
+async def unlike_discover_post(post_id: str, request: Request, identity=Depends(mutation)):
+    """Idempotently unlike a Discover post for the authenticated user."""
+    return await _set_discover_interaction(request, identity, post_id, liked=False)
+
+
+@router.post("/discover/feed/{post_id}/like", response_model=DiscoverInteractionOutput)
+async def toggle_discover_like(post_id: str, request: Request, identity=Depends(mutation)):
+    """Compatibility alias: idempotently like a Discover post without duplicate increments."""
+    return await _set_discover_interaction(request, identity, post_id, liked=True)
+
+
+@router.put("/discover/feed/{post_id}/save", response_model=DiscoverInteractionOutput)
+async def save_discover_post(post_id: str, request: Request, identity=Depends(mutation)):
+    """Idempotently save a Discover post for the authenticated user."""
+    return await _set_discover_interaction(request, identity, post_id, saved=True)
+
+
+@router.delete("/discover/feed/{post_id}/save", response_model=DiscoverInteractionOutput)
+async def unsave_discover_post(post_id: str, request: Request, identity=Depends(mutation)):
+    """Idempotently unsave a Discover post for the authenticated user."""
+    return await _set_discover_interaction(request, identity, post_id, saved=False)
 
 
 @router.get("/releases", response_model=ReleasePage)
