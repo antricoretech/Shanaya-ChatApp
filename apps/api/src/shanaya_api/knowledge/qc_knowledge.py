@@ -57,26 +57,77 @@ def _load_qc_data() -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[di
     return reference, scene, dialogue
 
 
-def retrieve_qc_context(query: str, max_ref: int = 2, max_scene: int = 1, max_dialogue: int = 3) -> str:
-    """Retrieve matching reference, scene, and dialogue style entries from QC-Chat KB."""
+_EXPLICIT_DIALOGUE_CATEGORIES = frozenset({
+    "spicy_hinglish_slang_body",
+    "short_dirty_derived",
+    "phone_sex_short_raw",
+    "phone_sex_hinglish_raw",
+    "virtual_chat_positions_oral_raw",
+    "virtual_chat_private_parts_pleasure",
+    "couple_phone_dirty_talk",
+    "kb_intimate_positions_oral",
+    "web_positions_solo_erotic",
+    "spicy_positions_activities",
+})
+
+_WARM_FALLBACK_CATEGORIES = frozenset({
+    "cute_proactive_romance",
+    "active_listening",
+    "playful_banter",
+    "romantic_intimate",
+})
+
+_EXPLICIT_QUERY_RE = re.compile(
+    r"\b(sex|fuck|chut|choot|lund|dick|cock|pussy|boobs|tits|nipples|nude|naked|"
+    r"horny|chodo|chod|toofani|naughty|dirty|undress|bikini|lingerie|kiss|lips|bed)\b",
+    re.I,
+)
+
+
+def retrieve_qc_context(
+    query: str,
+    max_ref: int = 2,
+    max_scene: int = 1,
+    max_dialogue: int = 3,
+    mode_label: str = "romantic",
+) -> str:
+    """Retrieve matching reference, scene, and stage-appropriate dialogue style entries from QC-Chat KB."""
     q_tokens = _tokenize(query)
-    if not q_tokens:
+    if not q_tokens and not (query or "").strip():
         return ""
 
     reference, scene, dialogue = _load_qc_data()
+    allow_explicit = mode_label == "adult_intimacy" or bool(_EXPLICIT_QUERY_RE.search(query or ""))
 
-    def _top_matches(items: list[dict[str, Any]], limit: int, min_overlap: int = 1) -> list[dict[str, Any]]:
+    def _top_matches(
+        items: list[dict[str, Any]],
+        limit: int,
+        min_overlap: int = 1,
+        filter_explicit: bool = False,
+    ) -> list[dict[str, Any]]:
+        if not q_tokens:
+            return []
         scored = []
         for item in items:
+            if filter_explicit and not allow_explicit and item.get("category") in _EXPLICIT_DIALOGUE_CATEGORIES:
+                continue
             overlap = len(q_tokens & item.get("_tokens", set()))
             if overlap >= min_overlap:
-                scored.append((overlap, item))
+                # Slight boost for curated warm/active-listening exemplars when overlap ties
+                boost = 0.25 if item.get("category") in _WARM_FALLBACK_CATEGORIES else 0.0
+                scored.append((overlap + boost, item))
         scored.sort(key=lambda pair: pair[0], reverse=True)
         return [item for _, item in scored[:limit]]
 
     refs = _top_matches(reference, max_ref, min_overlap=1)
     scenes = _top_matches(scene, max_scene, min_overlap=1)
-    dialogues = _top_matches(dialogue, max_dialogue, min_overlap=2)
+    dialogues = _top_matches(dialogue, max_dialogue, min_overlap=1, filter_explicit=True)
+
+    if not dialogues and max_dialogue > 0:
+        warm_pool = [d for d in dialogue if d.get("category") in _WARM_FALLBACK_CATEGORIES]
+        if warm_pool:
+            seed = sum(ord(ch) for ch in (query or "shanaya")) % len(warm_pool)
+            dialogues = [warm_pool[(seed + i) % len(warm_pool)] for i in range(min(2, max_dialogue, len(warm_pool)))]
 
     if not refs and not scenes and not dialogues:
         return ""
