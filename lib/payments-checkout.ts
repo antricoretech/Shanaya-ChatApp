@@ -78,32 +78,47 @@ export async function launchProviderCheckout(
   );
 }
 
-async function pollOrderUntilSettled(
+export async function pollOrderUntilSettled(
   orderId: string,
   onStatusUpdate: (message: string) => void,
   onCompleted: () => void
 ): Promise<void> {
   for (let i = 0; i < 10; i += 1) {
-    await new Promise((r) => setTimeout(r, 2000));
     try {
       const res = await fetch(`/api/v1/payments/orders/${encodeURIComponent(orderId)}`, {
         credentials: 'include',
         cache: 'no-store',
       });
-      if (!res.ok) continue;
-      const data = await res.json();
-      if (data.status === 'completed') {
-        onStatusUpdate('Payment verified! Your balance and entitlements have been updated.');
-        onCompleted();
-        return;
-      }
-      if (data.status === 'failed' || data.status === 'cancelled') {
-        onStatusUpdate(`Payment ${data.status}. No credits were charged or added.`);
-        return;
+      if (res.ok) {
+        const data = await res.json();
+        if (data.status === 'completed') {
+          onStatusUpdate('Payment verified! Your balance and entitlements have been updated.');
+          onCompleted();
+          return;
+        }
+        if (data.status === 'failed' || data.status === 'cancelled') {
+          onStatusUpdate(`Payment ${data.status}. No credits were charged or added.`);
+          return;
+        }
       }
     } catch {
       // retry poll
     }
+    await new Promise((r) => setTimeout(r, 2000));
   }
   onStatusUpdate('Payment is still pending confirmation. Refresh shortly to see your updated balance.');
+}
+
+export function reconcileReturnedOrderFromUrl(
+  onStatusUpdate: (message: string) => void,
+  onCompleted: () => void
+): void {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  const orderId = url.searchParams.get('order_id');
+  if (!orderId) return;
+  url.searchParams.delete('order_id');
+  window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  onStatusUpdate('Confirming your payment status…');
+  void pollOrderUntilSettled(orderId, onStatusUpdate, onCompleted);
 }

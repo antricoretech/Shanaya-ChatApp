@@ -345,68 +345,13 @@ async def _activate_subscription_for_order(db: AsyncSession, order: PaymentOrder
     )
 
 
-async def process_provider_webhook(
+async def _apply_verified_order_outcome(
     db: AsyncSession,
-    settings: Settings,
-    *,
+    order: PaymentOrder,
+    event: Any,
     provider: str,
-    headers: dict[str, str],
-    raw_body: bytes,
-) -> dict:
-    # Note: Do NOT require cfg.is_active == True for webhooks so pending orders complete even if provider was later disabled.
-    cfg = await db.scalar(select(PaymentProviderConfig).where(PaymentProviderConfig.provider == provider))
-    if cfg is None or not cfg.encrypted_webhook_secret:
-        raise ApiError(400, "provider_not_configured", f"Webhook secret for '{provider}' is not configured.")
-
-    adapter = get_adapter(provider)
-    creds = _credentials_from_row(settings, cfg)
-    event = await adapter.verify_and_parse_webhook(creds, headers={k.lower(): v for k, v in headers.items()}, raw_body=raw_body)
-
-    # Idempotency check on provider event
-    prior_event = await db.scalar(
-        select(PaymentProviderEvent).where(
-            PaymentProviderEvent.provider == provider,
-            PaymentProviderEvent.provider_event_id == event.event_id,
-        )
-    )
-    if prior_event is not None:
-        return {"status": "duplicate_ignored", "event_id": event.event_id}
-
-    # Locate server-created order
-    order: PaymentOrder | None = None
-    if event.order_id:
-        try:
-            order = await db.scalar(
-                select(PaymentOrder).where(PaymentOrder.id == UUID(event.order_id)).with_for_update()
-            )
-        except ValueError:
-            order = None
-    if order is None and event.provider_order_id:
-        order = await db.scalar(
-            select(PaymentOrder)
-            .where(
-                PaymentOrder.provider == provider,
-                PaymentOrder.provider_order_id == event.provider_order_id,
-            )
-            .with_for_update()
-        )
-
-    db.add(
-        PaymentProviderEvent(
-            provider=provider,
-            provider_event_id=event.event_id,
-            order_id=order.id if order else None,
-            event_type=event.event_type,
-            status=event.outcome,
-            payload_summary=event.summary,
-            created_at=utcnow(),
-        )
-    )
-
-    if order is None:
-        await db.flush()
-        return {"status": "order_not_found", "event_id": event.event_id}
-
+) -> dict | None:
+    """Apply a verified provider outcome (paid/failed/cancelled/refunded/disputed) idempotently."""
     if event.provider_payment_id:
         order.provider_payment_id = event.provider_payment_id
     if event.fee_minor is not None:
@@ -474,4 +419,100 @@ async def process_provider_webhook(
                 sub.updated_at = utcnow()
 
     await db.flush()
+    return None
+
+
+async def reconcile_pending_order(
+    db: AsyncSession,
+    settings: Settings,
+    order: PaymentOrder,
+) -> PaymentOrder:
+    """Poll the provider API for a pending order and fulfill idempotently if already paid."""
+    if order.status != "pending":
+        return order
+    adapter = get_adapter(order.provider)
+    fetch_fn = getattr(adapter, "fetch_order_status", None)
+    if fetch_fn is None:
+        return order
+    cfg = await db.scalar(select(PaymentProviderConfig).where(PaymentProviderConfig.provider == order.provider))
+    if cfg is None:
+        return order
+    creds = _credentials_from_row(settings, cfg)
+    event = await fetch_fn(creds, internal_order_id=str(order.id))
+    if event is None or event.outcome == "ignored":
+        return order
+    locked_order = await db.scalar(
+        select(PaymentOrder).where(PaymentOrder.id == order.id).with_for_update()
+    )
+    if locked_order is None or locked_order.status != "pending":
+        return locked_order or order
+    await _apply_verified_order_outcome(db, locked_order, event, order.provider)
+    return locked_order
+
+
+async def process_provider_webhook(
+    db: AsyncSession,
+    settings: Settings,
+    *,
+    provider: str,
+    headers: dict[str, str],
+    raw_body: bytes,
+) -> dict:
+    # Note: Do NOT require cfg.is_active == True for webhooks so pending orders complete even if provider was later disabled.
+    cfg = await db.scalar(select(PaymentProviderConfig).where(PaymentProviderConfig.provider == provider))
+    if cfg is None or not cfg.encrypted_webhook_secret:
+        raise ApiError(400, "provider_not_configured", f"Webhook secret for '{provider}' is not configured.")
+
+    adapter = get_adapter(provider)
+    creds = _credentials_from_row(settings, cfg)
+    event = await adapter.verify_and_parse_webhook(creds, headers={k.lower(): v for k, v in headers.items()}, raw_body=raw_body)
+
+    # Idempotency check on provider event
+    prior_event = await db.scalar(
+        select(PaymentProviderEvent).where(
+            PaymentProviderEvent.provider == provider,
+            PaymentProviderEvent.provider_event_id == event.event_id,
+        )
+    )
+    if prior_event is not None:
+        return {"status": "duplicate_ignored", "event_id": event.event_id}
+
+    # Locate server-created order
+    order: PaymentOrder | None = None
+    if event.order_id:
+        try:
+            order = await db.scalar(
+                select(PaymentOrder).where(PaymentOrder.id == UUID(event.order_id)).with_for_update()
+            )
+        except ValueError:
+            order = None
+    if order is None and event.provider_order_id:
+        order = await db.scalar(
+            select(PaymentOrder)
+            .where(
+                PaymentOrder.provider == provider,
+                PaymentOrder.provider_order_id == event.provider_order_id,
+            )
+            .with_for_update()
+        )
+
+    db.add(
+        PaymentProviderEvent(
+            provider=provider,
+            provider_event_id=event.event_id,
+            order_id=order.id if order else None,
+            event_type=event.event_type,
+            status=event.outcome,
+            payload_summary=event.summary,
+            created_at=utcnow(),
+        )
+    )
+
+    if order is None:
+        await db.flush()
+        return {"status": "order_not_found", "event_id": event.event_id}
+
+    early_return = await _apply_verified_order_outcome(db, order, event, provider)
+    if early_return is not None:
+        return early_return
     return {"status": "processed", "order_id": str(order.id), "order_status": order.status}

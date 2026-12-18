@@ -8,6 +8,7 @@ import type { Membership, MembershipPlan, MembershipPlans } from '../../../lib/a
 import type { ActiveProvider, CreditSummary } from '../../../lib/api/credits-client';
 import { PurchaseReviewModal } from '../PurchaseReviewModal';
 import { Modal } from '../Modal';
+import { reconcileReturnedOrderFromUrl } from '../../../lib/payments-checkout';
 
 interface ConfiguredSubPlan {
   code: string;
@@ -62,7 +63,13 @@ export function AccountMembership() {
       }
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Membership could not be loaded.'); }
   };
-  useEffect(() => { void load(); }, [transport]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    void load();
+    reconcileReturnedOrderFromUrl(
+      (msg) => setNotice(msg),
+      () => { void load(); }
+    );
+  }, [transport]); // eslint-disable-line react-hooks/exhaustive-deps
   const perform = async (path: string, body: object, success: string) => {
     setBusy(true); setError(''); setNotice('');
     try {

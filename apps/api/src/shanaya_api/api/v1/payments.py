@@ -15,6 +15,7 @@ from shanaya_api.payments.service import (
     create_checkout_session,
     list_active_checkout_providers,
     process_provider_webhook,
+    reconcile_pending_order,
 )
 
 router = APIRouter(prefix="/payments", tags=["Payments and Checkout"])
@@ -177,12 +178,14 @@ async def list_my_orders(request: Request, identity=Depends(authenticated)):
 
 @router.get("/orders/{order_id}")
 async def get_my_order(order_id: UUID, request: Request, identity=Depends(authenticated)):
-    async with request.app.state.resources.sessions() as db:
+    async with request.app.state.resources.sessions() as db, db.begin():
         order = await db.scalar(
             select(PaymentOrder).where(PaymentOrder.id == order_id, PaymentOrder.user_id == identity.user_id)
         )
         if order is None:
             raise ApiError(404, "order_not_found", "Payment order not found.")
+        if order.status == "pending":
+            order = await reconcile_pending_order(db, request.app.state.settings, order)
         return {
             "id": str(order.id),
             "provider": order.provider,
