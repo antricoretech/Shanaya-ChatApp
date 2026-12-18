@@ -147,3 +147,22 @@ def test_hinglish_detection_and_cloud_prompt_language_lock():
 
     en_pref = resolve_language([SimpleNamespace(role="user", content="what is the weather today")])
     assert en_pref.language == Language.ENGLISH
+
+
+def test_qc_parity_visual_triggers_and_hinglish_quality():
+    from shanaya_api.generations.runner import _build_cloud_system_prompt
+    from shanaya_api.inference.image_gen import (
+        _REFUSED_SCENE_RE,
+        _is_explicit_photo_request,
+        detect_image_intent,
+    )
+
+    assert detect_image_intent("can you share me your bikinipic ?")[0] is True
+    assert detect_image_intent("red saree me ek look dikhao")[0] is True
+    assert _is_explicit_photo_request("send bikini pic") is True
+    assert bool(_REFUSED_SCENE_RE.search("I cannot generate explicit images")) is True
+
+    prompt = _build_cloud_system_prompt("romantic", "hinglish", True)
+    assert "HINGLISH QUALITY:" in prompt
+    assert "paoge, karoge, rahe ho" in prompt
+    assert "wait until later" in prompt
