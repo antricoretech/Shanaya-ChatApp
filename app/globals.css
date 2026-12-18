@@ -87,3 +87,62 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .animate-marquee-left{display:flex;width:max-content;animation:marqueeLeft 28s linear infinite;will-change:transform}
 .group:hover .animate-marquee-left,.group:focus-within .animate-marquee-left{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Admin Panel Light Theme Overrides (scoped exclusively under .admin-light) */
+.admin-light{background:#F8F5F1;color:#221A24;color-scheme:light}
+.admin-light [class*="bg-[#130f1a]"],
+.admin-light [class*="bg-[#140e1b]"],
+.admin-light [class*="bg-[#150f1d]"],
+.admin-light [class*="bg-[#150f1e]"],
+.admin-light [class*="bg-[#16101f]"],
+.admin-light [class*="bg-[#17131E]"],
+.admin-light [class*="bg-[#171020]"],
+.admin-light [class*="bg-[#191222]"],
+.admin-light [class*="bg-[#1a1523]"],
+.admin-light [class*="bg-[#1b1424]"],
+.admin-light [class*="bg-[#1d1527]"],
+.admin-light [class*="bg-[#1f1729]"],
+.admin-light [class*="bg-[#241b30]"],
+.admin-light [class*="bg-[#35253F]"]{background-color:#FFFFFF!important}
+.admin-light [class*="bg-[#171020]"],
+.admin-light [class*="bg-[#140e1b]"],
+.admin-light [class*="bg-[#150f1d]"],
+.admin-light [class*="bg-[#150f1e]"]{background-color:#F4EFE9!important}
+.admin-light input,.admin-light select,.admin-light textarea{background-color:#FBF9F6!important;border-color:#D9CEC3!important;color:#221A24!important}
+.admin-light [class*="bg-white/5"],
+.admin-light [class*="bg-white/10"]{background-color:rgba(34,26,36,.04)!important}
+.admin-light [class*="border-white/5"],
+.admin-light [class*="border-white/10"],
+.admin-light [class*="border-white/15"],
+.admin-light [class*="border-white/20"]{border-color:#E4DBD1!important}
+.admin-light .text-ivory,
+.admin-light [class*="text-[#FCF2F0]"],
+.admin-light [class*="text-[#F2EDE9]"]{color:#221A24!important}
+.admin-light .text-lavender,
+.admin-light [class*="text-lavender/"]{color:#5E4F61!important}
+.admin-light .text-champagne{color:#8B6428!important}
+.admin-light .text-blush{color:#9D174D!important}
+.admin-light [class*="text-emerald-300"],
+.admin-light [class*="text-emerald-400"]{color:#047857!important}
+.admin-light [class*="text-amber-300"],
+.admin-light [class*="text-amber-400"]{color:#B45309!important}
+.admin-light [class*="text-cyan-300"],
+.admin-light [class*="text-cyan-400"]{color:#0E7490!important}
+.admin-light [class*="text-purple-300"],
+.admin-light [class*="text-purple-400"]{color:#6D28D9!important}
+.admin-light [class*="text-rose-300"],
+.admin-light [class*="text-rose-400"]{color:#BE123C!important}
+.admin-light [class*="text-gray-300"],
+.admin-light [class*="text-gray-400"]{color:#4B5563!important}
+.admin-light input,.admin-light select,.admin-light textarea{color:#221A24!important}
+.admin-light input::placeholder,.admin-light textarea::placeholder{color:#857788!important}
+.admin-light button[class*="bg-gradient-to-"],
+.admin-light a[class*="bg-gradient-to-"],
+.admin-light button[class*="bg-blush"],
+.admin-light button[class*="bg-[#7e496a]"],
+.admin-light button[class*="bg-[#8F3557]"],
+.admin-light [class*="bg-gradient-to-r"][class*="from-[#7e496a]"]{color:#FFFFFF!important}
+.admin-light [class*="bg-gradient-to-r"][class*="from-[#7e496a]"] .text-ivory,
+.admin-light [class*="bg-gradient-to-r"][class*="from-[#7e496a]"] span,
+.admin-light [class*="bg-gradient-to-r"][class*="from-[#7e496a]"] svg{color:#FFFFFF!important}
+

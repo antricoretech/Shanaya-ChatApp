@@ -2,7 +2,39 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { LEGAL_POLICIES, LEGAL_POLICY_MAP } from '../../../lib/legal-policies';
+import { LEGAL_POLICIES, LEGAL_POLICY_MAP, type LegalPolicyDoc } from '../../../lib/legal-policies';
+
+export const dynamic = 'force-dynamic';
+
+async function loadDynamicPolicy(slug: string): Promise<LegalPolicyDoc | null> {
+  const apiBase =
+    process.env.SHANAYA_INTERNAL_API_BASE_URL ||
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+    'http://127.0.0.1:8000';
+  try {
+    const res = await fetch(`${apiBase.replace(/\/$/, '')}/v1/legal-policies/${encodeURIComponent(slug)}`, {
+      cache: 'no-store',
+    });
+    if (res.status === 404) return null;
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.slug && data.title) {
+        return {
+          slug: data.slug,
+          title: data.title,
+          subtitle: data.subtitle || '',
+          effectiveDate: data.effective_date || '2026-12-18',
+          version: data.version || 'v1.0',
+          operator: data.operator || 'Antricore Tech Ventures',
+          sections: Array.isArray(data.sections) ? data.sections : [],
+        };
+      }
+    }
+  } catch {
+    // Fallback to bundled policy doc when API is unavailable.
+  }
+  return LEGAL_POLICY_MAP[slug] || null;
+}
 
 export function generateStaticParams() {
   return LEGAL_POLICIES.map((p) => ({ slug: p.slug }));
@@ -14,7 +46,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const doc = LEGAL_POLICY_MAP[slug];
+  const doc = await loadDynamicPolicy(slug);
   if (!doc) return { title: 'Policy Not Found — Shanaya' };
   return {
     title: `${doc.title} — Shanaya`,
@@ -31,7 +63,7 @@ export async function generateMetadata({
 
 export default async function LegalPolicyPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const doc = LEGAL_POLICY_MAP[slug];
+  const doc = await loadDynamicPolicy(slug);
   if (!doc) notFound();
 
   return (

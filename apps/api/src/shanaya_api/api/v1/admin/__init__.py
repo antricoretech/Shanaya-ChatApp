@@ -9,6 +9,7 @@ from shanaya_api.api.v1.admin.dashboard import router as dashboard_router
 from shanaya_api.api.v1.admin.health import router as health_router
 from shanaya_api.api.v1.admin.jobs import router as jobs_router
 from shanaya_api.api.v1.admin.knowledge import router as knowledge_router
+from shanaya_api.api.v1.admin.legal import router as legal_router
 from shanaya_api.api.v1.admin.operators import router as operators_router
 from shanaya_api.api.v1.admin.persona import router as persona_router
 from shanaya_api.api.v1.admin.seo import router as seo_router
@@ -26,6 +27,7 @@ router.include_router(admin_credits_router)
 router.include_router(knowledge_router)
 router.include_router(persona_router)
 router.include_router(seo_router)
+router.include_router(legal_router)
 router.include_router(settings_router)
 router.include_router(jobs_router)
 router.include_router(health_router)
