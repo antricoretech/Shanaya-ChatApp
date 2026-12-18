@@ -210,47 +210,77 @@ export function MomentsLanding() {
         <>
           {/* Featured Collection Hero */}
           {featuredCollection && (
-            <section aria-label="Featured collection" className="overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-              <div className="grid grid-cols-1 md:grid-cols-[1.1fr_1fr]">
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-black md:aspect-auto md:min-h-[320px]">
+            <section aria-label="Featured collection" className="overflow-hidden rounded-[26px] border border-[var(--border)] bg-gradient-to-br from-[var(--surface)] via-[var(--surface)] to-[var(--raised)]/60 shadow-sm">
+              <div className="grid grid-cols-1 md:grid-cols-[0.95fr_1.05fr]">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--raised)] md:aspect-auto md:h-[340px] lg:h-[360px]">
                   {featuredCollection.cover_image_url ? (
                     <img
                       src={featuredCollection.cover_image_url}
                       alt={featuredCollection.title}
-                      className="h-full w-full object-cover object-top"
+                      className="h-full w-full object-cover object-[50%_16%]"
                     />
                   ) : (
                     <div className="grid h-full w-full place-items-center bg-[var(--raised)] text-[var(--muted)]">
                       <FolderHeart size={36} />
                     </div>
                   )}
-                  <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-black/60 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-200 backdrop-blur">
+                  <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-[#17131E]/75 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-200 backdrop-blur-sm">
                     <Sparkles size={11} />
                     <span>Featured Collection</span>
                   </span>
                 </div>
 
-                <div className="flex flex-col justify-between gap-5 p-6 sm:p-8">
+                <div className="flex flex-col justify-between gap-4 p-5 sm:p-6 lg:p-7">
                   <div className="space-y-2.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
+                      Curated Vault &middot; Editorial Drop
+                    </p>
                     <h2 className="font-serif text-2xl font-semibold text-[var(--text)] sm:text-3xl">
                       {featuredCollection.title}
                     </h2>
-                    <p className="text-sm leading-relaxed text-[var(--muted)]">
+                    <p className="text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
                       {featuredCollection.description}
                     </p>
-                    <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-[var(--muted)]">
-                      <span className="inline-flex items-center gap-1">
-                        <ImageIcon size={13} className="text-[var(--accent)]" />
+                    <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-medium text-[var(--text)]">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)]/70 px-3 py-1">
+                        <ImageIcon size={12} className="text-[var(--accent)]" />
                         {featuredCollection.photo_count} photos
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Film size={13} className="text-[var(--accent)]" />
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)]/70 px-3 py-1">
+                        <Film size={12} className="text-[var(--accent)]" />
                         {featuredCollection.video_count} videos
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)]/70 px-3 py-1 text-[var(--muted)]">
+                        Permanent Vault Access
                       </span>
                     </div>
                   </div>
 
-                  <div>
+                  {latest.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+                        Latest highlights
+                      </p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {latest.slice(0, 3).map((preview, idx) => (
+                          <button
+                            key={preview.id}
+                            type="button"
+                            onClick={() => setViewerIndex(idx)}
+                            className="group/thumb relative aspect-[4/3] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--raised)]"
+                          >
+                            <img
+                              src={preview.image_url}
+                              alt={preview.title}
+                              className="h-full w-full object-cover object-[50%_18%] transition duration-300 group-hover/thumb:scale-105"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
                     <Link
                       href={`/moments/collections/${encodeURIComponent(featuredCollection.slug)}`}
                       onClick={rememberScroll}
@@ -258,6 +288,12 @@ export function MomentsLanding() {
                     >
                       <span>Explore collection</span>
                       <ArrowRight size={14} />
+                    </Link>
+                    <Link
+                      href="/chat"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-xs font-medium text-[var(--text)] transition hover:border-[var(--accent)]"
+                    >
+                      <span>Ask Shanaya</span>
                     </Link>
                   </div>
                 </div>
@@ -284,13 +320,13 @@ export function MomentsLanding() {
                     onClick={rememberScroll}
                     className="group overflow-hidden rounded-[22px] border border-[var(--border)] bg-[var(--surface)] shadow-sm transition hover:border-[var(--accent)]"
                   >
-                    <div className="aspect-[16/10] w-full overflow-hidden bg-black">
+                    <div className="relative aspect-[5/4] w-full overflow-hidden bg-[var(--raised)]">
                       {col.cover_image_url ? (
                         <img
                           src={col.cover_image_url}
                           alt={col.title}
                           loading="lazy"
-                          className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105"
+                          className="h-full w-full object-cover object-[50%_18%] transition duration-300 group-hover:scale-105"
                         />
                       ) : (
                         <div className="grid h-full w-full place-items-center bg-[var(--raised)] text-[var(--muted)]">
