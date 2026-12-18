@@ -555,7 +555,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
 
   const handleLike = async (post: DiscoverFeedPost) => {
     if (!authenticated) {
-      setAuthNotice('Sign in to like Discover posts and sync across devices.');
+      setAuthNotice('Please sign in to like this post.');
       return;
     }
     if (pendingLikes[post.id]) return;
@@ -592,7 +592,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
 
   const handleSave = async (post: DiscoverFeedPost) => {
     if (!authenticated) {
-      setAuthNotice('Sign in to save Discover looks to your collection.');
+      setAuthNotice('Please sign in to save this post.');
       return;
     }
     if (pendingSaves[post.id]) return;
@@ -661,11 +661,6 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
             </button>
           ))}
         </div>
-        {filtered.length > 0 && (
-          <span className="hidden rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-[11px] font-medium text-[var(--muted)] md:inline-flex">
-            {Math.min(activeSlide + 1, filtered.length)} / {filtered.length}
-          </span>
-        )}
       </div>
 
       {authNotice && (
