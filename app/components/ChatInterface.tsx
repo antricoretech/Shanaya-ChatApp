@@ -127,7 +127,6 @@ export function ChatInterface() {
             <ArrowUp size={18}/>
           </button>
         </form>
-        <p className="mt-1.5 text-center text-[10px] text-lavender/60">Guest preview · Sign in to save your conversations</p>
       </div>
     </div>
   );
