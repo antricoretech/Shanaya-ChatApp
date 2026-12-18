@@ -241,11 +241,14 @@ def infer(text):
     hi_cues = sum(
         bool(re.search(p, text, re.IGNORECASE))
         for p in [
-            r"\b(?:mujhe|tumhe|aapko|meri|mera)\b",
-            r"\b(?:hai|hain|hoon|hun)\b",
-            r"\b(?:kya|kaise|bahut|pasand)\b",
+            r"\b(?:mujhe|mujhse|tumhe|tumko|tumhara|tumhari|tumhare|aapko|meri|mera|mere|tera|teri|tere|tum|main|apna|apni)\b",
+            r"\b(?:hai|hain|hoon|hun|raha|rahi|rahe)\b",
+            r"\b(?:kya|kaise|kaisi|kahan|kyu|kyun|kab|bahut|pasand|abhi|kuch|nahi|haan|acha|accha|theek)\b",
+            r"\b(?:karna|karo|karti|karta|batao|btao|dikhao|bhejo|chahiye|bolna|bolo|milna|lagta|lagti|pyaar|yaar|jaan)\b",
         ]
     )
+    if hi_cues >= 1 and re.search(r"\b(?:he|ho|tha|thi|na)\b", text, re.IGNORECASE):
+        hi_cues += 1
     if gu_cues >= 2 and not hi_cues:
         return Language.GUJARATI
     if hi_cues >= 2 and not gu_cues:
