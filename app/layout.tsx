@@ -49,9 +49,9 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: globalCfg.meta_description,
     keywords: globalCfg.keywords?.length ? globalCfg.keywords : undefined,
-    authors: [{ name: siteName }],
-    creator: siteName,
-    publisher: siteName,
+    authors: [{ name: 'Antricore Tech Ventures', url: 'https://antricore.in' }],
+    creator: 'Antricore Tech Ventures',
+    publisher: 'Antricore Tech Ventures',
     alternates: {
       canonical: globalCfg.canonical_path || '/',
     },
@@ -121,12 +121,21 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         description:
           'A private space for personal conversations, exclusive Moments, and curated Discover reels with Shanaya Mehra.',
         inLanguage: ['en', 'hi', 'gu', 'mr', 'pa'],
+        publisher: {
+          '@id': 'https://antricore.in/#organization',
+        },
       },
       {
         '@type': 'Organization',
-        name: 'Shanaya',
-        url: siteUrl,
+        '@id': 'https://antricore.in/#organization',
+        name: 'Antricore Tech Ventures',
+        url: 'https://antricore.in',
         logo: `${siteUrl}/icon-512.png`,
+        brand: {
+          '@type': 'Brand',
+          name: 'Shanaya',
+          url: siteUrl,
+        },
       },
       {
         '@type': 'Person',

@@ -375,6 +375,12 @@ export function buildRouteJsonLd(cfg: SeoConfig): Record<string, any> {
       description: cfg.meta_description,
       inLanguage: 'en-IN',
       keywords: (cfg.tags || cfg.keywords || []).join(', '),
+      publisher: {
+        '@type': 'Organization',
+        '@id': 'https://antricore.in/#organization',
+        name: 'Antricore Tech Ventures',
+        url: 'https://antricore.in',
+      },
       ...(cfg.schema_type === 'ProfilePage'
         ? {
             mainEntity: {
