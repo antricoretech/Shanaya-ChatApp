@@ -826,7 +826,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
                   />
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold text-[var(--text)]">Shanaya Mehra</p>
-                    <p className="truncate text-[10px] text-[var(--muted)]">AI Companion · Visual Journal</p>
+                    <p className="truncate text-[10px] text-[var(--muted)]">South Delhi · Visual Journal</p>
                   </div>
                 </div>
                 <Link

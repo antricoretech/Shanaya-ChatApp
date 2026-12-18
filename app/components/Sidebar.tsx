@@ -62,7 +62,7 @@ export function Sidebar({ active }: { active: Page }) {
         <p className="mt-2 text-xs leading-relaxed text-muted">Explore new Moments and stories with Shanaya.</p>
         <Link href="/membership" className="mt-4 inline-block text-sm font-semibold text-accent">View membership →</Link>
       </div>
-      <p className="mt-5 hidden text-center text-[10px] tracking-[0.16em] text-muted min-[1100px]:block">SHANAYA · DIGITAL COMPANION</p>
+      <p className="mt-5 hidden text-center text-[10px] tracking-[0.16em] text-muted min-[1100px]:block">SHANAYA · YOUR PRIVATE WORLD</p>
     </aside>
   );
 }

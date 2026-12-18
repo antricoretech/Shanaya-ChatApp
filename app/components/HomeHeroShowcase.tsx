@@ -86,7 +86,7 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/80 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] font-medium text-text">
               <Sparkles size={12} className="text-accent" />
-              {personaProfile.city} · Digital Companion
+              {personaProfile.city} · Resort Wear Designer
             </span>
             <span className="hidden sm:inline-block rounded-full border border-border bg-surface/70 px-3 py-1 text-[11px] font-medium text-accent">
               {badgeText}
