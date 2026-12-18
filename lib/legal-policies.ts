@@ -15,8 +15,8 @@ export interface LegalPolicyDoc {
 }
 
 export const POLICY_OPERATOR = 'Antricore (Shanaya App Operator — Pending Final Legal Entity & Address Sign-Off)';
-export const POLICY_EFFECTIVE_DATE = '2026-12-18 (Draft for Owner Approval)';
-export const POLICY_VERSION = 'v1.0-draft';
+export const POLICY_EFFECTIVE_DATE = '2026-12-18';
+export const POLICY_VERSION = 'v1.0';
 
 export const LEGAL_POLICIES: LegalPolicyDoc[] = [
   {
