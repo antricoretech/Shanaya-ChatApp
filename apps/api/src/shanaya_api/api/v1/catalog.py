@@ -805,9 +805,14 @@ async def release_asset(release_id: UUID, request: Request):
 
 @router.get("/chat/welcome-prompt")
 async def get_chat_welcome_prompt(request: Request):
+    from datetime import datetime, timezone
     from fastapi.responses import JSONResponse
+    from sqlalchemy import or_
     from shanaya_api.chat_welcome import get_hourly_welcome_prompt
     from shanaya_api.discover_feed import load_discover_posts
+
+    # Existing Moments before 2026-12-19 00:00 IST are all eligible; from today onwards only Free Moments
+    moment_free_cutoff_utc = datetime(2026, 12, 18, 18, 30, 0, tzinfo=timezone.utc)
 
     payload = get_hourly_welcome_prompt()
     discover_imgs: list[str] = []
@@ -821,7 +826,7 @@ async def get_chat_welcome_prompt(request: Request):
             candidate = urls[0] if urls and post.get("kind", "photo") == "photo" else post.get("poster_url")
             if candidate and candidate not in discover_imgs:
                 discover_imgs.append(str(candidate))
-            if len(discover_imgs) >= 18:
+            if len(discover_imgs) >= 36:
                 break
     except Exception:
         pass
@@ -834,27 +839,30 @@ async def get_chat_welcome_prompt(request: Request):
                     .where(
                         CatalogMedia.status == "published",
                         CatalogMedia.kind == "photo",
-                        CatalogMedia.required_plan == "Free",
+                        or_(
+                            CatalogMedia.created_at < moment_free_cutoff_utc,
+                            CatalogMedia.required_plan == "Free",
+                        ),
                     )
                     .order_by(CatalogMedia.created_at.desc())
-                    .limit(18)
+                    .limit(36)
                 )
             ).all()
             moment_imgs = [f"/api/v1/media/{mid}/asset?variant=preview" for mid in rows]
     except Exception:
         pass
 
-    # Interleave latest Discover and Free Moments photos so newly added images appear immediately
+    # Interleave latest Discover and eligible Moments photos
     collage: list[str] = []
     for idx in range(max(len(discover_imgs), len(moment_imgs))):
         if idx < len(discover_imgs):
             collage.append(discover_imgs[idx])
         if idx < len(moment_imgs):
             collage.append(moment_imgs[idx])
-        if len(collage) >= 24:
+        if len(collage) >= 48:
             break
 
-    payload["collage_images"] = collage[:24]
+    payload["collage_images"] = collage[:48]
     return JSONResponse(
         content=payload,
         headers={"Cache-Control": "no-store"},

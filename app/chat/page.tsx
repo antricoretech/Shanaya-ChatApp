@@ -66,17 +66,17 @@ export default function ChatPage() {
     };
   }, [loading, user]);
 
-  // Build 3 staggered rows of 8 tiles each (doubled for seamless marquee loop)
+  // Partition unique images strictly across 3 disjoint rows (zero cross-row repetition)
   const mosaicRows = useMemo(() => {
     if (collageImages.length === 0) return [];
-    const perRow = 8;
-    return [0, 1, 2].map((rowIdx) => {
-      const offset = (rowIdx * 4) % collageImages.length;
-      const base = Array.from(
-        { length: perRow },
-        (_, i) => collageImages[(offset + i) % collageImages.length]
-      );
-      return [...base, ...base];
+    const unique = Array.from(new Set(collageImages));
+    const buckets: string[][] = [[], [], []];
+    unique.forEach((src, idx) => {
+      buckets[idx % 3].push(src);
+    });
+    return buckets.map((bucket) => {
+      const row = bucket.length > 0 ? bucket : unique;
+      return [...row, ...row];
     });
   }, [collageImages]);
 
@@ -114,7 +114,7 @@ export default function ChatPage() {
               {rowTiles.map((src, idx) => (
                 <div
                   key={`${rowIdx}-${idx}-${src}`}
-                  className="aspect-[3/4] w-28 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#23182e] shadow-md sm:w-32 md:w-36"
+                  className="aspect-[3/4] w-32 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#23182e] shadow-md sm:w-36 md:w-40"
                 >
                   <img
                     src={src}
