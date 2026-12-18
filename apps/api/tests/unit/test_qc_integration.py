@@ -124,3 +124,26 @@ def test_canonical_shanaya_mehra_profile_in_prompt():
         "IST",
     ):
         assert expected in prompt
+
+
+def test_hinglish_detection_and_cloud_prompt_language_lock():
+    from types import SimpleNamespace
+    from shanaya_api.generations.runner import _build_cloud_system_prompt
+    from shanaya_api.persona.language import Language, Script, resolve_language
+
+    pref = resolve_language([SimpleNamespace(role="user", content="kiss karna he tumhe")])
+    assert pref.language == Language.HINDI
+    assert pref.script == Script.LATIN
+
+    prompt = _build_cloud_system_prompt(
+        "romantic",
+        "auto",
+        False,
+        detected_lang=pref.language.value,
+        detected_script=pref.script.value,
+    )
+    assert "ACTIVE LANGUAGE LOCK" in prompt
+    assert "Hinglish" in prompt
+
+    en_pref = resolve_language([SimpleNamespace(role="user", content="what is the weather today")])
+    assert en_pref.language == Language.ENGLISH

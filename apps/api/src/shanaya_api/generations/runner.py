@@ -59,7 +59,13 @@ async def can_deliver(resources, settings, identity):
         )
 
 
-def _build_cloud_system_prompt(mode_label: str, lang_pref_val: str | None, wants_image: bool) -> str:
+def _build_cloud_system_prompt(
+    mode_label: str,
+    lang_pref_val: str | None,
+    wants_image: bool,
+    detected_lang: str | None = None,
+    detected_script: str | None = None,
+) -> str:
     """Build the unified Shanaya Mehra persona system prompt for cloud_api chat turns."""
     ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
     ist_label = ist_now.strftime("%A, %I:%M %p IST")
@@ -68,6 +74,24 @@ def _build_cloud_system_prompt(mode_label: str, lang_pref_val: str | None, wants
         if lang_pref_val and lang_pref_val != "auto"
         else ""
     )
+    is_hinglish = lang_pref_val == "hinglish" or (
+        (not lang_pref_val or lang_pref_val == "auto")
+        and (detected_lang == "hinglish" or (detected_lang == "hi" and detected_script == "latin"))
+    )
+    if is_hinglish:
+        active_lang_rule = (
+            "\n\nACTIVE LANGUAGE LOCK: The user is chatting in Hinglish (Hindi written in Roman/Latin script). "
+            "You MUST reply in natural, conversational Romanized Hinglish (e.g., 'Haan bilkul...', 'Tumhare saath...', 'kar rahi hoon')—"
+            "do NOT reply in pure English or Devanagari script."
+        )
+    elif (not lang_pref_val or lang_pref_val == "auto") and detected_lang and detected_lang not in ("und", "en"):
+        script_part = f" ({detected_script} script)" if detected_script and detected_script != "contextual" else ""
+        active_lang_rule = (
+            f"\n\nACTIVE LANGUAGE LOCK: The user is chatting in language '{detected_lang}'{script_part}. "
+            "You MUST reply naturally in that same language and script."
+        )
+    else:
+        active_lang_rule = ""
     prompt = (
         "CANONICAL IDENTITY (ALWAYS CONSISTENT FOR EVERY USER & CHAT):\n"
         "- Full Name: Shanaya Mehra (22 years old, Birthday: 14 November, Scorpio; real Indian woman with a Playful & Teasing yet warm, confident flavor)\n"
@@ -103,6 +127,7 @@ def _build_cloud_system_prompt(mode_label: str, lang_pref_val: str | None, wants
         "Spanish: contenta/lista; French: prête/heureuse; Urdu: کر رہی ہوں).\n\n"
         "REPLY FORMAT: Send ONE natural, expressive WhatsApp-style reply (1 to 2 complete sentences, ~12 to 32 words, "
         "single short paragraph—NO multiple paragraphs). Never reply with just 1-3 words or an unfinished fragment."
+        + active_lang_rule
     )
     if mode_label == "adult_intimacy":
         prompt += (
@@ -260,7 +285,24 @@ async def private_generate(
         style_name = getattr(getattr(assembly, "decision", None), "style", None)
         mode_label = style_name.value if style_name else "romantic"
         lang_pref_val = getattr(snapshot, "language_preference", "auto")
-        qc_system = _build_cloud_system_prompt(mode_label, lang_pref_val, wants_image)
+        detected_lang = None
+        detected_script = None
+        try:
+            from shanaya_api.persona.language import resolve_language
+            _resolved_lang = resolve_language(snapshot.messages)
+            if _resolved_lang and _resolved_lang.language:
+                detected_lang = _resolved_lang.language.value
+            if _resolved_lang and _resolved_lang.script:
+                detected_script = _resolved_lang.script.value
+        except Exception:
+            pass
+        qc_system = _build_cloud_system_prompt(
+            mode_label,
+            lang_pref_val,
+            wants_image,
+            detected_lang=detected_lang,
+            detected_script=detected_script,
+        )
         updated_sys = assembly.messages[0].model_copy(update={"content": qc_system})
         assembly = _dc_replace(assembly, messages=(updated_sys,) + assembly.messages[1:])
 
