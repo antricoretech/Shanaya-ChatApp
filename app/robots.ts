@@ -13,7 +13,7 @@ const DISALLOWED_PATHS = [
   '/reactivate',
 ];
 
-const PUBLIC_PATHS = ['/', '/home', '/discover', '/moments', '/chat', '/membership'];
+const PUBLIC_PATHS = ['/', '/home', '/discover', '/moments', '/chat', '/membership', '/credits', '/legal'];
 
 const AI_CRAWLERS = [
   'OAI-SearchBot',

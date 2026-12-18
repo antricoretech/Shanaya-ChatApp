@@ -1,6 +1,21 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, FileText } from 'lucide-react';
 import { LEGAL_POLICIES } from '../../lib/legal-policies';
+
+export const metadata: Metadata = {
+  title: 'Legal & Support Center — Shanaya',
+  description:
+    'Read Shanaya Terms and Conditions, Privacy Policy, Refund & Cancellation Policy, Digital Delivery, Billing, and Support information.',
+  alternates: { canonical: '/legal' },
+  openGraph: {
+    title: 'Legal & Support Center — Shanaya',
+    description:
+      'Policies, billing rules, privacy standards, and support information for Shanaya.',
+    url: '/legal',
+    type: 'website',
+  },
+};
 
 export default function LegalIndexPage() {
   return (

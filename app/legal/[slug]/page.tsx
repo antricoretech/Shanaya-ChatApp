@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ShieldAlert, ShieldCheck } from 'lucide-react';
@@ -5,6 +6,27 @@ import { LEGAL_POLICIES, LEGAL_POLICY_MAP } from '../../../lib/legal-policies';
 
 export function generateStaticParams() {
   return LEGAL_POLICIES.map((p) => ({ slug: p.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const doc = LEGAL_POLICY_MAP[slug];
+  if (!doc) return { title: 'Policy Not Found — Shanaya' };
+  return {
+    title: `${doc.title} — Shanaya`,
+    description: doc.subtitle,
+    alternates: { canonical: `/legal/${doc.slug}` },
+    openGraph: {
+      title: `${doc.title} — Shanaya`,
+      description: doc.subtitle,
+      url: `/legal/${doc.slug}`,
+      type: 'article',
+    },
+  };
 }
 
 export default async function LegalPolicyPage({ params }: { params: Promise<{ slug: string }> }) {
