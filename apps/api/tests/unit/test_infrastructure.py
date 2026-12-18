@@ -132,4 +132,5 @@ def test_empty_metadata_and_single_baseline_revision():
         {"0026_user_appearance_theme"},
         {"0027_discover_user_interactions"},
         {"0028_moment_collections"},
+        {"0029_reconcile_v2_indexes"},
     )
