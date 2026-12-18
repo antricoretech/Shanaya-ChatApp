@@ -20,6 +20,7 @@ import {
 import dynamic from 'next/dynamic';
 import { useAuth } from '../../lib/auth-context';
 import type { CreditPack, CreditSummary, CreditTransaction } from '../../lib/api/credits-client';
+import { reconcileReturnedOrderFromUrl } from '../../lib/payments-checkout';
 
 const PurchaseReviewModal = dynamic(
   () => import('../components/PurchaseReviewModal').then((m) => m.PurchaseReviewModal),
@@ -102,6 +103,14 @@ export default function CreditsPage() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (!user) return;
+    reconcileReturnedOrderFromUrl(
+      (msg) => setMessage(msg),
+      () => { void loadAll(); }
+    );
+  }, [user, loadAll]);
 
   const handleUnlockContentPack = async (packId: string) => {
     if (!user || unlockingPackId) return;

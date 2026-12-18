@@ -106,3 +106,13 @@ async def test_cashfree_webhook_signature_valid_and_invalid():
             raw_body=raw,
         )
     assert exc.value.status == 401
+
+
+def test_cashfree_build_order_meta_return_and_notify_urls():
+    meta_prod = CashfreeAdapter._build_order_meta("https://shanaya.quietchat.in/credits?tab=packs", "ord-123")
+    assert meta_prod["return_url"] == "https://shanaya.quietchat.in/credits?tab=packs&order_id=ord-123"
+    assert meta_prod["notify_url"] == "https://shanaya.quietchat.in/api/v1/payments/webhooks/cashfree"
+
+    meta_local = CashfreeAdapter._build_order_meta("http://localhost:3000/membership", "ord-456")
+    assert meta_local["return_url"] == "http://localhost:3000/membership?order_id=ord-456"
+    assert "notify_url" not in meta_local

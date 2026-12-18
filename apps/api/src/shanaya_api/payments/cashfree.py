@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import json
 from typing import Any
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
 
@@ -15,6 +16,17 @@ from shanaya_api.payments.base import CheckoutSessionResult, ProviderCredentials
 
 class CashfreeAdapter:
     provider_name = "cashfree"
+
+    @staticmethod
+    def _build_order_meta(return_url: str, internal_order_id: str) -> dict[str, str]:
+        parts = urlsplit(return_url)
+        query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != "order_id"]
+        query.append(("order_id", internal_order_id))
+        safe_return = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
+        meta: dict[str, str] = {"return_url": safe_return}
+        if parts.scheme == "https" and parts.netloc:
+            meta["notify_url"] = f"{parts.scheme}://{parts.netloc}/api/v1/payments/webhooks/cashfree"
+        return meta
 
     @staticmethod
     def _base_url(mode: str) -> str:
@@ -73,7 +85,7 @@ class CashfreeAdapter:
                         "customer_email": customer_email or "member@shanaya.app",
                         "customer_phone": "9999999999",
                     },
-                    "order_meta": {"return_url": f"{return_url}?order_id={internal_order_id}"},
+                    "order_meta": self._build_order_meta(return_url, internal_order_id),
                 },
             )
         if resp.status_code not in (200, 201):
@@ -142,4 +154,51 @@ class CashfreeAdapter:
             currency=order_obj.get("order_currency"),
             fee_minor=None,
             summary={"type": event_type, "order_id": internal_order_id},
+        )
+
+    async def fetch_order_status(
+        self,
+        creds: ProviderCredentials,
+        *,
+        internal_order_id: str,
+    ) -> WebhookEventResult | None:
+        """Query Cashfree PG v3 GET /orders/{order_id} to reconcile pending orders."""
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                resp = await client.get(
+                    f"{self._base_url(creds.mode)}/orders/{internal_order_id}",
+                    headers={
+                        "x-client-id": creds.merchant_or_client_id,
+                        "x-client-secret": creds.secret,
+                        "x-api-version": "2023-08-01",
+                    },
+                )
+            if resp.status_code != 200:
+                return None
+            data: dict[str, Any] = resp.json()
+        except Exception:
+            return None
+
+        order_status = str(data.get("order_status") or "").upper()
+        outcome = "ignored"
+        if order_status == "PAID":
+            outcome = "paid"
+        elif order_status in {"EXPIRED", "TERMINATED", "TERMINATION_REQUESTED"}:
+            outcome = "cancelled"
+
+        amount_minor = None
+        if data.get("order_amount") is not None:
+            amount_minor = int(round(float(data["order_amount"]) * 100))
+
+        return WebhookEventResult(
+            event_id=f"RECONCILE:{internal_order_id}:{order_status}",
+            event_type=f"ORDER_STATUS_{order_status}",
+            outcome=outcome,
+            order_id=internal_order_id,
+            provider_order_id=str(data.get("cf_order_id") or internal_order_id),
+            provider_payment_id=None,
+            amount_minor=amount_minor,
+            currency=data.get("order_currency"),
+            fee_minor=None,
+            summary={"type": f"ORDER_STATUS_{order_status}", "order_id": internal_order_id},
         )
