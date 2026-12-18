@@ -26,8 +26,38 @@ async def list_jobs(request: Request, admin: AdminIdentity = Depends(require_adm
 
         outbox_count = (await db.scalar(select(func.count(EmailOutbox.id)))) or 0
 
+        from datetime import datetime
+        from shanaya_api.discover_daily import IST, compute_daily_ist_slots
+        from shanaya_api.runtime_settings import build_effective_settings
+
+        effective, _ = await build_effective_settings(request.app.state.settings, db)
+        now_ist = datetime.now(IST)
+        today_ist = now_ist.strftime("%Y-%m-%d")
+        posts_per_day = int(getattr(effective, "discover_daily_posts_per_day", 3) or 3)
+        interval_hours = int(getattr(effective, "discover_daily_interval_hours", 6) or 6)
+        start_time_ist = str(getattr(effective, "discover_daily_start_time_ist", "00:15") or "00:15")
+        slots = compute_daily_ist_slots(start_time_ist, posts_per_day, interval_hours, ref_ist=now_ist)
+        completed_raw = getattr(effective, "discover_daily_completed_slots_ist", [])
+        completed_today = [
+            str(item)
+            for item in (completed_raw if isinstance(completed_raw, list) else [])
+            if str(item).startswith(f"{today_ist}#")
+        ]
+
         return {
             "outbox_unsent_count": outbox_count,
+            "discover_daily": {
+                "enabled": bool(
+                    getattr(effective, "discover_daily_enabled", False)
+                    and getattr(effective, "ai_gen_discover_enabled", True)
+                ),
+                "posts_per_day": posts_per_day,
+                "interval_hours": interval_hours,
+                "start_time_ist": start_time_ist,
+                "last_run_ist": str(getattr(effective, "discover_daily_last_run_ist", "") or ""),
+                "completed_slots_today": completed_today,
+                "slots_ist": [s.strftime("%I:%M %p IST") for s in slots],
+            },
             "reminders": [
                 {
                     "id": str(rem.id),
