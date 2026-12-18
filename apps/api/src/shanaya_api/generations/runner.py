@@ -81,8 +81,8 @@ def _build_cloud_system_prompt(
     if is_hinglish:
         active_lang_rule = (
             "\n\nACTIVE LANGUAGE LOCK: The user is chatting in Hinglish (Hindi written in Roman/Latin script). "
-            "You MUST reply in natural, conversational Romanized Hinglish (e.g., 'Haan bilkul...', 'Tumhare saath...', 'kar rahi hoon')—"
-            "do NOT reply in pure English or Devanagari script."
+            "You MUST reply ONLY in natural, conversational Romanized Hinglish (e.g., 'Haan bilkul...', 'Tumhare saath...', 'kar rahi hoon')—"
+            "do NOT reply in pure English sentences or Devanagari script, even if an earlier message in the chat used English."
         )
     elif (not lang_pref_val or lang_pref_val == "auto") and detected_lang and detected_lang not in ("und", "en"):
         script_part = f" ({detected_script} script)" if detected_script and detected_script != "contextual" else ""
