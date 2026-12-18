@@ -1251,6 +1251,140 @@ async def trigger_daily_discover_now(
     return post
 
 
+class AdminMomentDailyConfigInput(BaseModel):
+    enabled: bool | None = None
+    schedule_time_ist: str | None = Field(default=None, max_length=10)
+    interval_days: int | None = Field(default=None, ge=1, le=14)
+
+
+class AdminMomentDailyGenerateInput(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    prompt: str | None = Field(default=None, max_length=1000)
+    collection: str | None = Field(default=None, max_length=80)
+    required_plan: str | None = Field(default=None, max_length=30)
+    aspect_ratio: str | None = Field(default=None, max_length=10)
+
+
+@router.get("/moments/daily-status")
+async def get_daily_moments_status(
+    request: Request,
+    admin: AdminIdentity = Depends(require_admin("moments:read")),
+):
+    from shanaya_api.discover_daily import IST, _get_setting_value
+    from shanaya_api.moments_daily import ensure_upcoming_moment_releases
+    from shanaya_api.runtime_settings import build_effective_settings
+
+    async with request.app.state.resources.sessions() as db, db.begin():
+        effective, _ = await build_effective_settings(request.app.state.settings, db)
+        enabled = bool(getattr(effective, "moment_daily_enabled", True))
+        schedule_time_ist = str(getattr(effective, "moment_schedule_time_ist", "09:00") or "09:00")
+        interval_days = int(getattr(effective, "moment_schedule_interval_days", 1) or 1)
+        last_run = await _get_setting_value(db, effective, "moment_daily_last_run_ist", None)
+        upcoming = await ensure_upcoming_moment_releases(db, effective, count=3) if enabled else list(
+            (
+                await db.scalars(
+                    select(Release)
+                    .where(Release.status == "scheduled")
+                    .order_by(Release.release_at.asc(), Release.id.asc())
+                    .limit(3)
+                )
+            ).all()
+        )
+        return {
+            "enabled": enabled,
+            "schedule_time_ist": schedule_time_ist,
+            "interval_days": interval_days,
+            "last_run_ist": last_run,
+            "upcoming_releases": [
+                {
+                    "id": str(rel.id),
+                    "title": rel.title,
+                    "category": rel.category,
+                    "required_plan": rel.required_plan,
+                    "release_at": rel.release_at.isoformat(),
+                    "release_ist": rel.release_at.astimezone(IST).strftime("%d %b %Y, %I:%M %p IST"),
+                }
+                for rel in upcoming
+            ],
+        }
+
+
+@router.put("/moments/daily-config")
+async def update_daily_moments_config(
+    request: Request,
+    payload: AdminMomentDailyConfigInput,
+    admin: AdminIdentity = Depends(require_admin("moments:write")),
+):
+    from shanaya_api.discover_daily import _set_setting_value
+    from shanaya_api.runtime_settings import apply_runtime_settings_to_app
+
+    async with request.app.state.resources.sessions() as db, db.begin():
+        mapping = {
+            "moment_daily_enabled": payload.enabled,
+            "moment_schedule_time_ist": payload.schedule_time_ist.strip() if payload.schedule_time_ist else None,
+            "moment_schedule_interval_days": payload.interval_days,
+        }
+        updated_keys = []
+        for key, value in mapping.items():
+            if value is not None:
+                await _set_setting_value(db, key, value)
+                updated_keys.append(key)
+        await apply_runtime_settings_to_app(request.app, db)
+        await log_admin_action(
+            db,
+            admin,
+            "moment_daily_config_update",
+            "runtime_settings",
+            "moments_schedule",
+            {"updated_keys": updated_keys},
+            request,
+        )
+    return await get_daily_moments_status(request, admin)
+
+
+@router.post("/moments/generate-now")
+async def trigger_daily_moment_now(
+    request: Request,
+    payload: AdminMomentDailyGenerateInput | None = Body(default=None),
+    admin: AdminIdentity = Depends(require_admin("moments:write")),
+):
+    from shanaya_api.moments_daily import generate_and_publish_moment_drop
+
+    async with request.app.state.resources.sessions() as db, db.begin():
+        next_scheduled = (
+            await db.scalar(
+                select(Release)
+                .where(Release.status == "scheduled")
+                .order_by(Release.release_at.asc(), Release.id.asc())
+                .limit(1)
+            )
+        )
+        result = await generate_and_publish_moment_drop(
+            db,
+            request.app.state.settings,
+            release=next_scheduled if not (payload and (payload.title or payload.prompt)) else None,
+            custom_title=payload.title if payload else None,
+            custom_prompt=payload.prompt if payload else None,
+            required_plan=payload.required_plan if payload else None,
+            collection_name=payload.collection if payload else None,
+            aspect_ratio=payload.aspect_ratio if payload else None,
+        )
+        await log_admin_action(
+            db,
+            admin,
+            "moment_daily_generate",
+            "catalog_media",
+            result["media_id"],
+            {
+                "title": result["title"],
+                "provider_used": result.get("provider_used"),
+                "release_id": result.get("release_id"),
+            },
+            request,
+        )
+    return result
+
+
 @router.post("/discover/posts")
 async def create_admin_discover_post(
     request: Request,

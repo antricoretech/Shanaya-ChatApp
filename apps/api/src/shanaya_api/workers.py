@@ -151,6 +151,7 @@ async def run(once=False):
                 from shanaya_api.catalog_jobs import schedule_release_reminders
                 from shanaya_api.discover_daily import maybe_run_daily_discover_job, maybe_run_daily_discover_likes_job
                 from shanaya_api.generations.service import reap
+                from shanaya_api.moments_daily import maybe_run_daily_moment_job
                 from shanaya_api.private_memory.durable_queue import process_durable_memory_jobs
 
                 steps = (
@@ -162,6 +163,7 @@ async def run(once=False):
                     ("process_durable_memory_jobs", process_durable_memory_jobs(resources, settings, None)),
                     ("maybe_run_daily_discover_job", maybe_run_daily_discover_job(resources, settings)),
                     ("maybe_run_daily_discover_likes_job", maybe_run_daily_discover_likes_job(resources, settings)),
+                    ("maybe_run_daily_moment_job", maybe_run_daily_moment_job(resources, settings)),
                 )
                 for step_name, step_coro in steps:
                     await _run_job_step(step_name, step_coro, raise_on_error=bool(once))

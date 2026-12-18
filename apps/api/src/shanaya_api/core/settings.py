@@ -103,7 +103,7 @@ class Settings(BaseSettings):
     persona_face_ref: str | None = None
     image_api_url: str | None = None
     image_api_key: SecretStr | None = None
-    discover_daily_enabled: bool = False
+    discover_daily_enabled: bool = True
     discover_daily_auto_publish: bool = True
     discover_daily_posts_per_day: int = Field(default=3, ge=1, le=4)
     discover_daily_interval_hours: int = Field(default=6, ge=1, le=12)
@@ -115,6 +115,9 @@ class Settings(BaseSettings):
     discover_daily_likes_enabled: bool = True
     discover_daily_likes_min: int = Field(default=15, ge=0, le=500)
     discover_daily_likes_max: int = Field(default=20, ge=0, le=500)
+    moment_daily_enabled: bool = True
+    moment_schedule_time_ist: str = "09:00"
+    moment_schedule_interval_days: int = Field(default=1, ge=1, le=14)
     llm_connect_seconds: float = Field(default=3, gt=0, le=30)
     llm_first_token_seconds: float = Field(default=30, gt=0, le=120)
     llm_read_seconds: float = Field(default=20, gt=0, le=120)

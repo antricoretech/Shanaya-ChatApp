@@ -86,6 +86,21 @@ export default function AdminMomentsPage() {
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiAspectRatio, setAiAspectRatio] = useState('3:4');
   const [generatingAi, setGeneratingAi] = useState(false);
+  const [dailyStatus, setDailyStatus] = useState<{
+    enabled: boolean;
+    schedule_time_ist: string;
+    interval_days: number;
+    last_run_ist?: string | null;
+    upcoming_releases: Array<{
+      id: string;
+      title: string;
+      category: string;
+      required_plan: string;
+      release_ist: string;
+    }>;
+  } | null>(null);
+  const [generatingDaily, setGeneratingDaily] = useState(false);
+  const [savingDailyCfg, setSavingDailyCfg] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -110,16 +125,54 @@ export default function AdminMomentsPage() {
     Promise.all([
       adminFetch<MediaItem[]>('/media'),
       adminFetch<CollectionItem[]>('/moments/collections').catch(() => []),
+      adminFetch<any>('/moments/daily-status').catch(() => null),
     ])
-      .then(([mediaRes, colRes]) => {
+      .then(([mediaRes, colRes, dailyRes]) => {
         setMedia(mediaRes);
         setCollections(colRes);
+        if (dailyRes) setDailyStatus(dailyRes);
         setLoading(false);
       })
       .catch((err) => {
         setError(err.message || 'Failed to fetch media assets.');
         setLoading(false);
       });
+  };
+
+  const handleToggleDailyMoments = async () => {
+    if (!dailyStatus) return;
+    setSavingDailyCfg(true);
+    setError(null);
+    try {
+      const updated = await adminFetch<any>('/moments/daily-config', {
+        method: 'PUT',
+        body: JSON.stringify({ enabled: !dailyStatus.enabled }),
+      });
+      setDailyStatus(updated);
+      setSuccess(`Daily Moments 9:00 AM IST schedule ${updated.enabled ? 'enabled' : 'paused'}.`);
+    } catch (err: any) {
+      setError(err.message || 'Failed to update Moments schedule.');
+    } finally {
+      setSavingDailyCfg(false);
+    }
+  };
+
+  const handleGenerateDailyMomentNow = async () => {
+    setGeneratingDaily(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const res = await adminFetch<any>('/moments/generate-now', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      setSuccess(`Published Moment "${res.title}" (${res.provider_used}) and refreshed Coming Soon queue.`);
+      fetchMedia();
+    } catch (err: any) {
+      setError(err.message || 'Failed to generate daily Moment.');
+    } finally {
+      setGeneratingDaily(false);
+    }
   };
 
   const openCreateCollection = () => {
@@ -445,6 +498,57 @@ export default function AdminMomentsPage() {
         onClearError={() => setError(null)}
         onClearSuccess={() => setSuccess(null)}
       />
+
+      {dailyStatus && (
+        <section className="rounded-2xl bg-[#1d1527] border border-white/10 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-serif text-lg text-ivory">
+                Daily Moments Schedule ({dailyStatus.schedule_time_ist} IST · Every {dailyStatus.interval_days}d)
+              </h2>
+              <p className="text-xs text-lavender">
+                Auto-generates unique PixVerse Moment drops &amp; keeps 3 upcoming Coming Soon slots ready.
+                {dailyStatus.last_run_ist ? ` Last drop: ${dailyStatus.last_run_ist}` : ''}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleToggleDailyMoments}
+                disabled={savingDailyCfg}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
+                  dailyStatus.enabled
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                    : 'bg-white/5 text-lavender border-white/10'
+                }`}
+              >
+                {dailyStatus.enabled ? 'Schedule Active' : 'Schedule Paused'}
+              </button>
+              <button
+                type="button"
+                onClick={handleGenerateDailyMomentNow}
+                disabled={generatingDaily}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-champagne hover:brightness-110 text-midnight text-xs font-semibold transition-colors disabled:opacity-50"
+              >
+                <Sparkles size={13} />
+                <span>{generatingDaily ? 'Generating…' : 'Generate Next Moment Now'}</span>
+              </button>
+            </div>
+          </div>
+          {dailyStatus.upcoming_releases.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {dailyStatus.upcoming_releases.map((rel) => (
+                <div key={rel.id} className="rounded-xl bg-[#130f1a] border border-white/10 p-3">
+                  <p className="text-xs font-semibold text-ivory truncate">{rel.title}</p>
+                  <p className="text-[11px] text-lavender mt-0.5">
+                    {rel.release_ist} · {rel.required_plan}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Editorial Collections & Featured Shelves */}
       <section className="space-y-3">

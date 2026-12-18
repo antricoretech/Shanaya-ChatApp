@@ -81,6 +81,9 @@ SETTING_SPECS: tuple[SettingSpec, ...] = (
     SettingSpec("discover_daily_likes_enabled", "image", "Daily Discover Auto-Likes", "bool", "Increase likes by a random daily amount on each published Discover post."),
     SettingSpec("discover_daily_likes_min", "image", "Daily Discover Likes Min", "int", "Minimum random daily likes added per Discover post (default 15)."),
     SettingSpec("discover_daily_likes_max", "image", "Daily Discover Likes Max", "int", "Maximum random daily likes added per Discover post (default 20)."),
+    SettingSpec("moment_daily_enabled", "image", "Moments Auto-Post Schedule", "bool", "Automatically generate & publish unique Moment drops via PixVerse on the configured IST schedule."),
+    SettingSpec("moment_schedule_time_ist", "image", "Moments Drop Time (IST HH:MM)", "str", "Daily Moments drop time in IST 24h format (default 09:00)."),
+    SettingSpec("moment_schedule_interval_days", "image", "Moments Drop Interval (Days)", "int", "Days between scheduled Moment drops (1 = daily, 2 = alternate days)."),
     # --- Private Memory & Safety ---
     SettingSpec("private_memory_enabled", "memory", "Enable Private Memory", "bool", "Allow users to save and manage private memories."),
     SettingSpec("private_memory_semantic_enabled", "memory", "Enable Semantic Memory", "bool", "Enable vector embeddings for private memories."),

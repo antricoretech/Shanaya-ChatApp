@@ -275,3 +275,37 @@ def test_seo_defaults_within_google_character_limits():
         combined = f"{title} {desc} {' '.join(cfg.get('keywords', []))}".lower()
         assert "indiranagar" not in combined
         assert "bengaluru" not in combined
+
+
+def test_moments_daily_slot_calculation_ist():
+    from datetime import datetime, timezone
+    from shanaya_api.discover_daily import IST
+    from shanaya_api.moments_daily import compute_next_moment_slot_ist
+
+    # 08:30 AM IST -> same day 09:00 AM IST
+    before_nine = datetime(2026, 12, 18, 8, 30, tzinfo=IST).astimezone(timezone.utc)
+    slot1 = compute_next_moment_slot_ist("09:00", ref_utc=before_nine)
+    assert slot1.astimezone(IST).strftime("%Y-%m-%d %H:%M") == "2026-12-18 09:00"
+
+    # 09:15 AM IST -> next day 09:00 AM IST
+    after_nine = datetime(2026, 12, 18, 9, 15, tzinfo=IST).astimezone(timezone.utc)
+    slot2 = compute_next_moment_slot_ist("09:00", ref_utc=after_nine)
+    assert slot2.astimezone(IST).strftime("%Y-%m-%d %H:%M") == "2026-12-19 09:00"
+
+
+@pytest.mark.asyncio
+async def test_moments_daily_uniqueness_and_discover_separation():
+    from shanaya_api.discover_daily import _FALLBACK_SCENES
+    from shanaya_api.moments_daily import _FALLBACK_MOMENT_CONCEPTS, _plan_unique_moment_concept
+
+    discover_titles = {s["title"].lower() for s in _FALLBACK_SCENES}
+    moment_titles = {m["title"].lower() for m in _FALLBACK_MOMENT_CONCEPTS}
+    assert discover_titles.isdisjoint(moment_titles)
+    assert len({m["outfit"] for m in _FALLBACK_MOMENT_CONCEPTS}) == len(_FALLBACK_MOMENT_CONCEPTS)
+    assert len({m["location"] for m in _FALLBACK_MOMENT_CONCEPTS}) == len(_FALLBACK_MOMENT_CONCEPTS)
+
+    s = _base_settings(llm_api_key=None)
+    used = {m["title"].lower() for m in _FALLBACK_MOMENT_CONCEPTS[:-1]}
+    picked = await _plan_unique_moment_concept(None, s, used_titles=used, used_summaries=[], tier_hint="Premium")
+    assert picked["title"] == _FALLBACK_MOMENT_CONCEPTS[-1]["title"]
+    assert picked["required_plan"] == "Premium"
