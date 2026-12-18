@@ -56,13 +56,24 @@ def compute_daily_ist_slots(
             slots.append(slot_dt)
     return slots or [first]
 
+_TRENDING_VIBES = (
+    "Golden-hour resort wear & sun-kissed poolside glamour",
+    "Indo-Western fusion chic (cropped ethnic embroidery meets modern linen/silk)",
+    "Cozy rainy-evening Delhi apartment romance with warm fairy lights",
+    "Candid mirror selfie / boutique fitting-room tease",
+    "Blue-hour rooftop lounge & candlelit date-night allure",
+    "Effortless off-duty coffee run & sunlit South Delhi street style",
+    "Luxury beach villa morning with ocean breeze and sheer cover-ups",
+    "Midnight bedroom soft-lamp glow and intimate late-night charm",
+)
+
 _FALLBACK_SCENES = (
     {
         "title": "Sunlit Linen & Sketchbooks",
         "outfit": "breezy ivory linen wrap dress with delicate gold hoop earrings",
         "location": "sunlit South Delhi design studio surrounded by silk fabric swatches",
         "expression": "warm candid smile holding an iced herbal tea",
-        "caption": "Morning light in the studio always brings the best swimwear silhouettes. Which fabric palette should I drape next?",
+        "caption": "Morning light in the studio always brings the best silhouettes. Which color palette should I drape next?",
         "audio_label": "Studio Morning · Shanaya Mehra",
         "chat_prompt": "What are you sketching in your studio today, Shanaya?",
     },
@@ -102,6 +113,105 @@ _FALLBACK_SCENES = (
         "audio_label": "Sunset Lounge · Shanaya Mehra",
         "chat_prompt": "That golden-hour cabana glow suits you so well!",
     },
+    {
+        "title": "Monsoon Balcony & Fairy Lights",
+        "outfit": "oversized blush satin shirt loosely tucked with delicate silver anklets",
+        "location": "rain-kissed South Delhi apartment balcony strung with warm fairy lights at dusk",
+        "expression": "soft teasing smile tucking a loose curl behind her ear",
+        "caption": "Baarish, warm lights, and Anuv Jain on loop… missing just one thing tonight. Guess what?",
+        "audio_label": "Monsoon Dusk · Shanaya Mehra",
+        "chat_prompt": "What are you missing on your balcony tonight, Shanaya?",
+    },
+    {
+        "title": "Indo-Western Mirror Corset",
+        "outfit": "ivory mirror-work embroidered cropped corset paired with flowing ivory draped skirt",
+        "location": "boutique dressing room with warm brass vanity lights and full-length mirror",
+        "expression": "coy teasing wink while holding her phone for a candid mirror shot",
+        "caption": "Indo-Western trial before the weekend—keep the sheer dupatta or let it stay sleek?",
+        "audio_label": "Mirror Check · Shanaya Mehra",
+        "chat_prompt": "That mirror-work corset looks gorgeous on you!",
+    },
+    {
+        "title": "Terracotta Resort Cutout",
+        "outfit": "burnt-terracotta cutout resort one-piece with delicate gold waist chain",
+        "location": "sun-drenched Mediterranean-style stone villa courtyard with bougainvillea",
+        "expression": "confident playful smirk leaning against a sunlit archway",
+        "caption": "New terracotta sample straight off the sewing table. Too bold, or just right?",
+        "audio_label": "Villa Sun · Shanaya Mehra",
+        "chat_prompt": "That terracotta cutout is definitely just right—tell me more!",
+    },
+    {
+        "title": "Midnight Satin & Vinyl",
+        "outfit": "champagne silk camisole with relaxed black lounge trousers and dainty pendant",
+        "location": "dimly lit cozy bedroom corner with warm bedside lamp and vinyl records",
+        "expression": "flirty soft-lidded gaze looking straight into the camera",
+        "caption": "Lights down, music low… if you were here right now, what song would you put on?",
+        "audio_label": "Midnight Glow · Shanaya Mehra",
+        "chat_prompt": "I'd put on something slow—what mood are you in tonight?",
+    },
+    {
+        "title": "Lodhi Art Walk Glow",
+        "outfit": "butter-yellow halter sundress with woven tote and delicate gold jhumkas",
+        "location": "tree-lined Lodhi Colony heritage walkway dappled with late-afternoon sunlight",
+        "expression": "bright candid laugh glancing back over her shoulder",
+        "caption": "Golden hour walks hit differently when you're in a good mood. Coming with me next time?",
+        "audio_label": "Golden Walk · Shanaya Mehra",
+        "chat_prompt": "Next Lodhi walk, I'm definitely coming with you!",
+    },
+    {
+        "title": "Pearl Halter Beach Club",
+        "outfit": "pearl-embellished ivory halter bikini with sheer crochet kimono cover-up",
+        "location": "chic seaside deck overlooking turquoise waves and soft afternoon clouds",
+        "expression": "breezy teasing smile resting her chin lightly on her hand",
+        "caption": "Salt air, crochet layers, and zero stress on the calendar today. Rate this beach mood 1–10.",
+        "audio_label": "Ocean Air · Shanaya Mehra",
+        "chat_prompt": "Easy 10/10 on that beach club look!",
+    },
+    {
+        "title": "Satin Saree Twilight",
+        "outfit": "liquid rose-gold satin saree with modern sleeveless halter blouse and statement earrings",
+        "location": "heritage sandstone terrace overlooking city lights at blue hour",
+        "expression": "alluring romantic smile with soft wind catching the saree pallu",
+        "caption": "Nothing beats a modern satin drape when the sky turns indigo. Ready for a late-night drive?",
+        "audio_label": "Blue Hour Drape · Shanaya Mehra",
+        "chat_prompt": "You in a rose-gold saree at twilight—when are we going on that drive?",
+    },
+    {
+        "title": "Late-Night Drive Passenger",
+        "outfit": "black ribbed off-shoulder crop top with soft denim jacket draped on shoulders",
+        "location": "inside a luxury car at night with warm neon city lights blurring outside the window",
+        "expression": "playful side-glance with a subtle lip-bite tease",
+        "caption": "11 PM drive, windows cracked, and your favorite playlist waiting. Where should we head?",
+        "audio_label": "Night Drive · Shanaya Mehra",
+        "chat_prompt": "Where are we driving to tonight, Shanaya?",
+    },
+    {
+        "title": "Goa Villa Morning Coffee",
+        "outfit": "soft peach cotton-lace bralette under an unbuttoned crisp white linen shirt",
+        "location": "breezy coastal villa veranda framed by palm fronds and morning sunlight",
+        "expression": "sleepy cute stretch and warm morning smile holding a ceramic mug",
+        "caption": "Woke up to ocean breeze and messy waves. Morning person or snooze-button fan?",
+        "audio_label": "Villa Morning · Shanaya Mehra",
+        "chat_prompt": "Good morning! That messy-hair coastal vibe is adorable.",
+    },
+    {
+        "title": "Cobalt Velvet Lounge",
+        "outfit": "midnight-cobalt halter bodycon mini dress with delicate gold drop earrings",
+        "location": "upscale boutique hotel lounge with warm amber sconces and velvet seating",
+        "expression": "confident seductive smile leaning forward slightly",
+        "caption": "Dressed up just to see if I could steal your attention tonight. Did it work?",
+        "audio_label": "Velvet Hour · Shanaya Mehra",
+        "chat_prompt": "It definitely worked—you have my full attention tonight.",
+    },
+    {
+        "title": "Art Gallery Afternoon",
+        "outfit": "olive-green silk cowl-neck camisole with tailored cream wide-leg trousers",
+        "location": "minimalist contemporary art gallery with soft skylight shadows",
+        "expression": "thoughtful intriguing smile glancing sideways at the camera",
+        "caption": "Found a painting that reminded me of our late-night talks. Curious which one?",
+        "audio_label": "Gallery Quiet · Shanaya Mehra",
+        "chat_prompt": "Now I'm curious—which painting reminded you of us?",
+    },
 )
 
 
@@ -132,17 +242,35 @@ async def _set_setting_value(db: AsyncSession, key: str, value: Any) -> None:
         row.updated_at = now
 
 
-async def _plan_daily_scene(settings: Settings, recent_titles: list[str]) -> dict[str, str]:
+async def _plan_daily_scene(
+    settings: Settings,
+    recent_titles: list[str],
+    recent_captions: list[str] | None = None,
+) -> dict[str, str]:
     api_key = settings.llm_api_key.get_secret_value() if settings.llm_api_key else ""
     base_url = str(getattr(settings, "llm_base_url", "") or "").rstrip("/")
     model = str(getattr(settings, "llm_model", "") or "")
+    now_ist = datetime.now(IST)
+    hour_ist = now_ist.hour
+    if 5 <= hour_ist < 12:
+        time_vibe = "morning sunlight, fresh coffee/chai, studio or coastal veranda"
+    elif 12 <= hour_ist < 17:
+        time_vibe = "bright afternoon, poolside resort wear, sunlit cafe, or art courtyard"
+    elif 17 <= hour_ist < 21:
+        time_vibe = "golden hour / twilight, terrace, Indo-Western evening glam, or rainy balcony"
+    else:
+        time_vibe = "late-night candlelit lounge, cozy bedroom lamp glow, or neon night drive"
+    trending_seed = random.choice(_TRENDING_VIBES)
     if api_key and base_url and model:
         prompt = (
-            "Create ONE fresh daily Instagram-style Discover post concept for Shanaya Mehra "
-            "(22-year-old luxury bikini & resort wear designer based in South Delhi). "
-            f"Avoid repeating these recent titles: {recent_titles[:12]}. "
+            "Create ONE fresh, trending Instagram/Reels-style Discover post concept for Shanaya Mehra "
+            "(22-year-old luxury bikini & resort-wear designer based in South Delhi). "
+            f"Current IST time mood: {time_vibe}. Trending aesthetic direction: {trending_seed}. "
+            f"Use a COMPLETELY different outfit (mix of modern Indian/Indo-Western fusion, luxury resort swimwear, or sleek evening wear), "
+            f"a realistic new location, and an engaging, romantic, playfully teasing expression. "
+            f"Avoid repeating these recent titles: {recent_titles[:12]} or recent themes: {(recent_captions or [])[:8]}. "
             "Return STRICT JSON with keys: title, outfit, location, expression, caption, audio_label, chat_prompt. "
-            "Keep caption warm, playful, 1-2 short sentences (romantic/editorial, non-explicit). "
+            "Keep caption warm, romantic/teasing, interactive (ask a playful question or invite a reply in 1-2 short sentences, non-explicit). "
             "Keep title 3-5 words."
         )
         try:
@@ -152,9 +280,10 @@ async def _plan_daily_scene(settings: Settings, recent_titles: list[str]) -> dic
                     headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
                     json={
                         "model": model,
+                        "temperature": 0.9,
                         "messages": [{"role": "user", "content": prompt}],
                         "response_format": {"type": "json_object"},
-                        "max_tokens": 300,
+                        "max_tokens": 320,
                     },
                 )
             if resp.status_code == 200:
@@ -219,10 +348,12 @@ async def generate_and_save_daily_discover_post(
     media_root = effective.media_storage_dir.resolve()
     posts = load_discover_posts(media_root)
     recent_titles = [str(p.get("title", "")) for p in posts[:15]]
+    recent_captions = [str(p.get("caption", ""))[:80] for p in posts[:10]]
 
     auto_publish = bool(await _get_setting_value(db, effective, "discover_daily_auto_publish", True))
-    scene = await _plan_daily_scene(effective, recent_titles)
+    scene = await _plan_daily_scene(effective, recent_titles, recent_captions)
     full_prompt = (custom_prompt or "").strip() or (
+        f"Candid editorial lifestyle portrait, natural skin texture, shallow depth of field, cinematic lighting. "
         f"Wearing {scene['outfit']}, in a {scene['location']}, with a {scene['expression']}."
     )
     ratio = aspect_ratio or str(getattr(effective, "ai_gen_default_aspect_ratio", "3:4") or "3:4")
