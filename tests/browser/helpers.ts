@@ -49,5 +49,5 @@ export async function signup(page: Page, _request: APIRequestContext, address: s
 
 export async function signout(page: Page) {
   await page.goto('/profile'); await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByText(/Guest preview/i)).toBeVisible();
+  await expect(page.getByRole('link', { name: /Sign in/i }).first()).toBeVisible();
 }
