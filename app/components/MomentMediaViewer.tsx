@@ -76,7 +76,7 @@ export function MomentMediaViewer({
   const isFree = item.required_plan === 'Free' && (item.credit_price ?? 0) === 0;
   const canViewFull = Boolean(item.is_unlocked || isFree);
   const fullUrl = item.image_url.replace('variant=preview', 'variant=full');
-  const displayUrl = canViewFull ? fullUrl : item.image_url;
+  const displayUrl = item.is_unlocked ? fullUrl : item.image_url;
 
   const handleUnlock = async () => {
     if (!user) {
