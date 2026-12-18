@@ -231,3 +231,20 @@ def test_stage_aware_qc_knowledge_and_human_realism_prompt():
     assert "CONVERSATION FLOW & HUMAN REALISM:" in prompt
     assert "Proactive Romantic Spark:" in prompt
     assert "Zero AI Tells & Varied Openers:" in prompt
+
+
+@pytest.mark.asyncio
+async def test_worker_step_isolation_does_not_abort_subsequent_jobs():
+    from shanaya_api.workers import _run_job_step
+
+    ran = []
+
+    async def failing_step():
+        raise RuntimeError("SMTPConnectError: 127.0.0.1:587")
+
+    async def discover_step():
+        ran.append("discover")
+
+    await _run_job_step("deliver", failing_step(), raise_on_error=False)
+    await _run_job_step("maybe_run_daily_discover_job", discover_step(), raise_on_error=False)
+    assert ran == ["discover"]

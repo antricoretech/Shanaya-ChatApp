@@ -132,6 +132,15 @@ async def expire_memberships(resources, *, batch_size=100):
     return expired
 
 
+async def _run_job_step(name: str, coro, *, raise_on_error: bool = False) -> None:
+    try:
+        await coro
+    except Exception as exc:
+        logger.error("worker.step_failed", extra={"step": name, "error": str(exc)})
+        if raise_on_error:
+            raise
+
+
 async def run(once=False):
     settings = load_settings()
     cipher(settings)  # Require a configured key before starting the worker.
@@ -143,17 +152,22 @@ async def run(once=False):
                 from shanaya_api.discover_daily import maybe_run_daily_discover_job, maybe_run_daily_discover_likes_job
                 from shanaya_api.generations.service import reap
                 from shanaya_api.private_memory.durable_queue import process_durable_memory_jobs
-                await reap(resources)
-                await expire_memberships(resources)
-                await cleanup(resources, settings)
-                await schedule_release_reminders(resources, settings)
-                await deliver(resources, settings)
-                await process_durable_memory_jobs(resources, settings, None)
-                await maybe_run_daily_discover_job(resources, settings)
-                await maybe_run_daily_discover_likes_job(resources, settings)
+
+                steps = (
+                    ("reap", reap(resources)),
+                    ("expire_memberships", expire_memberships(resources)),
+                    ("cleanup", cleanup(resources, settings)),
+                    ("schedule_release_reminders", schedule_release_reminders(resources, settings)),
+                    ("deliver", deliver(resources, settings)),
+                    ("process_durable_memory_jobs", process_durable_memory_jobs(resources, settings, None)),
+                    ("maybe_run_daily_discover_job", maybe_run_daily_discover_job(resources, settings)),
+                    ("maybe_run_daily_discover_likes_job", maybe_run_daily_discover_likes_job(resources, settings)),
+                )
+                for step_name, step_coro in steps:
+                    await _run_job_step(step_name, step_coro, raise_on_error=bool(once))
             except Exception as exc:
                 import traceback
-                print(f"DEBUG: DELIVER FAILED: {type(exc).__name__}: {exc}", flush=True)
+                print(f"DEBUG: WORKER STEP FAILED: {type(exc).__name__}: {exc}", flush=True)
                 traceback.print_exc()
                 logger.error("worker.cycle_failed")
                 if once:

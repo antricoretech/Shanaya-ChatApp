@@ -14,8 +14,19 @@ interface Reminder {
   due_at: string;
 }
 
+interface DiscoverDailyStatus {
+  enabled: boolean;
+  posts_per_day: number;
+  interval_hours: number;
+  start_time_ist: string;
+  last_run_ist: string;
+  completed_slots_today: string[];
+  slots_ist: string[];
+}
+
 interface JobsData {
   outbox_unsent_count: number;
+  discover_daily?: DiscoverDailyStatus;
   reminders: Reminder[];
 }
 
@@ -84,7 +95,28 @@ export default function AdminJobsPage() {
       />
 
       {/* Top Stat Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="p-5 rounded-2xl bg-[#1d1527] border border-white/10 flex items-center justify-between">
+          <div>
+            <span className="text-xs font-medium text-lavender uppercase tracking-wider">Discover Daily AI</span>
+            <div className="text-2xl font-serif font-bold text-ivory mt-1">
+              {data?.discover_daily
+                ? `${data.discover_daily.completed_slots_today.length}/${data.discover_daily.slots_ist.length} today`
+                : '—'}
+            </div>
+            <p className="text-[11px] text-lavender mt-0.5">
+              {data?.discover_daily?.last_run_ist
+                ? `Last: ${data.discover_daily.last_run_ist}`
+                : data?.discover_daily?.enabled
+                ? 'Active · waiting for next IST slot'
+                : 'Disabled in Discover settings'}
+            </p>
+          </div>
+          <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-300">
+            <Clock size={22} />
+          </div>
+        </div>
+
         <div className="p-5 rounded-2xl bg-[#1d1527] border border-white/10 flex items-center justify-between">
           <div>
             <span className="text-xs font-medium text-lavender uppercase tracking-wider">Unsent Email Outbox</span>
