@@ -248,3 +248,17 @@ async def test_worker_step_isolation_does_not_abort_subsequent_jobs():
     await _run_job_step("deliver", failing_step(), raise_on_error=False)
     await _run_job_step("maybe_run_daily_discover_job", discover_step(), raise_on_error=False)
     assert ran == ["discover"]
+
+
+@pytest.mark.asyncio
+async def test_discover_daily_scene_variety_and_fallback():
+    from shanaya_api.discover_daily import _FALLBACK_SCENES, _plan_daily_scene
+
+    assert len(_FALLBACK_SCENES) >= 15
+    assert len({s["title"] for s in _FALLBACK_SCENES}) == len(_FALLBACK_SCENES)
+    assert len({s["outfit"] for s in _FALLBACK_SCENES}) == len(_FALLBACK_SCENES)
+    assert len({s["location"] for s in _FALLBACK_SCENES}) == len(_FALLBACK_SCENES)
+
+    s = _base_settings(llm_api_key=None)
+    picked = await _plan_daily_scene(s, [scene["title"] for scene in _FALLBACK_SCENES[:-1]])
+    assert picked["title"] == _FALLBACK_SCENES[-1]["title"]
