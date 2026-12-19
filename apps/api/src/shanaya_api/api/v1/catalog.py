@@ -144,22 +144,30 @@ async def media_asset(media_id: UUID, request: Request, variant: str = Query(def
         path = asset_path(request, key)
         if variant == "preview" and path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
             thumb_dir = request.app.state.settings.media_storage_dir.resolve() / "_thumbs"
-            thumb_path = (thumb_dir / f"{item.id}.jpg").resolve()
+            thumb_path = (thumb_dir / f"{item.id}.webp").resolve()
             if thumb_dir in thumb_path.parents:
                 if not thumb_path.is_file() or thumb_path.stat().st_mtime < path.stat().st_mtime:
-                    import shutil
-                    import subprocess
-                    ffmpeg_bin = shutil.which("ffmpeg")
-                    if ffmpeg_bin:
-                        try:
-                            thumb_dir.mkdir(parents=True, exist_ok=True)
-                            subprocess.run(
-                                [ffmpeg_bin, "-y", "-loglevel", "error", "-i", str(path), "-vf", "scale='min(480,iw)':-2", "-q:v", "4", str(thumb_path)],
-                                timeout=8,
-                                check=True,
-                            )
-                        except Exception:
-                            thumb_path.unlink(missing_ok=True)
+                    thumb_dir.mkdir(parents=True, exist_ok=True)
+                    try:
+                        from PIL import Image, ImageOps
+                        with Image.open(path) as img:
+                            img = ImageOps.exif_transpose(img).convert("RGB")
+                            img.thumbnail((480, 960), Image.Resampling.LANCZOS)
+                            img.save(thumb_path, format="WEBP", quality=80, method=4)
+                    except Exception:
+                        thumb_path.unlink(missing_ok=True)
+                        import shutil
+                        import subprocess
+                        ffmpeg_bin = shutil.which("ffmpeg")
+                        if ffmpeg_bin:
+                            try:
+                                subprocess.run(
+                                    [ffmpeg_bin, "-y", "-loglevel", "error", "-i", str(path), "-vf", "scale='min(480,iw)':-2", "-q:v", "4", str(thumb_path)],
+                                    timeout=8,
+                                    check=True,
+                                )
+                            except Exception:
+                                thumb_path.unlink(missing_ok=True)
                 if thumb_path.is_file() and thumb_path.stat().st_size > 0:
                     path = thumb_path
         guessed, _ = mimetypes.guess_type(path.name)
