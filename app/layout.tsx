@@ -169,7 +169,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               function gtag(){dataLayer.push(arguments);}
               window.gtag = gtag;
               gtag('js', new Date());
-              ${gaMeasurementId ? `gtag('config', '${gaMeasurementId}', { send_page_view: false });` : ''}
+              ${gaMeasurementId ? `gtag('config', ${JSON.stringify(gaMeasurementId).replace(/</g, '\\u003c')}, { send_page_view: false });` : ''}
             `,
           }}
         />
@@ -178,7 +178,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <GoogleAnalytics />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
         />
         <AuthProvider>
           <ThemeProvider>

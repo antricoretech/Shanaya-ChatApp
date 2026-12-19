@@ -51,7 +51,7 @@ export default function MembershipPage() {
     <div className="space-y-8">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\\u003c') }}
       />
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-xs font-medium text-champagne">Shanaya Membership</p>

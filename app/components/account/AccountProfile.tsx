@@ -136,18 +136,18 @@ export function AccountProfile() {
     : null;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="w-full space-y-4 sm:space-y-5">
       {/* Profile Hero Card */}
-      <section className="relative overflow-hidden rounded-[28px] border border-border bg-gradient-to-br from-raised via-surface to-bg p-6 shadow-glow sm:p-8">
-        <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-accent/15 blur-3xl" />
-        <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-accent font-serif text-3xl font-bold text-on-accent shadow-lg">
+      <section className="relative overflow-hidden rounded-[24px] border border-border bg-gradient-to-br from-raised via-surface to-bg p-4 shadow-glow sm:p-5">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-accent/15 blur-3xl" />
+        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3.5">
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-accent font-serif text-2xl font-bold text-on-accent shadow-lg">
               {initial}
             </div>
-            <div className="min-w-0 space-y-1">
+            <div className="min-w-0 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate font-serif text-3xl text-ivory sm:text-4xl">
+                <h2 className="truncate font-serif text-2xl text-ivory sm:text-3xl">
                   {user.display_name}
                 </h2>
                 <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
@@ -177,43 +177,43 @@ export function AccountProfile() {
         </div>
 
         {/* Activity Stats Strip */}
-        <div className="relative z-10 mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl border border-border bg-surface/80 p-3.5 backdrop-blur-sm">
+        <div className="relative z-10 mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-2xl border border-border bg-surface/80 p-3 backdrop-blur-sm">
             <div className="flex items-center gap-1.5 text-[11px] text-lavender">
               <MessageSquare size={13} className="text-blush" />
               <span>Conversations</span>
             </div>
-            <p className="mt-1 font-serif text-2xl text-ivory">{summary?.conversation_count ?? '—'}</p>
+            <p className="mt-0.5 font-serif text-xl text-ivory">{summary?.conversation_count ?? '—'}</p>
           </div>
-          <div className="rounded-2xl border border-border bg-surface/80 p-3.5 backdrop-blur-sm">
+          <div className="rounded-2xl border border-border bg-surface/80 p-3 backdrop-blur-sm">
             <div className="flex items-center gap-1.5 text-[11px] text-lavender">
               <ImageIcon size={13} className="text-champagne" />
               <span>Photos Unlocked</span>
             </div>
-            <p className="mt-1 font-serif text-2xl text-ivory">
+            <p className="mt-0.5 font-serif text-xl text-ivory">
               {summary ? `${summary.photos_used}/${summary.photos_limit}` : '—'}
             </p>
           </div>
-          <div className="rounded-2xl border border-border bg-surface/80 p-3.5 backdrop-blur-sm">
+          <div className="rounded-2xl border border-border bg-surface/80 p-3 backdrop-blur-sm">
             <div className="flex items-center gap-1.5 text-[11px] text-lavender">
               <Video size={13} className="text-emerald-300" />
               <span>Videos Unlocked</span>
             </div>
-            <p className="mt-1 font-serif text-2xl text-ivory">
+            <p className="mt-0.5 font-serif text-xl text-ivory">
               {summary ? `${summary.videos_used}/${summary.videos_limit}` : '—'}
             </p>
           </div>
-          <div className="rounded-2xl border border-border bg-surface/80 p-3.5 backdrop-blur-sm">
+          <div className="rounded-2xl border border-border bg-surface/80 p-3 backdrop-blur-sm">
             <div className="flex items-center gap-1.5 text-[11px] text-lavender">
               <Heart size={13} className="text-rose" />
               <span>Favorites</span>
             </div>
-            <p className="mt-1 font-serif text-2xl text-ivory">{summary?.favorite_count ?? '—'}</p>
+            <p className="mt-0.5 font-serif text-xl text-ivory">{summary?.favorite_count ?? '—'}</p>
           </div>
         </div>
 
         {/* Quick Section Jump Bar */}
-        <nav className="relative z-10 mt-5 flex flex-wrap gap-2 border-t border-border pt-4 text-xs">
+        <nav className="relative z-10 mt-4 flex flex-wrap gap-2 border-t border-border pt-3 text-xs">
           <Link href="/profile/appearance" className="rounded-full border border-accent/40 bg-selected/60 px-3 py-1.5 font-medium text-accent hover:border-accent">
             <span className="inline-flex items-center gap-1.5"><Palette size={13} /> Appearance</span>
           </Link>
@@ -246,33 +246,35 @@ export function AccountProfile() {
         </p>
       )}
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-3.5 sm:gap-4 md:grid-cols-2">
         {/* Personal Details */}
-        <form id="profile-details" onSubmit={save} className="panel space-y-4 p-6">
-          <div className="flex items-center gap-2.5">
-            <UserIcon size={18} className="text-blush" />
-            <h3 className="font-serif text-2xl text-ivory">Personal details</h3>
+        <form id="profile-details" onSubmit={save} className="panel flex flex-col justify-between gap-4 p-4 sm:p-5">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2.5">
+              <UserIcon size={18} className="text-blush" />
+              <h3 className="font-serif text-xl sm:text-2xl text-ivory">Personal details</h3>
+            </div>
+            <label className="block text-sm text-text">
+              Display name
+              <input
+                className="input mt-1.5"
+                maxLength={30}
+                required
+                value={name}
+                onChange={e => setName(e.target.value)}
+              />
+            </label>
+            <div className="rounded-xl border border-border bg-bg/60 px-3.5 py-2.5 text-xs text-lavender">
+              Account Email (User ID): <span className="font-mono text-ivory">{user.email}</span>
+            </div>
           </div>
-          <label className="block text-sm text-text">
-            Display name
-            <input
-              className="input mt-2"
-              maxLength={30}
-              required
-              value={name}
-              onChange={e => setName(e.target.value)}
-            />
-          </label>
-          <div className="rounded-xl border border-border bg-bg/60 px-3.5 py-2.5 text-xs text-lavender">
-            Account Email (User ID): <span className="font-mono text-ivory">{user.email}</span>
-          </div>
-          <button className="btn btn-primary" disabled={busy}>
+          <button className="btn btn-primary w-fit" disabled={busy}>
             Save profile
           </button>
         </form>
 
         {/* Security & Password Change */}
-        <section id="profile-security" className="panel space-y-5 p-6">
+        <section id="profile-security" className="panel space-y-4 p-4 sm:p-5">
           <div className="flex items-center gap-2.5">
             <KeyRound size={18} className="text-rose" />
             <h3 className="font-serif text-2xl text-ivory">Security &amp; password</h3>
@@ -381,10 +383,10 @@ export function AccountProfile() {
         </section>
 
         {/* Privacy & Account Controls */}
-        <section id="profile-privacy" className="panel space-y-4 p-6 md:col-span-2">
+        <section id="profile-privacy" className="panel space-y-3 p-4 sm:p-5 md:col-span-2">
           <div className="flex items-center gap-2.5">
             <ShieldCheck size={18} className="text-emerald-300" />
-            <h3 className="font-serif text-2xl text-ivory">Privacy &amp; account controls</h3>
+            <h3 className="font-serif text-xl sm:text-2xl text-ivory">Privacy &amp; account controls</h3>
           </div>
           <p className="muted text-xs leading-6">
             Deactivating your account revokes active sessions while retaining your profile for reactivation. Deleting your account permanently removes your primary data and revokes access immediately. Confirm your current password below before continuing.
@@ -422,19 +424,21 @@ export function AccountProfile() {
         </section>
       </div>
 
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-3.5 sm:gap-4 md:grid-cols-2">
         <FollowShanayaCard />
-        <section className="panel space-y-3 p-5">
-          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-accent">
-            Service &amp; Policies
-          </p>
-          <h3 className="font-serif text-xl font-semibold text-text">
-            Legal &amp; Support
-          </h3>
-          <p className="text-xs leading-relaxed text-muted">
-            Shanaya is a private digital entertainment and companion experience offering personalized conversations and curated visual Moments. Review our policies and support channels below.
-          </p>
-          <div className="flex flex-wrap gap-2 pt-1 text-xs">
+        <section className="panel flex flex-col justify-between gap-3 p-4 sm:p-5">
+          <div className="space-y-1.5">
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-accent">
+              Service &amp; Policies
+            </p>
+            <h3 className="font-serif text-xl font-semibold text-text">
+              Legal &amp; Support
+            </h3>
+            <p className="text-xs leading-relaxed text-muted">
+              Shanaya is a private digital entertainment and companion experience offering personalized conversations and curated visual Moments. Review our policies and support channels below.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs">
             <Link href="/legal" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
               Legal Center
             </Link>

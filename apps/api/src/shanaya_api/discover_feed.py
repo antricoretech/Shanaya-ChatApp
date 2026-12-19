@@ -14,6 +14,30 @@ ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_VIDEO_EXTS = {".mp4", ".webm", ".mov"}
 ALLOWED_AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".ogg"}
 
+
+def validate_media_magic_bytes(ext: str, raw: bytes) -> bool:
+    """Verify file magic bytes match the declared media extension to block disguised payloads."""
+    if not raw or len(raw) < 4:
+        return False
+    ext = ext.lower()
+    if ext in {".jpg", ".jpeg"}:
+        return raw.startswith(b"\xff\xd8\xff")
+    if ext == ".png":
+        return raw.startswith(b"\x89PNG\r\n\x1a\n")
+    if ext == ".webp":
+        return len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
+    if ext in {".mp4", ".mov", ".m4a"}:
+        return len(raw) >= 12 and (b"ftyp" in raw[4:16] or b"moov" in raw[4:16] or b"mdat" in raw[4:16])
+    if ext == ".webm":
+        return raw.startswith(b"\x1a\x45\xdf\xa3")
+    if ext == ".mp3":
+        return raw.startswith(b"ID3") or (raw[0] == 0xFF and (raw[1] & 0xE0) == 0xE0)
+    if ext == ".wav":
+        return len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WAVE"
+    if ext == ".ogg":
+        return raw.startswith(b"OggS")
+    return False
+
 DEFAULT_DISCOVER_POSTS: list[dict[str, Any]] = [
     {
         "id": "seed-balcony-chai-carousel",

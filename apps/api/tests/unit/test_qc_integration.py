@@ -339,3 +339,41 @@ def test_chat_welcome_hourly_alternation_and_pool_size():
     assert p2["language"] == "english"
     assert p0["message"] != p2["message"]
     assert p0["ttl_seconds"] == 45 * 60
+
+
+def test_upload_magic_byte_validation_blocks_disguised_xss():
+    from shanaya_api.discover_feed import validate_media_magic_bytes
+
+    assert validate_media_magic_bytes(".jpg", b"\xff\xd8\xff\xe0test") is True
+    assert validate_media_magic_bytes(".png", b"\x89PNG\r\n\x1a\ntest") is True
+    assert validate_media_magic_bytes(".webp", b"RIFF\x00\x00\x00\x00WEBPVP8 ") is True
+    assert validate_media_magic_bytes(".mp4", b"\x00\x00\x00\x20ftypisom") is True
+
+    # Disguised XSS / SVG / HTML payloads renamed to .jpg or .png must fail
+    assert validate_media_magic_bytes(".jpg", b"<svg onload=alert(1)>") is False
+    assert validate_media_magic_bytes(".png", b"<html><script>alert(1)</script></html>") is False
+    assert validate_media_magic_bytes(".mp4", b"#!/bin/sh\nrm -rf /") is False
+
+
+@pytest.mark.asyncio
+async def test_admin_mfa_challenge_revokes_after_five_failures():
+    from types import SimpleNamespace
+    from uuid import uuid4
+    from shanaya_api.api.v1.admin.auth import _load_challenge, _record_challenge_failure, _store_challenge
+    from shanaya_api.db.models import utcnow
+
+    req = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(resources=SimpleNamespace(redis=None))))
+    now = utcnow()
+    token = "tok-" + uuid4().hex
+    admin_id = uuid4()
+    await _store_challenge(req, token, admin_id, now)
+    assert await _load_challenge(req, token, now) == admin_id
+
+    for _ in range(4):
+        await _record_challenge_failure(req, token)
+        assert await _load_challenge(req, token, now) == admin_id
+
+    # 5th failure must revoke the challenge
+    attempts = await _record_challenge_failure(req, token)
+    assert attempts >= 5
+    assert await _load_challenge(req, token, now) is None

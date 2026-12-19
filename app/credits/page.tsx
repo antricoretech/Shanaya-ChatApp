@@ -129,14 +129,14 @@ export default function CreditsPage() {
   };
 
   return (
-    <div className="w-full space-y-6 pb-8">
+    <div className="w-full space-y-4 sm:space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--accent)]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--accent)]">
             Account &amp; Billing
           </p>
-          <h1 className="font-serif text-3xl font-semibold text-[var(--text)] sm:text-4xl">
+          <h1 className="font-serif text-2xl font-semibold text-[var(--text)] sm:text-3xl">
             Wallet &amp; Credits
           </h1>
           <p className="text-xs text-[var(--muted)]">
@@ -146,7 +146,7 @@ export default function CreditsPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/membership"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)]"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)]"
           >
             <Crown size={14} className="text-[var(--accent)]" />
             <span>Membership</span>
@@ -155,7 +155,7 @@ export default function CreditsPage() {
             type="button"
             onClick={() => void loadAll()}
             aria-label="Refresh wallet"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)]"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:border-[var(--accent)]"
           >
             <RefreshCw size={13} />
             <span>Refresh</span>
@@ -178,47 +178,47 @@ export default function CreditsPage() {
       )}
 
       {/* Main Wallet Content */}
-      <div className="space-y-6">
-        <div className="min-w-0 space-y-6">
+      <div className="space-y-4 sm:space-y-5">
+        <div className="min-w-0 space-y-4 sm:space-y-5">
           {/* Balance & Allowances Summary */}
           {user && summary ? (
-            <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--muted)]">
                   Available Credits
                 </p>
-                <p className="mt-2 flex items-center gap-2 font-serif text-4xl font-semibold text-[var(--text)]">
-                  <Coins size={24} className="text-[var(--accent)]" />
+                <p className="mt-1 flex items-center gap-2 font-serif text-3xl font-semibold text-[var(--text)]">
+                  <Coins size={20} className="text-[var(--accent)]" />
                   <span>{summary.balance}</span>
                 </p>
-                <p className="mt-2 text-[11px] text-[var(--muted)]">
+                <p className="mt-1 text-[11px] text-[var(--muted)]">
                   Non-expiring · {summary.chat_message_cost} credit/msg · Image Request: {summary.image_request_cost} credits
                 </p>
               </div>
 
-              <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
+              <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--muted)]">
                   Current Plan
                 </p>
-                <p className="mt-2 font-serif text-2xl font-semibold text-[var(--text)]">
+                <p className="mt-1 font-serif text-xl font-semibold text-[var(--text)]">
                   {summary.subscription.plan_name}
                 </p>
-                <p className="mt-1 text-xs capitalize text-[var(--muted)]">
+                <p className="mt-0.5 text-[11px] capitalize text-[var(--muted)]">
                   Status: {summary.subscription.status}
                   {summary.subscription.period_end
                     ? ` · Resets ${new Date(summary.subscription.period_end).toLocaleDateString()}`
                     : ''}
                 </p>
-                <Link href="/membership" className="mt-2 inline-block text-xs font-medium text-[var(--accent)] underline">
+                <Link href="/membership" className="mt-1 inline-block text-[11px] font-medium text-[var(--accent)] underline">
                   Manage plan →
                 </Link>
               </div>
 
-              <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm space-y-1.5">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
+              <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm space-y-1">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--muted)]">
                   Remaining Allowances
                 </p>
-                <div className="space-y-1 text-xs text-[var(--text)]">
+                <div className="space-y-0.5 text-[11px] text-[var(--text)]">
                   <div className="flex justify-between">
                     <span className="text-[var(--muted)]">Free messages</span>
                     <span className="font-medium">{summary.free_messages_remaining} / {summary.free_messages_limit}</span>
@@ -239,29 +239,29 @@ export default function CreditsPage() {
               </div>
             </section>
           ) : authLoading || (user && !summary && !error) ? (
-            <section aria-label="Loading wallet summary" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <section aria-label="Loading wallet summary" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {[0, 1, 2].map((idx) => (
                 <div
                   key={idx}
-                  className="min-h-[132px] animate-pulse rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm"
+                  className="min-h-[104px] animate-pulse rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm"
                 >
                   <div className="h-3 w-24 rounded bg-[var(--raised)]" />
-                  <div className="mt-3 h-8 w-20 rounded bg-[var(--raised)]" />
-                  <div className="mt-3 h-3 w-36 rounded bg-[var(--raised)]" />
+                  <div className="mt-2.5 h-7 w-20 rounded bg-[var(--raised)]" />
+                  <div className="mt-2.5 h-3 w-36 rounded bg-[var(--raised)]" />
                 </div>
               ))}
             </section>
           ) : !authLoading && !user ? (
-            <section className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm">
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 shadow-sm">
               <div>
-                <h2 className="font-serif text-xl font-semibold text-[var(--text)]">Sign in to view your wallet</h2>
-                <p className="mt-1 text-xs text-[var(--muted)]">
+                <h2 className="font-serif text-lg font-semibold text-[var(--text)]">Sign in to view your wallet</h2>
+                <p className="mt-0.5 text-[11px] text-[var(--muted)]">
                   Track your credit balance, subscription allowances, and purchase history across devices.
                 </p>
               </div>
               <Link
                 href="/sign-in?next=/credits"
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-xs font-semibold text-[var(--accent-ink)]"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-ink)]"
               >
                 <span>Sign in</span>
                 <ArrowRight size={14} />
@@ -270,50 +270,49 @@ export default function CreditsPage() {
           ) : null}
 
           {/* Available Credit Packages */}
-          <section className="space-y-3">
+          <section className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif text-xl font-semibold text-[var(--text)] sm:text-2xl">
+              <h2 className="font-serif text-lg font-semibold text-[var(--text)] sm:text-xl">
                 Credit Packages
               </h2>
-              <span className="text-xs text-[var(--muted)]">Configured by admin</span>
             </div>
 
             {loading && packs.length === 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4" aria-label="Loading credit packages">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Loading credit packages">
                 {[0, 1, 2, 3].map((idx) => (
                   <div
                     key={idx}
-                    className="min-h-[232px] animate-pulse rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm"
+                    className="min-h-[172px] animate-pulse rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm"
                   >
                     <div className="h-5 w-28 rounded bg-[var(--raised)]" />
-                    <div className="mt-3 h-3 w-full rounded bg-[var(--raised)]" />
-                    <div className="mt-5 h-7 w-20 rounded bg-[var(--raised)]" />
-                    <div className="mt-6 h-9 w-full rounded-full bg-[var(--raised)]" />
+                    <div className="mt-2.5 h-3 w-full rounded bg-[var(--raised)]" />
+                    <div className="mt-4 h-6 w-20 rounded bg-[var(--raised)]" />
+                    <div className="mt-4 h-8 w-full rounded-full bg-[var(--raised)]" />
                   </div>
                 ))}
               </div>
             ) : packs.length === 0 ? (
-              <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center text-xs text-[var(--muted)]">
+              <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 text-center text-xs text-[var(--muted)]">
                 No credit packs are currently active. Check back soon or explore Membership plans.
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                 {packs.map((pack) => (
                   <div
                     key={pack.id}
-                    className="flex flex-col justify-between gap-4 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm transition hover:border-[var(--accent)]"
+                    className="flex flex-col justify-between gap-3.5 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-sm transition hover:border-[var(--accent)]"
                   >
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-serif text-lg font-semibold text-[var(--text)]">{pack.name}</h3>
+                        <h3 className="font-serif text-base font-semibold text-[var(--text)]">{pack.name}</h3>
                         {pack.bonus_credits > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)]/15 px-2.5 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)]/15 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
                             <Sparkles size={10} />+{pack.bonus_credits} bonus
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-[var(--muted)]">{pack.description}</p>
-                      <p className="pt-1 font-serif text-2xl font-semibold text-[var(--text)]">
+                      <p className="line-clamp-2 text-[11px] text-[var(--muted)]">{pack.description}</p>
+                      <p className="pt-0.5 font-serif text-xl font-semibold text-[var(--text)]">
                         {pack.total_credits} <span className="text-xs font-sans font-normal text-[var(--muted)]">credits</span>
                       </p>
                     </div>
@@ -398,10 +397,10 @@ export default function CreditsPage() {
 
           {/* Credit Usage & Payment History */}
           {user && (
-            <section className="space-y-3 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2 font-serif text-xl font-semibold text-[var(--text)]">
-                  <History size={18} className="text-[var(--accent)]" />
+            <section className="space-y-2.5 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 font-serif text-lg font-semibold text-[var(--text)]">
+                  <History size={16} className="text-[var(--accent)]" />
                   <span>History</span>
                 </h2>
                 <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--raised)] p-1">
@@ -429,7 +428,7 @@ export default function CreditsPage() {
                 transactions.length === 0 ? (
                   <p className="py-6 text-center text-xs text-[var(--muted)]">No credit transactions yet.</p>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <div className="max-h-[150px] overflow-x-auto overflow-y-auto">
                     <table className="w-full text-left text-xs">
                       <thead className="border-b border-[var(--border)] text-[var(--muted)]">
                         <tr>
@@ -469,7 +468,7 @@ export default function CreditsPage() {
               ) : orders.length === 0 ? (
                 <p className="py-6 text-center text-xs text-[var(--muted)]">No payment orders recorded yet.</p>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="max-h-[150px] overflow-x-auto overflow-y-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-[var(--border)] text-[var(--muted)]">
                       <tr>
@@ -499,32 +498,40 @@ export default function CreditsPage() {
         </div>
 
         {/* Billing & Support Info Below Plans */}
-        <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm space-y-3">
-            <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-[var(--text)]">
-              <HelpCircle size={16} className="text-[var(--accent)]" />
-              <span>Purchase Assistance</span>
-            </h3>
-            <ul className="space-y-2 text-xs leading-relaxed text-[var(--muted)]">
-              <li>• Purchased credits never expire and remain on your account regardless of membership status.</li>
-              <li>• Credits are granted only after verified payment provider confirmation.</li>
-              <li>• Reopening previously unlocked Moments never charges a second time.</li>
-            </ul>
-            <div className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-3 text-[11px]">
+        <section className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+          <div className="flex flex-col justify-between gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-sm">
+            <div className="space-y-2">
+              <h3 className="flex items-center gap-2 font-serif text-base font-semibold text-[var(--text)]">
+                <HelpCircle size={15} className="text-[var(--accent)]" />
+                <span>Purchase Assistance</span>
+              </h3>
+              <ul className="space-y-1.5 text-xs leading-relaxed text-[var(--muted)]">
+                <li>• Purchased credits never expire and remain on your account regardless of membership status.</li>
+                <li>• Credits are granted only after verified payment provider confirmation.</li>
+                <li>• Reopening previously unlocked Moments never charges a second time.</li>
+              </ul>
+            </div>
+            <div className="flex flex-wrap gap-3 border-t border-[var(--border)] pt-2.5 text-xs">
               <Link href="/legal/refund-policy" className="text-[var(--accent)] underline">Refund Policy</Link>
               <Link href="/legal/billing-policy" className="text-[var(--accent)] underline">Billing Terms</Link>
               <Link href="/legal/support" className="text-[var(--accent)] underline">Contact Support</Link>
             </div>
           </div>
 
-          <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm space-y-2">
-            <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-[var(--text)]">
-              <CreditCard size={16} className="text-[var(--accent)]" />
-              <span>Service Disclosure</span>
-            </h3>
-            <p className="text-xs leading-relaxed text-[var(--muted)]">
-              Shanaya is a private digital entertainment experience. Conversations, Image Requests, and exclusive Moments are digital content and services.
-            </p>
+          <div className="flex flex-col justify-between gap-2 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-sm">
+            <div className="space-y-2">
+              <h3 className="flex items-center gap-2 font-serif text-base font-semibold text-[var(--text)]">
+                <CreditCard size={15} className="text-[var(--accent)]" />
+                <span>Service Disclosure</span>
+              </h3>
+              <p className="text-xs leading-relaxed text-[var(--muted)]">
+                Shanaya provides private digital entertainment experiences, interactive conversations, Image Requests, and exclusive digital Moments delivered electronically to your account upon confirmation. Credits are prepaid digital usage units with no monetary or cash value, are non-transferable, and may only be redeemed within the platform. All transactions, renewals, and digital unlocks are governed by our{' '}
+                <Link href="/legal/terms" className="text-[var(--accent)] underline">Terms</Link>,{' '}
+                <Link href="/legal/billing-policy" className="text-[var(--accent)] underline">Billing Policy</Link>,{' '}
+                <Link href="/legal/digital-delivery" className="text-[var(--accent)] underline">Digital Delivery</Link>, and{' '}
+                <Link href="/legal/refund-policy" className="text-[var(--accent)] underline">Refund Policy</Link>.
+              </p>
+            </div>
           </div>
         </section>
       </div>

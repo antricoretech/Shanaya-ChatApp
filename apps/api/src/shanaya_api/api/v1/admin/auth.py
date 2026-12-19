@@ -74,6 +74,27 @@ async def _consume_challenge(request: Request, token: str) -> None:
         _login_challenges.pop(token, None)
 
 
+async def _record_challenge_failure(request: Request, token: str) -> int:
+    """Track failed MFA attempts per challenge token and revoke after 5 failures."""
+    redis = getattr(getattr(request.app.state, "resources", None), "redis", None)
+    if redis is not None:
+        key = f"admin:mfa_fail:{token}"
+        attempts = int(await redis.incr(key))
+        await redis.expire(key, _CHALLENGE_TTL_SECONDS)
+        if attempts >= 5:
+            await redis.delete(f"admin:login_challenge:{token}")
+            await redis.delete(key)
+        return attempts
+    entry = _login_challenges.get(token)
+    if not entry:
+        return 5
+    attempts = int(entry.get("failures", 0)) + 1
+    entry["failures"] = attempts
+    if attempts >= 5:
+        _login_challenges.pop(token, None)
+    return attempts
+
+
 @router.post("/auth/login", response_model=AdminLoginChallengeOutput)
 async def admin_login(request: Request, payload: AdminLoginInput):
     check_localhost_only(request)
@@ -94,6 +115,8 @@ async def admin_login(request: Request, payload: AdminLoginInput):
 
         if admin.status == "suspended":
             raise ApiError(403, "admin_suspended", "Administrator account has been suspended.")
+        if admin.status != "active":
+            raise ApiError(403, "admin_inactive", "Administrator account is inactive.")
 
         valid = await verify_password(payload.password, admin.password_hash)
         if not valid:
@@ -158,6 +181,9 @@ async def admin_mfa_verify(request: Request, response: Response, payload: AdminM
                     )
 
             if not totp_valid and not recovery_valid:
+                attempts = await _record_challenge_failure(request, payload.challenge_token)
+                if attempts >= 5:
+                    raise ApiError(429, "mfa_attempts_exceeded", "Too many invalid MFA attempts. Please sign in again.")
                 raise ApiError(401, "invalid_mfa_code", "Invalid authenticator or recovery code.")
 
         await _consume_challenge(request, payload.challenge_token)

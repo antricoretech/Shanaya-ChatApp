@@ -28,6 +28,7 @@ from shanaya_api.discover_feed import (
     parse_iso_datetime,
     save_discover_posts,
     upload_dir,
+    validate_media_magic_bytes,
 )
 from shanaya_api.schemas.admin import (
     AdminMediaCreateInput,
@@ -86,6 +87,8 @@ async def _save_uploaded_asset(
     raw = await file.read()
     if not raw or len(raw) > max_bytes:
         raise ApiError(400, "invalid_file_size", f"File must be non-empty and under {max_bytes // (1024 * 1024)} MB.")
+    if not validate_media_magic_bytes(ext, raw):
+        raise ApiError(400, "unsupported_file_signature", f"File contents do not match declared '{ext}' format.")
     key = f"{subdir}/{uuid4().hex}{ext}"
     _write_asset_bytes(media_root, key, raw)
     guessed, _ = mimetypes.guess_type(key)
@@ -1431,6 +1434,8 @@ async def create_admin_discover_post(
         raw = await f.read()
         if not raw or len(raw) > 50 * 1024 * 1024:
             raise ApiError(400, "invalid_file_size", "Each file must be non-empty and under 50 MB.")
+        if not validate_media_magic_bytes(ext, raw):
+            raise ApiError(400, "unsupported_file_signature", f"File contents do not match declared '{ext}' format.")
         out_name = f"{uuid4().hex}{ext}"
         (dest / out_name).write_bytes(raw)
         saved_urls.append(f"/api/v1/discover/media/{out_name}")
@@ -1444,6 +1449,8 @@ async def create_admin_discover_post(
         if p_raw:
             if len(p_raw) > 15 * 1024 * 1024:
                 raise ApiError(400, "invalid_file_size", "Poster image must be under 15 MB.")
+            if not validate_media_magic_bytes(p_ext, p_raw):
+                raise ApiError(400, "unsupported_file_signature", f"Poster contents do not match '{p_ext}' format.")
             p_name = f"{uuid4().hex}{p_ext}"
             (dest / p_name).write_bytes(p_raw)
             saved_poster_url = f"/api/v1/discover/media/{p_name}"
@@ -1457,6 +1464,8 @@ async def create_admin_discover_post(
         if a_raw:
             if len(a_raw) > 20 * 1024 * 1024:
                 raise ApiError(400, "invalid_file_size", "Audio file must be under 20 MB.")
+            if not validate_media_magic_bytes(a_ext, a_raw):
+                raise ApiError(400, "unsupported_file_signature", f"Audio contents do not match '{a_ext}' format.")
             a_name = f"{uuid4().hex}{a_ext}"
             (dest / a_name).write_bytes(a_raw)
             saved_audio_url = f"/api/v1/discover/media/{a_name}"
@@ -1547,6 +1556,8 @@ async def update_admin_discover_post(
             raw = await f.read()
             if not raw or len(raw) > 50 * 1024 * 1024:
                 raise ApiError(400, "invalid_file_size", "Each file must be non-empty and under 50 MB.")
+            if not validate_media_magic_bytes(ext, raw):
+                raise ApiError(400, "unsupported_file_signature", f"File contents do not match declared '{ext}' format.")
             out_name = f"{uuid4().hex}{ext}"
             (dest / out_name).write_bytes(raw)
             saved_urls.append(f"/api/v1/discover/media/{out_name}")
