@@ -122,6 +122,41 @@ async def list_generated_chat_photos(request: Request, identity=Depends(authenti
     return items[:120]
 
 
+def _get_or_create_webp_thumb(media_root: Path, cache_key: str, source_path: Path) -> Path:
+    """Return a cached 480px WebP thumbnail for image assets, falling back to source_path."""
+    if source_path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
+        return source_path
+    thumb_dir = media_root.resolve() / "_thumbs"
+    thumb_path = (thumb_dir / f"{cache_key}.webp").resolve()
+    if thumb_dir not in thumb_path.parents:
+        return source_path
+    if not thumb_path.is_file() or thumb_path.stat().st_mtime < source_path.stat().st_mtime:
+        thumb_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            from PIL import Image, ImageOps
+            with Image.open(source_path) as img:
+                img = ImageOps.exif_transpose(img).convert("RGB")
+                img.thumbnail((480, 960), Image.Resampling.LANCZOS)
+                img.save(thumb_path, format="WEBP", quality=80, method=4)
+        except Exception:
+            thumb_path.unlink(missing_ok=True)
+            import shutil
+            import subprocess
+            ffmpeg_bin = shutil.which("ffmpeg")
+            if ffmpeg_bin:
+                try:
+                    subprocess.run(
+                        [ffmpeg_bin, "-y", "-loglevel", "error", "-i", str(source_path), "-vf", "scale='min(480,iw)':-2", "-q:v", "4", str(thumb_path)],
+                        timeout=8,
+                        check=True,
+                    )
+                except Exception:
+                    thumb_path.unlink(missing_ok=True)
+    if thumb_path.is_file() and thumb_path.stat().st_size > 0:
+        return thumb_path
+    return source_path
+
+
 @router.get("/media/{media_id}/asset", name="media_asset")
 async def media_asset(media_id: UUID, request: Request, variant: str = Query(default="preview", pattern="^(preview|full)$"), identity=Depends(current_identity)):
     async with request.app.state.resources.sessions() as db:
@@ -142,34 +177,8 @@ async def media_asset(media_id: UUID, request: Request, variant: str = Query(def
                 raise ApiError(403, "unlock_required", "Unlock this Moment with an available account entitlement first.")
         key = item.preview_asset_key if variant == "preview" else item.full_asset_key
         path = asset_path(request, key)
-        if variant == "preview" and path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
-            thumb_dir = request.app.state.settings.media_storage_dir.resolve() / "_thumbs"
-            thumb_path = (thumb_dir / f"{item.id}.webp").resolve()
-            if thumb_dir in thumb_path.parents:
-                if not thumb_path.is_file() or thumb_path.stat().st_mtime < path.stat().st_mtime:
-                    thumb_dir.mkdir(parents=True, exist_ok=True)
-                    try:
-                        from PIL import Image, ImageOps
-                        with Image.open(path) as img:
-                            img = ImageOps.exif_transpose(img).convert("RGB")
-                            img.thumbnail((480, 960), Image.Resampling.LANCZOS)
-                            img.save(thumb_path, format="WEBP", quality=80, method=4)
-                    except Exception:
-                        thumb_path.unlink(missing_ok=True)
-                        import shutil
-                        import subprocess
-                        ffmpeg_bin = shutil.which("ffmpeg")
-                        if ffmpeg_bin:
-                            try:
-                                subprocess.run(
-                                    [ffmpeg_bin, "-y", "-loglevel", "error", "-i", str(path), "-vf", "scale='min(480,iw)':-2", "-q:v", "4", str(thumb_path)],
-                                    timeout=8,
-                                    check=True,
-                                )
-                            except Exception:
-                                thumb_path.unlink(missing_ok=True)
-                if thumb_path.is_file() and thumb_path.stat().st_size > 0:
-                    path = thumb_path
+        if variant == "preview":
+            path = _get_or_create_webp_thumb(request.app.state.settings.media_storage_dir, str(item.id), path)
         guessed, _ = mimetypes.guess_type(path.name)
         media_type = guessed or item.content_type or "application/octet-stream"
         cache_control = (
@@ -668,7 +677,11 @@ async def get_discover_saved(
 
 
 @router.get("/discover/media/{filename}")
-async def get_discover_media_file(filename: str, request: Request):
+async def get_discover_media_file(
+    filename: str,
+    request: Request,
+    variant: str = Query(default="full", pattern="^(preview|full)$"),
+):
     """Serve an uploaded Discover reel, image, poster, or audio file only if publicly published."""
     safe_name = Path(filename).name
     if safe_name != filename:
@@ -688,7 +701,17 @@ async def get_discover_media_file(filename: str, request: Request):
     target = (root / safe_name).resolve()
     if root not in target.parents or not target.is_file():
         raise ApiError(404, "not_found", "Discover media file not found.")
-    return FileResponse(target)
+    if variant == "preview":
+        target = _get_or_create_webp_thumb(media_root, f"discover_{Path(safe_name).stem}", target)
+    guessed, _ = mimetypes.guess_type(target.name)
+    return FileResponse(
+        target,
+        media_type=guessed or "application/octet-stream",
+        headers={
+            "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.put("/discover/feed/{post_id}/like", response_model=DiscoverInteractionOutput)
@@ -857,8 +880,12 @@ async def get_chat_welcome_prompt(request: Request):
                 continue
             urls = post.get("media_urls") or []
             candidate = urls[0] if urls and post.get("kind", "photo") == "photo" else post.get("poster_url")
-            if candidate and candidate not in discover_imgs:
-                discover_imgs.append(str(candidate))
+            if candidate:
+                candidate_str = str(candidate)
+                if candidate_str.startswith("/api/v1/discover/media/") and "?" not in candidate_str:
+                    candidate_str = f"{candidate_str}?variant=preview"
+                if candidate_str not in discover_imgs:
+                    discover_imgs.append(candidate_str)
             if len(discover_imgs) >= 36:
                 break
     except Exception:

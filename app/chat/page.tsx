@@ -115,19 +115,26 @@ export default function ChatPage() {
                 rowIdx % 2 === 0 ? 'animate-marquee-right' : 'animate-marquee-left'
               }`}
             >
-              {rowTiles.map((src, idx) => (
-                <div
-                  key={`${rowIdx}-${idx}-${src}`}
-                  className="aspect-[3/4] w-32 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#23182e] shadow-md sm:w-36 md:w-40"
-                >
-                  <img
-                    src={src}
-                    alt=""
-                    loading="eager"
-                    className="h-full w-full object-cover object-[50%_18%]"
-                  />
-                </div>
-              ))}
+              {rowTiles.map((src, idx) => {
+                const thumbSrc =
+                  src.startsWith('/shanaya-')
+                    ? `/_next/image?url=${encodeURIComponent(src)}&w=384&q=75`
+                    : src;
+                return (
+                  <div
+                    key={`${rowIdx}-${idx}-${src}`}
+                    className="aspect-[3/4] w-32 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#23182e] shadow-md sm:w-36 md:w-40"
+                  >
+                    <img
+                      src={thumbSrc}
+                      alt=""
+                      loading="eager"
+                      decoding="async"
+                      className="h-full w-full object-cover object-[50%_18%]"
+                    />
+                  </div>
+                );
+              })}
             </div>
           ))}
         </div>
