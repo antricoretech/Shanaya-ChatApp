@@ -133,7 +133,7 @@ export function AccountHome() {
           <AutoScrollRow className="mt-2.5 sm:mt-3">
             {data.featured_media.map(item => (
               <Link key={item.id} href={`/moments?media=${encodeURIComponent(item.id)}`} className="group w-[160px] shrink-0 overflow-hidden rounded-[18px] border border-border bg-surface transition hover:border-accent sm:w-[215px] lg:w-[225px]">
-                <img src={item.image_url} alt={item.title} className="aspect-[4/4.2] w-full object-cover object-top" />
+                <img src={item.image_url} alt={item.title} loading="eager" decoding="async" className="aspect-[4/4.2] w-full object-cover object-top" />
                 <div className="p-2.5 sm:p-3">
                   <h3 className="truncate font-serif text-base sm:text-lg text-text">{item.title}</h3>
                   <p className="muted mt-0.5 truncate text-[11px]">{item.collection} · {item.required_plan}</p>

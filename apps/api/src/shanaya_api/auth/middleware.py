@@ -5,7 +5,13 @@ class PrivateResponseMiddleware:
     async def __call__(self, scope, receive, send):
         async def private_send(message):
             if message["type"] == "http.response.start":
-                headers = [(key, value) for key, value in message.get("headers", []) if key.lower() != b"cache-control"]
+                raw_headers = message.get("headers", [])
+                existing_cc = next((v for k, v in raw_headers if k.lower() == b"cache-control"), b"")
+                # Preserve explicit public caching only for public preview media assets
+                if existing_cc.lower().startswith(b"public,"):
+                    await send(message)
+                    return
+                headers = [(key, value) for key, value in raw_headers if key.lower() != b"cache-control"]
                 stream=any(key.lower()==b"content-type" and value.startswith(b"text/event-stream") for key,value in headers)
                 headers.extend([(b"cache-control", b"no-store, no-transform" if stream else b"no-store"), (b"referrer-policy", b"no-referrer")])
                 message["headers"] = headers

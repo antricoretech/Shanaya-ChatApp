@@ -142,9 +142,34 @@ async def media_asset(media_id: UUID, request: Request, variant: str = Query(def
                 raise ApiError(403, "unlock_required", "Unlock this Moment with an available account entitlement first.")
         key = item.preview_asset_key if variant == "preview" else item.full_asset_key
         path = asset_path(request, key)
+        if variant == "preview" and path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
+            thumb_dir = request.app.state.settings.media_storage_dir.resolve() / "_thumbs"
+            thumb_path = (thumb_dir / f"{item.id}.jpg").resolve()
+            if thumb_dir in thumb_path.parents:
+                if not thumb_path.is_file() or thumb_path.stat().st_mtime < path.stat().st_mtime:
+                    import shutil
+                    import subprocess
+                    ffmpeg_bin = shutil.which("ffmpeg")
+                    if ffmpeg_bin:
+                        try:
+                            thumb_dir.mkdir(parents=True, exist_ok=True)
+                            subprocess.run(
+                                [ffmpeg_bin, "-y", "-loglevel", "error", "-i", str(path), "-vf", "scale='min(480,iw)':-2", "-q:v", "4", str(thumb_path)],
+                                timeout=8,
+                                check=True,
+                            )
+                        except Exception:
+                            thumb_path.unlink(missing_ok=True)
+                if thumb_path.is_file() and thumb_path.stat().st_size > 0:
+                    path = thumb_path
         guessed, _ = mimetypes.guess_type(path.name)
         media_type = guessed or item.content_type or "application/octet-stream"
-        headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+        cache_control = (
+            "public, max-age=3600, stale-while-revalidate=86400"
+            if variant == "preview"
+            else "private, no-store"
+        )
+        headers = {"Cache-Control": cache_control, "X-Content-Type-Options": "nosniff"}
         if media_type == "image/svg+xml":
             headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
         return FileResponse(path, media_type=media_type, headers=headers)

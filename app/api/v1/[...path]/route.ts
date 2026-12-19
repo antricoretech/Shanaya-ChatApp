@@ -69,8 +69,12 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
     ['POST', 'PUT', 'PATCH'].includes(request.method) &&
     path[0] === 'admin' &&
     (request.headers.get('content-type') ?? '').toLowerCase().includes('multipart/form-data');
+  const isMediaGet =
+    request.method === 'GET' &&
+    (path[0] === 'media' || (path[0] === 'discover' && path[1] === 'media'));
   const isLongRunning =
     isMediaUpload ||
+    isMediaGet ||
     (path.at(-1) === 'stream' && request.method === 'POST') ||
     (path[0] === 'admin' && (path.at(-1) === 'generate-daily' || path.at(-1) === 'test-llm'));
   const controller = new AbortController();
@@ -98,9 +102,13 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
     }
     const response = await fetch(upstream, { method: request.method, headers: forwarded, body: body || undefined, redirect: 'manual', cache: 'no-store', signal: controller.signal });
     if (response.status >= 300 && response.status < 400) return failure(502, 'upstream_redirect', 'Upstream returned an unexpected redirect.');
-    for (const name of ['content-type', 'x-request-id', 'retry-after']) {
+    for (const name of ['content-type', 'x-request-id', 'retry-after', 'content-length', 'etag']) {
       const value = response.headers.get(name);
       if (value) headers.set(name, value);
+    }
+    const upstreamCc = response.headers.get('cache-control');
+    if (upstreamCc && upstreamCc.toLowerCase().startsWith('public,')) {
+      headers.set('Cache-Control', upstreamCc);
     }
     for (const value of response.headers.getSetCookie()) headers.append('set-cookie', value);
     const isSSE = response.headers.get('content-type')?.startsWith('text/event-stream');

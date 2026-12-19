@@ -22,7 +22,8 @@ export function MediaCard({ item, unlocked, favorite, onOpen, onFavorite }: { it
           <img
             src={item.image}
             alt={`Editorial preview for ${item.title}`}
-            loading="lazy"
+            loading="eager"
+            decoding="async"
             className="h-full w-full object-cover object-top"
           />
         </button>
