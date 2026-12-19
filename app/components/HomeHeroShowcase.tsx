@@ -80,9 +80,9 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
       <div className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-accent/15 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-20 left-1/3 h-64 w-64 rounded-full bg-champagne/10 blur-3xl" />
 
-      <div className="relative z-10 grid items-center gap-4 sm:gap-6 lg:grid-cols-[1.15fr_0.95fr]">
+      <div className="relative z-10 grid items-center gap-5 sm:gap-6 md:grid-cols-[1.08fr_0.92fr] xl:grid-cols-1 min-[1380px]:grid-cols-[1.08fr_0.92fr]">
         {/* Left on desktop, Second on mobile: Editorial Copy + Primary Actions */}
-        <div className="order-2 min-w-0 space-y-2.5 sm:space-y-3.5 lg:order-1">
+        <div className="order-2 min-w-0 space-y-2.5 sm:space-y-3.5 md:order-1 xl:order-2 min-[1380px]:order-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/80 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] font-medium text-text">
               <Sparkles size={12} className="text-accent" />
@@ -117,13 +117,13 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
 
         {/* Right on desktop, First (above the fold) on mobile: Interactive Auto-Flipping 3D Card Deck */}
         <div
-          className="order-1 flex min-w-0 flex-col items-center gap-2.5 lg:order-2"
+          className="order-1 flex min-w-0 flex-col items-center gap-2.5 md:order-2 xl:order-1 min-[1380px]:order-2"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onFocus={() => setPaused(true)}
           onBlur={() => setPaused(false)}
         >
-          <div className="relative flex h-[250px] w-full max-w-[320px] items-center justify-center [perspective:1200px] sm:h-[340px] sm:max-w-[400px]">
+          <div className="relative flex h-[240px] w-full max-w-[300px] items-center justify-center [perspective:1200px] sm:h-[300px] sm:max-w-[360px] 2xl:h-[340px] 2xl:max-w-[400px]">
             {SHANAYA_LOOKS.map((card, idx) => {
               const isActive = idx === activeIndex;
               const isPrev = idx === prevIndex;
@@ -136,10 +136,10 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
                   'z-20 scale-100 opacity-100 translate-x-0 rotate-0 shadow-2xl ring-1 ring-accent/30';
               } else if (isPrev) {
                 slotClass =
-                  'z-10 -translate-x-16 sm:-translate-x-24 scale-[0.82] opacity-80 -rotate-[9deg] hover:opacity-95 sm:hover:-translate-x-24 cursor-pointer';
+                  'z-10 -translate-x-14 sm:-translate-x-20 2xl:-translate-x-24 scale-[0.82] opacity-80 -rotate-[9deg] hover:opacity-95 sm:hover:-translate-x-20 2xl:hover:-translate-x-24 cursor-pointer';
               } else if (isNext) {
                 slotClass =
-                  'z-10 translate-x-16 sm:translate-x-24 scale-[0.82] opacity-80 rotate-[9deg] hover:opacity-95 sm:hover:translate-x-24 cursor-pointer';
+                  'z-10 translate-x-14 sm:translate-x-20 2xl:translate-x-24 scale-[0.82] opacity-80 rotate-[9deg] hover:opacity-95 sm:hover:translate-x-20 2xl:hover:translate-x-24 cursor-pointer';
               }
 
               return (
@@ -148,7 +148,7 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
                   onClick={() => {
                     if (!isActive) setActiveIndex(idx);
                   }}
-                  className={`absolute w-[168px] sm:w-52 overflow-hidden rounded-[20px] sm:rounded-[22px] border border-border bg-surface p-1.5 transition-all duration-700 ease-out ${slotClass}`}
+                  className={`absolute w-[156px] sm:w-[184px] 2xl:w-52 overflow-hidden rounded-[20px] sm:rounded-[22px] border border-border bg-surface p-1.5 transition-all duration-700 ease-out ${slotClass}`}
                 >
                   <Image
                     src={card.src}

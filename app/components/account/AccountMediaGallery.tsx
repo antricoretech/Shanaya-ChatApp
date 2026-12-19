@@ -47,6 +47,7 @@ export function AccountMediaGallery() {
     try {
       await transport.request(`/credits/content-packs/${packId}/unlock`, { method: 'POST' });
       trackEvent('moment_unlocked', { media_id: packId, kind: 'content_pack' });
+      window.dispatchEvent(new CustomEvent('shanaya:credits-updated'));
       await load();
     } catch (reason) {
       if (!(reason instanceof DOMException && reason.name === 'AbortError')) {
@@ -88,6 +89,7 @@ export function AccountMediaGallery() {
     try {
       await transport.request<MediaUnlock>(`/membership/media/${item.id}/unlock`, { method: 'POST' });
       trackEvent('moment_unlocked', { media_id: item.id, kind: item.kind, tier: item.required_plan });
+      window.dispatchEvent(new CustomEvent('shanaya:credits-updated'));
       const updated = { ...item, is_unlocked: true };
       setItems(previous => previous.map(value => value.id === item.id ? updated : value));
       setSelected(previous => previous?.id === item.id ? updated : previous);

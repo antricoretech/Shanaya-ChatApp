@@ -129,7 +129,7 @@ export default function CreditsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-8">
+    <div className="w-full space-y-6 pb-8">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
@@ -177,9 +177,9 @@ export default function CreditsPage() {
         </div>
       )}
 
-      {/* Main Wallet + Desktop Sidebar Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="min-h-[980px] space-y-6 sm:min-h-[680px]">
+      {/* Main Wallet Content */}
+      <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {/* Balance & Allowances Summary */}
           {user && summary ? (
             <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -279,7 +279,7 @@ export default function CreditsPage() {
             </div>
 
             {loading && packs.length === 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading credit packages">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4" aria-label="Loading credit packages">
                 {[0, 1, 2, 3].map((idx) => (
                   <div
                     key={idx}
@@ -297,7 +297,7 @@ export default function CreditsPage() {
                 No credit packs are currently active. Check back soon or explore Membership plans.
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
                 {packs.map((pack) => (
                   <div
                     key={pack.id}
@@ -498,8 +498,8 @@ export default function CreditsPage() {
           )}
         </div>
 
-        {/* Desktop Contextual Billing & Support Sidebar */}
-        <aside className="space-y-4">
+        {/* Billing & Support Info Below Plans */}
+        <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm space-y-3">
             <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-[var(--text)]">
               <HelpCircle size={16} className="text-[var(--accent)]" />
@@ -526,7 +526,7 @@ export default function CreditsPage() {
               Shanaya is a private digital entertainment experience. Conversations, Image Requests, and exclusive Moments are digital content and services.
             </p>
           </div>
-        </aside>
+        </section>
       </div>
 
       {/* Transaction Detail Modal */}

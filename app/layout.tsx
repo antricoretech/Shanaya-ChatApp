@@ -157,7 +157,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || 'vEUNPrb7wM9jr7W9_gqBvN-bBU_wjEp7zrIoNgbaUKc';
 
   return (
-    <html lang="en" data-theme="atelier" suppressHydrationWarning className={`${plusJakarta.variable} ${cormorant.variable}`}>
+    <html lang="en" data-theme="atelier" data-scroll-behavior="smooth" suppressHydrationWarning className={`${plusJakarta.variable} ${cormorant.variable}`}>
       <head>
         <ThemeBootstrap />
         <meta name="google-site-verification" content={googleSiteVerification} />

@@ -74,7 +74,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .range{height:7px;border-radius:99px;background:var(--border);overflow:hidden}
 .range>div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--champagne))}
 .input{background:var(--input-bg);border:1px solid var(--border);border-radius:15px;padding:13px 15px;color:var(--text);width:100%;outline:none}
-.input:focus{border-color:var(--accent)}
+.input:focus,.input:focus-visible{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
 .scrollbar::-webkit-scrollbar{width:6px}
 .scrollbar::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
 @keyframes floatSlow{0%,100%{transform:translateY(0px) rotate(-6deg)}50%{transform:translateY(-8px) rotate(-4deg)}}

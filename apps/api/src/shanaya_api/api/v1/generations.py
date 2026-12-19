@@ -66,13 +66,14 @@ async def create_generation(
                 "model_unavailable",
                 "Your message is saved. The local AI model is unavailable.",
             )
-        await enforce_limit(
-            request,
-            "generation",
-            str(identity.user_id),
-            limit=settings.generation_rate_limit,
-            window=60,
-        )
+        if settings.generation_rate_limit > 0:
+            await enforce_limit(
+                request,
+                "generation",
+                str(identity.user_id),
+                limit=settings.generation_rate_limit,
+                window=60,
+            )
     result, created = await service.reserve(
         resources,
         settings,

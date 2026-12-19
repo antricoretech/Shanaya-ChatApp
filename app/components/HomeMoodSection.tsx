@@ -111,7 +111,7 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
       <div className="pointer-events-none absolute -left-24 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-accent/10 blur-3xl" />
       <div className="pointer-events-none absolute -right-20 -bottom-20 h-64 w-64 rounded-full bg-champagne/10 blur-3xl" />
 
-      <div className="relative z-10 grid gap-3 sm:gap-5 lg:grid-cols-[0.82fr_1.48fr] lg:items-center">
+      <div className="relative z-10 grid gap-4 sm:gap-5 2xl:grid-cols-[0.82fr_1.48fr] 2xl:items-center">
         {/* Left: Shanaya's Live Note + Dynamic Mood Readout */}
         <div className="min-w-0 space-y-2.5 sm:space-y-4">
           <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-champagne/30 bg-champagne/10 px-3 py-1 text-[11px] font-medium tracking-wider text-champagne">
@@ -127,7 +127,7 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
               <button
                 type="button"
                 onClick={scrollNextMoods}
-                className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-accent transition hover:opacity-80 lg:hidden"
+                className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-accent transition hover:opacity-80 sm:hidden"
               >
                 <span>More</span>
                 <ChevronRight size={13} className="animate-pulse" />
@@ -171,7 +171,7 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
           <div
             ref={scrollRef}
             onScroll={updateScrollState}
-            className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-3 lg:overflow-visible lg:px-0 lg:pb-0"
+            className="-mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-3"
           >
             {tiles.map((tile) => {
               const meta = VIBE_META[tile.id] ?? {
@@ -186,7 +186,7 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
                   onClick={tile.onClick}
                   onMouseEnter={() => setHoveredId(tile.id)}
                   onMouseLeave={() => setHoveredId(null)}
-                  className={`group relative flex w-[148px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-border bg-bg p-3 transition-all duration-300 active:scale-[0.97] lg:w-auto lg:shrink lg:hover:-translate-y-1 lg:p-4 ${meta.ring}`}
+                  className={`group relative flex w-[148px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl border border-border bg-bg p-3 transition-all duration-300 active:scale-[0.97] sm:w-auto sm:shrink sm:p-3.5 lg:hover:-translate-y-1 lg:p-4 ${meta.ring}`}
                 >
                   {/* Soft ambient corner glow */}
                   <div
@@ -221,7 +221,7 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
 
           {/* Right-edge fade + animated chevron hint when more cards lie off-screen */}
           {canScrollRight && (
-            <div className="pointer-events-none absolute inset-y-0 -right-1 flex items-center justify-end bg-gradient-to-l from-[var(--surface)] via-[var(--surface)]/80 to-transparent pl-6 pr-0.5 lg:hidden">
+            <div className="pointer-events-none absolute inset-y-0 -right-1 flex items-center justify-end bg-gradient-to-l from-[var(--surface)] via-[var(--surface)]/80 to-transparent pl-6 pr-0.5 sm:hidden">
               <button
                 type="button"
                 aria-label="Scroll more mood options"
@@ -234,7 +234,7 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
           )}
 
           {/* Scroll progress bar indicator on mobile */}
-          <div className="mt-2.5 flex items-center justify-center gap-1.5 lg:hidden" aria-hidden="true">
+          <div className="mt-2.5 flex items-center justify-center gap-1.5 sm:hidden" aria-hidden="true">
             {[0, 1, 2].map((dot) => {
               const activeDot = scrollProgress < 0.33 ? 0 : scrollProgress < 0.72 ? 1 : 2;
               return (

@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from shanaya_api.core.settings import Settings
 from shanaya_api.inference.openai_compatible import OpenAICompatibleAdapter
+pytest.importorskip("shanaya_api.inference.profile", reason="Legacy local GGUF RuntimeProfile removed; covered by test_generations_v2.py")
 from shanaya_api.inference.profile import load_profile
 from shanaya_api.knowledge.embeddings import EmbeddingIdentity
 from shanaya_api.db.models import Generation

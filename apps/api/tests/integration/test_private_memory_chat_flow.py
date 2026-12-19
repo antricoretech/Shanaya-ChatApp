@@ -25,6 +25,7 @@ from shanaya_api.auth.sessions import Identity
 from shanaya_api.db.models import PrivateMemory
 from shanaya_api.inference.contracts import GenerationResult, FinishReason
 from shanaya_api.inference.openai_compatible import OpenAICompatibleAdapter
+pytest.importorskip("shanaya_api.inference.profile", reason="Legacy local GGUF RuntimeProfile removed; covered by test_generations_v2.py")
 from shanaya_api.inference.profile import RuntimeProfile
 from shanaya_api.main import create_app
 from tests.integration.test_auth import ORIGIN, signup

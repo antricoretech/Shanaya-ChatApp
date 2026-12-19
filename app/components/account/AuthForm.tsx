@@ -77,14 +77,23 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [token, setToken] = useState('');
-  const [acknowledged, setAcknowledged] = useState(false);
-  const [adult, setAdult] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(true);
+  const [adult, setAdult] = useState(true);
   const [busy, setBusy] = useState(false);
   const [interactive, setInteractive] = useState(false);
   const [isLocalhost, setIsLocalhost] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [lookIndex, setLookIndex] = useState(0);
+  const [activeTab, setActiveTab] = useState<'sign-in' | 'register'>(
+    screen === 'register' ? 'register' : 'sign-in'
+  );
+
+  useEffect(() => {
+    if (screen === 'sign-in' || screen === 'register') {
+      setActiveTab(screen);
+    }
+  }, [screen]);
 
   useEffect(() => {
     const consumeFragment = () => {
@@ -222,14 +231,14 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
   const activeLook = SHOWCASE_LOOKS[lookIndex];
 
   return (
-    <div className="relative mx-auto max-w-5xl overflow-x-clip py-2">
-      {/* Ambient Romantic Noir background orbs */}
+    <div className="relative w-full overflow-x-clip py-2">
+      {/* Ambient background orbs */}
       <div className="pointer-events-none absolute -left-16 -top-12 h-64 w-64 rounded-full bg-accent/15 blur-3xl animate-float-slow" />
       <div className="pointer-events-none absolute -bottom-16 -right-12 h-72 w-72 rounded-full bg-[#D5AE78]/10 blur-3xl animate-float-delayed" />
 
-      <div className="relative grid overflow-hidden rounded-[32px] border border-white/15 bg-gradient-to-br from-[#241b2f]/95 via-[#1a1423]/98 to-[#130e1a] shadow-[0_32px_100px_rgba(0,0,0,0.65)] backdrop-blur-2xl lg:grid-cols-[1.02fr_1.06fr]">
+      <div className="relative grid overflow-hidden rounded-[26px] sm:rounded-[32px] border border-[var(--border)] bg-[var(--surface)] shadow-glow backdrop-blur-2xl lg:grid-cols-[1.02fr_1.06fr]">
         {/* Left Full-Height Visual Showcase (Desktop) */}
-        <aside className="group relative hidden min-h-[560px] flex-col justify-between overflow-hidden border-r border-white/10 bg-[#120d18] lg:flex">
+        <aside className="group relative hidden min-h-[560px] flex-col justify-between overflow-hidden border-r border-[var(--border)] bg-[#120d18] lg:flex">
           <Image
             key={activeLook.src}
             src={activeLook.src}
@@ -248,7 +257,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
               <span>Private Sanctuary</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full border border-white/15 bg-black/45 px-2.5 py-0.5 text-[10px] font-medium text-ivory/90 backdrop-blur-md">
+              <span className="rounded-full border border-white/15 bg-black/45 px-2.5 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-md">
                 {activeLook.tag}
               </span>
               <div className="flex items-center gap-1.5 rounded-full bg-black/40 px-2 py-1 backdrop-blur-md">
@@ -271,8 +280,8 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
           <div className="relative z-10 space-y-3.5 bg-gradient-to-t from-[#120d18] via-[#120d18]/80 to-transparent p-6 pt-24">
             <div className="flex items-end justify-between gap-2">
               <div>
-                <p className="font-serif text-2xl text-ivory drop-shadow">Shanaya Mehra</p>
-                <p className="text-xs text-blush">Delhi · Swimwear &amp; Resort Designer</p>
+                <p className="font-serif text-2xl text-white drop-shadow">Shanaya Mehra</p>
+                <p className="text-xs text-rose-200">Delhi · Swimwear &amp; Resort Designer</p>
               </div>
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 backdrop-blur-md">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
@@ -282,18 +291,18 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
 
             <div className="rounded-2xl border border-[#C77D96]/30 bg-black/45 p-3 backdrop-blur-md transition hover:border-[#C77D96]/55">
               <div className="flex items-start gap-2.5">
-                <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#C77D96]/25 text-blush">
+                <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#C77D96]/25 text-rose-200">
                   <MessageCircleHeart size={14} />
                 </div>
                 <div className="min-w-0 space-y-1">
                   <p className="text-xs italic leading-relaxed text-[#f2eaf5]">
                     &ldquo;{activeLook.quote}&rdquo;
                   </p>
-                  <div className="flex items-center gap-1.5 text-[10px] text-lavender/80">
+                  <div className="flex items-center gap-1.5 text-[10px] text-white/75">
                     <span className="inline-flex gap-0.5">
-                      <span className="h-1 w-1 rounded-full bg-rose animate-bounce" />
-                      <span className="h-1 w-1 rounded-full bg-rose animate-bounce [animation-delay:120ms]" />
-                      <span className="h-1 w-1 rounded-full bg-rose animate-bounce [animation-delay:240ms]" />
+                      <span className="h-1 w-1 rounded-full bg-rose-400 animate-bounce" />
+                      <span className="h-1 w-1 rounded-full bg-rose-400 animate-bounce [animation-delay:120ms]" />
+                      <span className="h-1 w-1 rounded-full bg-rose-400 animate-bounce [animation-delay:240ms]" />
                     </span>
                     <span>Ready to chat when you are</span>
                   </div>
@@ -301,13 +310,13 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-[11px] text-lavender">
+            <div className="grid grid-cols-2 gap-2 text-[11px] text-white/85">
               <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/40 px-3 py-2 backdrop-blur-md">
-                <ShieldCheck size={14} className="shrink-0 text-champagne" />
+                <ShieldCheck size={14} className="shrink-0 text-amber-300" />
                 <span>18+ Private Space</span>
               </div>
               <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-black/40 px-3 py-2 backdrop-blur-md">
-                <Lock size={14} className="shrink-0 text-rose" />
+                <Lock size={14} className="shrink-0 text-rose-300" />
                 <span>Encrypted Sessions</span>
               </div>
             </div>
@@ -315,33 +324,40 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
         </aside>
 
         {/* Right Form Panel */}
-        <section className="relative flex flex-col justify-center space-y-6 p-6 sm:p-9 lg:p-10">
+        <section className="relative flex flex-col justify-center space-y-6 p-5 sm:p-8 lg:p-10">
           {/* Compact Mobile Companion Strip */}
-          <div className="flex items-center gap-3 rounded-2xl border border-border bg-raised/50 p-2.5 lg:hidden">
+          <div className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--raised)]/60 p-2.5 lg:hidden">
             <div className="relative shrink-0">
               <Image
                 src="/shanaya-auth.jpg"
                 alt="Shanaya Mehra"
                 width={44}
                 height={44}
-                className="h-11 w-11 rounded-full object-cover ring-2 ring-[#C77D96]/50"
+                className="h-11 w-11 rounded-full object-cover ring-2 ring-[var(--accent)]/50"
               />
-              <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#1a1423] bg-emerald-400" />
+              <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[var(--surface)] bg-emerald-400" />
             </div>
             <div className="min-w-0">
-              <p className="truncate font-serif text-base text-ivory">Shanaya Mehra</p>
-              <p className="truncate text-[11px] text-blush">Online · Delhi Resort Designer</p>
+              <p className="truncate font-serif text-base text-[var(--text)]">Shanaya Mehra</p>
+              <p className="truncate text-[11px] text-[var(--accent)]">Online · Delhi Resort Designer</p>
             </div>
           </div>
 
           {(screen === 'sign-in' || screen === 'register') && (
-            <div className="grid grid-cols-2 gap-1 rounded-2xl border border-border bg-bg p-1 text-xs font-medium">
+            <div className="relative grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--raised)] p-1 text-xs font-medium">
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-6px)] rounded-xl border border-[var(--accent)]/35 bg-[var(--surface)] shadow-sm transition-transform duration-300 ease-out motion-reduce:transition-none ${
+                  activeTab === 'register' ? 'translate-x-[calc(100%+4px)]' : 'translate-x-0'
+                }`}
+              />
               <Link
                 href="/sign-in"
-                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all ${
-                  screen === 'sign-in'
-                    ? 'border border-accent/40 bg-selected text-accent shadow-sm'
-                    : 'text-lavender hover:text-ivory'
+                onClick={() => setActiveTab('sign-in')}
+                className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl py-2.5 transition-colors duration-200 ${
+                  activeTab === 'sign-in'
+                    ? 'text-[var(--accent)]'
+                    : 'text-[var(--muted)] hover:text-[var(--text)]'
                 }`}
               >
                 <LogIn size={13} />
@@ -349,10 +365,11 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
               </Link>
               <Link
                 href="/register"
-                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all ${
-                  screen === 'register'
-                    ? 'border border-accent/40 bg-selected text-accent shadow-sm'
-                    : 'text-lavender hover:text-ivory'
+                onClick={() => setActiveTab('register')}
+                className={`relative z-10 flex items-center justify-center gap-1.5 rounded-xl py-2.5 transition-colors duration-200 ${
+                  activeTab === 'register'
+                    ? 'text-[var(--accent)]'
+                    : 'text-[var(--muted)] hover:text-[var(--text)]'
                 }`}
               >
                 <UserPlus size={13} />
@@ -362,9 +379,9 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
           )}
 
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-rose">Member Access</p>
-            <h2 className="font-serif text-3xl text-ivory sm:text-4xl">{titles[screen]}</h2>
-            <p className="text-sm leading-relaxed text-lavender">{subtitles[screen]}</p>
+            <p className="text-xs font-medium text-[var(--accent)]">Member Access</p>
+            <h2 className="font-serif text-3xl text-[var(--text)] sm:text-4xl">{titles[screen]}</h2>
+            <p className="text-sm leading-relaxed text-[var(--muted)]">{subtitles[screen]}</p>
           </div>
 
           <form onSubmit={submit} className="space-y-4">
@@ -377,7 +394,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                     className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lavender/70"
                   />
                   <input
-                    className="input !pl-11 transition focus:shadow-[0_0_0_3px_rgba(199,125,150,0.16)]"
+                    className="input !h-11 !pl-11 !text-sm transition focus:shadow-[0_0_0_3px_rgba(199,125,150,0.16)]"
                     placeholder="How Shanaya should call you"
                     value={name}
                     autoComplete="name"
@@ -398,7 +415,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                     className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lavender/70"
                   />
                   <input
-                    className="input !pl-11 !pr-10 transition focus:shadow-[0_0_0_3px_rgba(199,125,150,0.16)]"
+                    className="input !h-11 !pl-11 !pr-10 !text-sm transition focus:shadow-[0_0_0_3px_rgba(199,125,150,0.16)]"
                     type="email"
                     placeholder="you@example.com"
                     autoComplete="email"
@@ -426,7 +443,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                   {screen === 'sign-in' && (
                     <Link
                       href="/forgot-password"
-                      className="text-[11px] font-medium text-champagne hover:text-ivory hover:underline"
+                      className="text-[11px] font-medium text-champagne hover:text-[var(--text)] hover:underline"
                     >
                       Forgot password?
                     </Link>
@@ -439,7 +456,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                   />
                   <input
                     id="auth-password-input"
-                    className="input !pl-11 !pr-11 transition focus:shadow-[0_0_0_3px_rgba(199,125,150,0.16)]"
+                    className="input !h-11 !pl-11 !pr-11 !text-sm transition focus:shadow-[0_0_0_3px_rgba(199,125,150,0.16)]"
                     aria-label="Password"
                     type={showPassword ? 'text' : 'password'}
                     placeholder={isNewPassword ? 'At least 8 characters' : 'Enter your password'}
@@ -507,9 +524,9 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
             )}
 
             {showConsent && (
-              <div className="space-y-2.5 rounded-2xl border border-border bg-bg/60 p-3.5 text-xs">
-                <p className="leading-relaxed text-lavender">
-                  Private space notices ({policy}): conversations, profile preferences, and saved Moments are stored securely for your account.
+              <div className="space-y-2.5 rounded-2xl border border-[var(--border)] bg-[var(--raised)]/60 p-3.5 text-xs">
+                <p className="leading-relaxed text-[var(--muted)]">
+                  Private space notices: conversations, profile preferences, and saved Moments are stored securely for your account.
                 </p>
                 <label className="flex cursor-pointer items-start gap-2.5 text-text">
                   <input
@@ -564,17 +581,17 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
           {error && (
             <p
               role="alert"
-              className="rounded-xl border border-rose/35 bg-rose/10 px-3.5 py-2.5 text-sm text-[#f2a6ad] animate-chat-in"
+              className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-600 dark:text-rose-300 animate-chat-in"
             >
               {error}
             </p>
           )}
 
           {message && (
-            <div className="space-y-2 rounded-xl border border-white/10 bg-plum/40 p-3.5 text-sm text-blush animate-chat-in">
+            <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--raised)] p-3.5 text-sm text-[var(--text)] animate-chat-in">
               <p role="status">{message}</p>
               {isLocalhost && (
-                <p className="text-xs text-lavender">
+                <p className="text-xs text-[var(--muted)]">
                   Local testing note: Open{' '}
                   <a
                     href="http://127.0.0.1:19050"
@@ -591,31 +608,31 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
           )}
 
           <div
-            className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 text-xs"
+            className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4 text-xs"
             aria-label="Account navigation"
           >
-            <div className="flex items-center gap-3 text-lavender">
+            <div className="flex flex-wrap items-center gap-3 text-[var(--muted)]">
               {screen !== 'sign-in' && screen !== 'register' && (
-                <Link href="/sign-in" className="text-blush hover:text-ivory hover:underline">
+                <Link href="/sign-in" className="text-[var(--accent)] hover:underline">
                   Back to Sign in
                 </Link>
               )}
-              <Link href="/reactivate" className="hover:text-ivory hover:underline">
+              <Link href="/reactivate" className="hover:text-[var(--text)] hover:underline">
                 Reactivate account
               </Link>
-              <Link href="/legal/terms" className="hover:text-ivory hover:underline">
+              <Link href="/legal/terms" className="hover:text-[var(--text)] hover:underline">
                 Terms
               </Link>
-              <Link href="/legal/privacy" className="hover:text-ivory hover:underline">
+              <Link href="/legal/privacy" className="hover:text-[var(--text)] hover:underline">
                 Privacy
               </Link>
-              <Link href="/legal/about" className="hover:text-ivory hover:underline">
+              <Link href="/legal/about" className="hover:text-[var(--text)] hover:underline">
                 About
               </Link>
             </div>
             <Link
               href="/chat"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-champagne transition hover:border-champagne/45 hover:bg-white/[0.08]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--raised)] px-3.5 py-1.5 text-xs font-medium text-[var(--accent)] transition hover:border-[var(--accent)]"
             >
               <Sparkles size={12} />
               <span>Continue as Guest →</span>

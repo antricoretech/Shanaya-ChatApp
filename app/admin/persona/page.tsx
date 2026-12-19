@@ -208,7 +208,7 @@ export default function AdminPersonaPage() {
             onClick={() => setTab(t.id as typeof tab)}
             className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
               tab === t.id
-                ? 'bg-rose/20 text-ivory border border-rose/40'
+                ? 'bg-[#8F3557] text-white border border-[#8F3557] shadow-sm'
                 : 'bg-[#1a1523] text-lavender border border-white/10 hover:border-white/20'
             }`}
           >

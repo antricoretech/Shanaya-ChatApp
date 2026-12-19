@@ -15,6 +15,7 @@ from shanaya_api.persona.language import Language, Script, resolve_language
 
 def _base_settings(**overrides):
     defaults = {
+        "_env_file": None,
         "db_user": "app",
         "db_name": "shanaya",
         "db_password": "secret",
@@ -259,7 +260,7 @@ async def test_discover_daily_scene_variety_and_fallback():
     assert len({s["outfit"] for s in _FALLBACK_SCENES}) == len(_FALLBACK_SCENES)
     assert len({s["location"] for s in _FALLBACK_SCENES}) == len(_FALLBACK_SCENES)
 
-    s = _base_settings(llm_api_key=None)
+    s = _base_settings(llm_enabled=False, llm_api_key=None)
     picked = await _plan_daily_scene(s, [scene["title"] for scene in _FALLBACK_SCENES[:-1]])
     assert picked["title"] == _FALLBACK_SCENES[-1]["title"]
 
@@ -304,7 +305,7 @@ async def test_moments_daily_uniqueness_and_discover_separation():
     assert len({m["outfit"] for m in _FALLBACK_MOMENT_CONCEPTS}) == len(_FALLBACK_MOMENT_CONCEPTS)
     assert len({m["location"] for m in _FALLBACK_MOMENT_CONCEPTS}) == len(_FALLBACK_MOMENT_CONCEPTS)
 
-    s = _base_settings(llm_api_key=None)
+    s = _base_settings(llm_enabled=False, llm_api_key=None)
     used = {m["title"].lower() for m in _FALLBACK_MOMENT_CONCEPTS[:-1]}
     picked = await _plan_unique_moment_concept(None, s, used_titles=used, used_summaries=[], tier_hint="Premium")
     assert picked["title"] == _FALLBACK_MOMENT_CONCEPTS[-1]["title"]

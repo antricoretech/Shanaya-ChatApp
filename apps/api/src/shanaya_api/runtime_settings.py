@@ -61,7 +61,7 @@ SETTING_SPECS: tuple[SettingSpec, ...] = (
     SettingSpec("image_api_url", "image", "Custom Image API URL", "str", "Optional custom image generation endpoint URL."),
     SettingSpec("image_api_key", "image", "Image API Key", "secret", "API key for image generation provider."),
     SettingSpec("persona_face_ref", "image", "Face Reference Path / URL", "str", "Path or URL to Shanaya's reference portrait for consistency."),
-    SettingSpec("generation_rate_limit", "image", "Generations Rate Limit", "int", "Max image generation requests per window."),
+    SettingSpec("generation_rate_limit", "image", "Generations Rate Limit", "int", "Max generation requests per minute (0 = unlimited)."),
     SettingSpec("discover_daily_enabled", "image", "Discover Auto-Post Schedule", "bool", "Automatically generate fresh Discover posts via PixVerse on the configured IST schedule."),
     SettingSpec("discover_daily_auto_publish", "image", "Auto-Publish Daily Discover Post", "bool", "Publish generated daily posts immediately (off = save as draft for review)."),
     SettingSpec("discover_daily_posts_per_day", "image", "Discover Posts Per Day", "int", "Number of scheduled Discover posts generated per day (1-4, default 3)."),

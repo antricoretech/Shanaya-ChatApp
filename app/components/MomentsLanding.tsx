@@ -126,7 +126,7 @@ export function MomentsLanding() {
   const shelfCollections = collections.filter((c) => !featuredCollection || c.id !== featuredCollection.id);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 pb-8">
+    <div className="w-full space-y-8 pb-8">
       {/* Compact Editorial Header + Search & Library Entry */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">

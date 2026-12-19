@@ -61,9 +61,14 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
 
   // Never trust a browser-supplied X-Forwarded-For. With the current local proxy,
   // abuse limits conservatively share the proxy IP plus separate account buckets.
+  const isMediaUpload =
+    ['POST', 'PUT', 'PATCH'].includes(request.method) &&
+    path[0] === 'admin' &&
+    (request.headers.get('content-type') ?? '').toLowerCase().includes('multipart/form-data');
   const isLongRunning =
+    isMediaUpload ||
     (path.at(-1) === 'stream' && request.method === 'POST') ||
-    (path[0] === 'admin' && path[1] === 'discover' && path[2] === 'generate-daily');
+    (path[0] === 'admin' && (path.at(-1) === 'generate-daily' || path.at(-1) === 'test-llm'));
   const controller = new AbortController();
   const abort = () => controller.abort(); request.signal.addEventListener('abort', abort, { once: true });
   const configuredTimeout = Number(process.env.SHANAYA_STREAM_PROXY_TIMEOUT_MS ?? 150000);
@@ -71,7 +76,6 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
   const cleanup = () => { clearTimeout(timeout); request.signal.removeEventListener('abort', abort); };
   let handedOff = false;
   try {
-    const isMediaUpload = request.method === 'POST' && path[0] === 'admin' && path[1] === 'discover' && path[2] === 'posts';
     const maxBytes = isMediaUpload ? 60 * 1024 * 1024 : 65536;
     const contentLength = Number(request.headers.get('content-length') ?? 0);
     if (contentLength > maxBytes) return failure(413, 'request_too_large', 'Request payload exceeds maximum allowed size.');

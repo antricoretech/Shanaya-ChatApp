@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { History, Search, Filter, RefreshCw, Eye, X, Shield } from 'lucide-react';
 import { adminFetch } from '../../../lib/admin-client';
-import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
+import { AdminAlertBanners, AdminPageHeader, AdminSelect } from '../_components/AdminUI';
 
 interface AuditLog {
   id: string;
@@ -68,26 +68,28 @@ export default function AdminAuditPage() {
       <div className="p-4 rounded-2xl bg-[#1d1527] border border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Filter size={14} className="text-lavender" />
-          <select
+          <AdminSelect
+            ariaLabel="Filter audit logs by action type"
             value={actionFilter}
-            onChange={(e) => setActionFilter(e.target.value)}
-            className="rounded-xl bg-[#130f1a] border border-white/10 px-3 py-1.5 text-xs text-ivory focus:outline-none focus:border-blush"
-          >
-            <option value="">All Action Types</option>
-            <option value="login_success">login_success</option>
-            <option value="login_failed">login_failed</option>
-            <option value="logout">logout</option>
-            <option value="user_suspend">user_suspend</option>
-            <option value="user_restore">user_restore</option>
-            <option value="media_create">media_create</option>
-            <option value="media_publish">media_publish</option>
-            <option value="release_create">release_create</option>
-            <option value="release_publish">release_publish</option>
-            <option value="plan_update">plan_update</option>
-            <option value="knowledge_approve">knowledge_approve</option>
-            <option value="knowledge_rights_review">knowledge_rights_review</option>
-            <option value="reminder_retry">reminder_retry</option>
-          </select>
+            onChange={(val) => setActionFilter(val)}
+            className="min-w-[200px]"
+            options={[
+              { value: '', label: 'All Action Types' },
+              { value: 'login_success', label: 'login_success' },
+              { value: 'login_failed', label: 'login_failed' },
+              { value: 'logout', label: 'logout' },
+              { value: 'user_suspend', label: 'user_suspend' },
+              { value: 'user_restore', label: 'user_restore' },
+              { value: 'media_create', label: 'media_create' },
+              { value: 'media_publish', label: 'media_publish' },
+              { value: 'release_create', label: 'release_create' },
+              { value: 'release_publish', label: 'release_publish' },
+              { value: 'plan_update', label: 'plan_update' },
+              { value: 'knowledge_approve', label: 'knowledge_approve' },
+              { value: 'knowledge_rights_review', label: 'knowledge_rights_review' },
+              { value: 'reminder_retry', label: 'reminder_retry' },
+            ]}
+          />
         </div>
         <span className="text-xs font-mono text-lavender">{logs.length} entries loaded</span>
       </div>

@@ -45,7 +45,7 @@ export function AccountHome() {
   }));
   if (!data || !membership) {
     return (
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start" aria-busy="true">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_272px] 2xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start" aria-busy="true">
         <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
           <HomeHeroShowcase
             badgeText="YOUR ACCOUNT"
@@ -67,15 +67,38 @@ export function AccountHome() {
     );
   }
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_272px] 2xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
       <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
         <HomeHeroShowcase
           badgeText="YOUR ACCOUNT"
           greetingLine={`Welcome back, ${user?.display_name || 'Friend'}.`}
           ctaLabel="Continue a conversation"
         />
-        <div className="xl:hidden">
+        <div className="space-y-3 xl:hidden">
           <FollowShanayaCard />
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <Link href="/membership" className="panel flex items-center gap-3 p-3.5 transition hover:border-accent">
+              <div className="rounded-xl bg-raised p-2 text-accent"><Crown size={16}/></div>
+              <div className="min-w-0">
+                <p className="text-[10px] tracking-[.12em] text-muted">MEMBERSHIP</p>
+                <p className="truncate text-sm font-semibold text-text">{membership.plan.name}</p>
+              </div>
+            </Link>
+            <Link href="/chat" className="panel flex items-center gap-3 p-3.5 transition hover:border-accent">
+              <div className="rounded-xl bg-raised p-2 text-accent"><MessageCircle size={16}/></div>
+              <div className="min-w-0">
+                <p className="text-[10px] tracking-[.12em] text-muted">CONVERSATIONS</p>
+                <p className="truncate text-sm font-semibold text-text">{data.recent_conversations.length} active</p>
+              </div>
+            </Link>
+            <Link href="/discover" className="panel flex items-center gap-3 p-3.5 transition hover:border-accent">
+              <div className="rounded-xl bg-raised p-2 text-accent"><CalendarDays size={16}/></div>
+              <div className="min-w-0">
+                <p className="text-[10px] tracking-[.12em] text-muted">UPCOMING</p>
+                <p className="truncate text-sm font-semibold text-text">{data.upcoming_releases.length} scheduled</p>
+              </div>
+            </Link>
+          </div>
         </div>
         <HomeMoodSection tiles={moodTiles} />
         <section>

@@ -49,15 +49,26 @@ function GuestHome() {
     onClick: () => { if (!user) sendMessage(starter.label); },
   }));
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_272px] 2xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
       <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
         <HomeHeroShowcase
           badgeText="YOUR STORY STARTS HERE"
           greetingLine="Calm, grounded, and playfully teasing."
           ctaLabel="Talk to Shanaya"
         />
-        <div className="xl:hidden">
+        <div className="space-y-3 xl:hidden">
           <FollowShanayaCard />
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {metrics.map(metric => (
+              <Link key={metric.label} href={metric.href} className="panel flex flex-col gap-1.5 p-3 text-left transition hover:border-accent sm:flex-row sm:items-center sm:gap-3 sm:p-3.5">
+                <div className="w-fit rounded-xl bg-raised p-2 text-accent">{metric.icon}</div>
+                <div className="min-w-0">
+                  <p className="truncate text-[9px] tracking-[.12em] text-muted sm:text-[10px]">{metric.shortLabel}</p>
+                  <p className="mt-0.5 truncate text-sm font-semibold text-text sm:text-base">{metric.value}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
         <HomeMoodSection tiles={guestMoodTiles} />
         <section className="space-y-2.5 sm:space-y-3">
@@ -129,7 +140,7 @@ export default function HomePage() {
       accent: GUEST_STARTER_HINTS[starter.id]?.accent ?? 'from-[#35253f]/70 to-[#1e1726]',
     }));
     return (
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_272px] 2xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
         <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
           <HomeHeroShowcase
             badgeText="YOUR PRIVATE WORLD"

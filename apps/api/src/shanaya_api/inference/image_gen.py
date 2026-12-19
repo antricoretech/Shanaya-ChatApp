@@ -16,8 +16,8 @@ import httpx
 logger = logging.getLogger("shanaya_api.image_gen")
 
 _PHOTO_PATTERNS = (
-    re.compile(r"(?:\b|bikini|swimsuit|lingerie|hot|cute|sexy|mirror)(pic|pics|photo|photos|selfie|selfies|image|snap)\b", re.I),
-    re.compile(r"\b(outfit|bikini|lingerie|swimsuit|dress|kurti|saree|one[- ]?piece|open\s+back|glamorous|wearing|pose|camera|click|bhejo|bhej|dikhao|dikha|dekhna|dekhni|pehna|pehen|kapde|tasveer|photu|utaro|utar|undress)\b", re.I),
+    re.compile(r"(?:\b|bikini|bikni|swimsuit|lingerie|hot|cute|sexy|mirror)(pic|pics|pik|photo|photos|selfie|selfies|selfi|image|snap)\b", re.I),
+    re.compile(r"\b(outfit|bikini|bikni|lingerie|swimsuit|dress|kurti|saree|one[- ]?piece|open\s+back|glamorous|wearing|pose|camera|click|bhejo|bhej|dikhao|dikha|dekhna|dekhni|pehna|pehen|kapde|tasveer|photu|utaro|utar|undress)\b", re.I),
     re.compile(r"what are you wearing", re.I),
     re.compile(r"send (me )?(a )?(pic|pics|photo|photos|selfie|selfies|nude|nudes)", re.I),
     re.compile(r"show me", re.I),
@@ -32,7 +32,7 @@ _UNAMBIGUOUS_NUDE_REQUEST_RE = re.compile(
     re.I,
 )
 _EXPLICIT_BODY_RE = re.compile(
-    r"\b(boobs|tits|breasts|nipples|pussy|chut|choot|gand|gaand|ass|butt|cleavage|lingerie|bikini|bra|panty|panties|undress)\b",
+    r"\b(boobs|tits|breasts|nipples|pussy|chut|choot|gand|gaand|ass|butt|cleavage|lingerie|bikini|bikni|bra|panty|panties|undress)\b",
     re.I,
 )
 _REFUSED_SCENE_RE = re.compile(
@@ -55,7 +55,7 @@ _PIXVERSE_FALLBACK_MODELS = (
 _PIXVERSE_GLAMOUR_MODELS = ("seedream-4.0", "qwen-image")
 _PIXVERSE_SEMAPHORE = asyncio.Semaphore(4)
 _INTIMATE_OR_SWIMWEAR_RE = re.compile(
-    r"\b(bikini|swimsuit|swimwear|lingerie|bra|panty|panties|nude|nudes|naked|topless|"
+    r"\b(bikini|bikni|swimsuit|swimwear|lingerie|bra|panty|panties|nude|nudes|naked|topless|"
     r"boobs|tits|breasts|cleavage|pussy|chut|choot|gand|gaand|ass|butt|undress|boudoir)\b|"
     r"without\s+cloth(?:es)?|bina\s+kapd[oe]",
     re.I,

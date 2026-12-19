@@ -66,7 +66,7 @@ export default function ChatPage() {
     };
   }, [loading, user]);
 
-  // Partition unique images strictly across 3 disjoint rows (zero cross-row repetition)
+  // Partition unique images across 3 rows and repeat enough tiles to fill any screen width seamlessly
   const mosaicRows = useMemo(() => {
     if (collageImages.length === 0) return [];
     const unique = Array.from(new Set(collageImages));
@@ -75,14 +75,18 @@ export default function ChatPage() {
       buckets[idx % 3].push(src);
     });
     return buckets.map((bucket) => {
-      const row = bucket.length > 0 ? bucket : unique;
-      return [...row, ...row];
+      const seed = bucket.length > 0 ? bucket : unique;
+      let half = [...seed];
+      while (half.length < 12) {
+        half = [...half, ...seed];
+      }
+      return [...half, ...half];
     });
   }, [collageImages]);
 
   if (loading) {
     return (
-      <div className="mx-auto flex h-[calc(100dvh-190px)] min-h-[480px] max-w-[960px] flex-col items-center justify-center rounded-[26px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center shadow-sm lg:h-[calc(100dvh-160px)]">
+      <div className="flex h-[calc(100dvh-170px)] min-h-[480px] w-full flex-col items-center justify-center rounded-[26px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center shadow-sm lg:h-[calc(100dvh-130px)]">
         <div className="mb-4 rounded-full border border-[var(--border)] bg-[var(--accent-soft)] p-4 text-[var(--accent)] animate-pulse">
           <Sparkles size={32} />
         </div>
@@ -97,7 +101,7 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="relative mx-auto flex h-[calc(100dvh-190px)] min-h-[500px] max-w-[960px] flex-col items-center justify-center overflow-hidden rounded-[26px] border border-[var(--border)] bg-[#140e1a] p-6 text-center shadow-2xl sm:p-10 lg:h-[calc(100dvh-160px)]">
+    <div className="relative flex h-[calc(100dvh-170px)] min-h-[500px] w-full flex-col items-center justify-center overflow-hidden rounded-[26px] border border-[var(--border)] bg-[#140e1a] p-6 text-center shadow-2xl sm:p-10 lg:h-[calc(100dvh-130px)]">
       {/* Netflix-style angled Shanaya Discover & Moments alternating-direction photo mosaic */}
       {mosaicRows.length > 0 && (
         <div

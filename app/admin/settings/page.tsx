@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { KeyRound, RotateCcw, Save, Sliders, Upload, Wifi } from 'lucide-react';
 import { adminFetch } from '../../../lib/admin-client';
-import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
+import { AdminAlertBanners, AdminPageHeader, AdminSelect } from '../_components/AdminUI';
 
 interface RuntimeSettingItem {
   key: string;
@@ -227,7 +227,7 @@ export default function AdminSettingsPage() {
               onClick={() => setActiveCat(cat.id)}
               className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
                 active
-                  ? 'bg-rose/20 text-ivory border border-rose/40'
+                  ? 'bg-[#8F3557] text-white border border-[#8F3557] shadow-sm'
                   : 'bg-[#1a1523] text-lavender border border-white/10 hover:border-white/20'
               }`}
             >
@@ -315,17 +315,12 @@ export default function AdminSettingsPage() {
                     <span>{draftValues[item.key] ? 'Enabled' : 'Disabled'}</span>
                   </label>
                 ) : item.options && item.options.length > 0 ? (
-                  <select
+                  <AdminSelect
+                    ariaLabel={item.label}
                     value={String(draftValues[item.key] ?? '')}
-                    onChange={(e) => setDraftValues({ ...draftValues, [item.key]: e.target.value })}
-                    className="w-full rounded-xl border border-white/10 bg-[#1a1523] px-3 py-2 text-xs text-ivory focus:border-rose/50 focus:outline-none"
-                  >
-                    {item.options.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setDraftValues({ ...draftValues, [item.key]: val })}
+                    options={item.options.map((opt) => ({ value: opt, label: opt }))}
+                  />
                 ) : item.value_type === 'secret' ? (
                   <div className="space-y-1">
                     {item.has_secret ? (

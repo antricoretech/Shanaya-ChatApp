@@ -67,7 +67,7 @@ export default function CollectionDetailPage({ params }: { params: Promise<{ slu
   ).length;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-8">
+    <div className="w-full space-y-6 pb-8">
       <div className="flex items-center justify-between gap-3">
         <Link
           href="/moments"

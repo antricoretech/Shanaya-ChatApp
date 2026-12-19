@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, CreditCard, RefreshCw, ShieldAlert, TestTube2 } from 'lucide-react';
 import { adminFetch } from '../../../lib/admin-client';
-import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
+import { AdminAlertBanners, AdminPageHeader, AdminSelect } from '../_components/AdminUI';
 
 interface ProviderState {
   provider: 'razorpay' | 'paypal' | 'cashfree';
@@ -175,14 +175,15 @@ export default function AdminPaymentsPage() {
                 <div className="space-y-3 text-xs">
                   <div>
                     <label className="block text-[11px] text-lavender mb-1">Mode</label>
-                    <select
+                    <AdminSelect
+                      ariaLabel={`${p.provider} mode`}
                       value={d.mode}
-                      onChange={(e) => setDrafts((prev) => ({ ...prev, [p.provider]: { ...d, mode: e.target.value as 'test' | 'live' } }))}
-                      className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory"
-                    >
-                      <option value="test">Test / Sandbox</option>
-                      <option value="live">Live Production</option>
-                    </select>
+                      onChange={(val) => setDrafts((prev) => ({ ...prev, [p.provider]: { ...d, mode: val as 'test' | 'live' } }))}
+                      options={[
+                        { value: 'test', label: 'Test / Sandbox' },
+                        { value: 'live', label: 'Live Production' },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className="block text-[11px] text-lavender mb-1">Merchant / Client / Key ID</label>
@@ -264,7 +265,7 @@ export default function AdminPaymentsPage() {
                 onClick={() => setOrderStatusFilter(st)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-mono uppercase border ${
                   orderStatusFilter === st
-                    ? 'border-blush bg-blush/20 text-ivory'
+                    ? 'border-[#8F3557] bg-[#8F3557] text-white shadow-sm'
                     : 'border-white/10 bg-[#1d1527] text-lavender'
                 }`}
               >

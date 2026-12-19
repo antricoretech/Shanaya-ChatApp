@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { adminFetch } from '../../../lib/admin-client';
-import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
+import { AdminAlertBanners, AdminPageHeader, AdminSearchBar, AdminSelect } from '../_components/AdminUI';
 
 interface MediaItem {
   id: string;
@@ -617,29 +617,29 @@ export default function AdminMomentsPage() {
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {(['all', 'photo', 'video'] as const).map((k) => (
             <button
               key={k}
               onClick={() => setKindFilter(k)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium capitalize border transition-colors ${
+              className={`h-9 px-3.5 rounded-xl text-xs font-medium capitalize border transition-colors ${
                 kindFilter === k
-                  ? 'bg-blush/20 text-ivory border-blush/40'
-                  : 'bg-[#1d1527] text-lavender border-white/10 hover:text-ivory'
+                  ? 'bg-[#8F3557] text-white border-[#8F3557] shadow-sm'
+                  : 'bg-white text-[#5E4F61] border-[#DFD3DC] hover:border-[#C5B4C2] hover:text-[#221A24]'
               }`}
             >
               {k === 'all' ? 'All Media' : `${k}s`}
             </button>
           ))}
-          <span className="mx-1 border-l border-white/10" />
+          <span className="mx-1 h-5 border-l border-[#DFD3DC]" />
           {(['all', 'published', 'draft', 'archived'] as const).map((s) => (
             <button
               key={s}
               onClick={() => setStatusFilter(s)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium capitalize border transition-colors ${
+              className={`h-9 px-3.5 rounded-xl text-xs font-medium capitalize border transition-colors ${
                 statusFilter === s
-                  ? 'bg-champagne/20 text-champagne border-champagne/40'
-                  : 'bg-[#1d1527] text-lavender border-white/10 hover:text-ivory'
+                  ? 'bg-[#8F3557] text-white border-[#8F3557] shadow-sm'
+                  : 'bg-white text-[#5E4F61] border-[#DFD3DC] hover:border-[#C5B4C2] hover:text-[#221A24]'
               }`}
             >
               {s}
@@ -647,16 +647,11 @@ export default function AdminMomentsPage() {
           ))}
         </div>
 
-        <div className="relative md:w-64">
-          <Search size={14} className="absolute left-3 top-2.5 text-lavender" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search Moments…"
-            className="w-full rounded-xl bg-[#1d1527] border border-white/10 pl-8 pr-3 py-1.5 text-xs text-ivory focus:outline-none focus:border-blush"
-          />
-        </div>
+        <AdminSearchBar
+          value={search}
+          onChange={setSearch}
+          placeholder="Search Moments…"
+        />
       </div>
 
       {/* Media Catalog Table */}
@@ -837,26 +832,28 @@ export default function AdminMomentsPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-lavender mb-1">Content Type</label>
-                <select
+                <AdminSelect
+                  ariaLabel="Moment content type"
                   value={kind}
-                  onChange={(e) => setKind(e.target.value as 'photo' | 'video')}
-                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
-                >
-                  <option value="photo">Photo</option>
-                  <option value="video">Video</option>
-                </select>
+                  onChange={(val) => setKind(val as 'photo' | 'video')}
+                  options={[
+                    { value: 'photo', label: 'Photo' },
+                    { value: 'video', label: 'Video' },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block text-xs font-medium text-lavender mb-1">Status</label>
-                <select
+                <AdminSelect
+                  ariaLabel="Moment status"
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as 'published' | 'draft' | 'archived')}
-                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
-                >
-                  <option value="published">Published</option>
-                  <option value="draft">Draft</option>
-                  <option value="archived">Archived</option>
-                </select>
+                  onChange={(val) => setStatus(val as 'published' | 'draft' | 'archived')}
+                  options={[
+                    { value: 'published', label: 'Published' },
+                    { value: 'draft', label: 'Draft' },
+                    { value: 'archived', label: 'Archived' },
+                  ]}
+                />
               </div>
             </div>
 
@@ -898,15 +895,16 @@ export default function AdminMomentsPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-lavender mb-1">Required Membership Tier</label>
-                <select
+                <AdminSelect
+                  ariaLabel="Moment required membership tier"
                   value={requiredPlan}
-                  onChange={(e) => setRequiredPlan(e.target.value as 'Free' | 'Premium' | 'Premium Plus')}
-                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
-                >
-                  <option value="Free">Free</option>
-                  <option value="Premium">Premium</option>
-                  <option value="Premium Plus">Premium Plus</option>
-                </select>
+                  onChange={(val) => setRequiredPlan(val as 'Free' | 'Premium' | 'Premium Plus')}
+                  options={[
+                    { value: 'Free', label: 'Free' },
+                    { value: 'Premium', label: 'Premium' },
+                    { value: 'Premium Plus', label: 'Premium Plus' },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block text-xs font-medium text-lavender mb-1">Credit Unlock Price (0 = plan only)</label>
@@ -1069,15 +1067,16 @@ export default function AdminMomentsPage() {
               </div>
               <div>
                 <label className="block text-xs text-lavender mb-1">Required Plan</label>
-                <select
+                <AdminSelect
+                  ariaLabel="AI moment required plan"
                   value={requiredPlan}
-                  onChange={(e) => setRequiredPlan(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
-                >
-                  <option value="Free">Free</option>
-                  <option value="Premium">Premium</option>
-                  <option value="Premium Plus">Premium Plus</option>
-                </select>
+                  onChange={(val) => setRequiredPlan(val as any)}
+                  options={[
+                    { value: 'Free', label: 'Free' },
+                    { value: 'Premium', label: 'Premium' },
+                    { value: 'Premium Plus', label: 'Premium Plus' },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block text-xs text-lavender mb-1">Credit Price (0 = Plan Only)</label>
@@ -1091,27 +1090,29 @@ export default function AdminMomentsPage() {
               </div>
               <div>
                 <label className="block text-xs text-lavender mb-1">Aspect Ratio</label>
-                <select
+                <AdminSelect
+                  ariaLabel="AI moment aspect ratio"
                   value={aiAspectRatio}
-                  onChange={(e) => setAiAspectRatio(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
-                >
-                  <option value="3:4">3:4 (Portrait)</option>
-                  <option value="1:1">1:1 (Square)</option>
-                  <option value="4:5">4:5 (Feed)</option>
-                  <option value="16:9">16:9 (Wide)</option>
-                </select>
+                  onChange={(val) => setAiAspectRatio(val)}
+                  options={[
+                    { value: '3:4', label: '3:4 (Portrait)' },
+                    { value: '1:1', label: '1:1 (Square)' },
+                    { value: '4:5', label: '4:5 (Feed)' },
+                    { value: '16:9', label: '16:9 (Wide)' },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block text-xs text-lavender mb-1">Status</label>
-                <select
+                <AdminSelect
+                  ariaLabel="AI moment status"
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
-                >
-                  <option value="published">Published</option>
-                  <option value="draft">Draft</option>
-                </select>
+                  onChange={(val) => setStatus(val as any)}
+                  options={[
+                    { value: 'published', label: 'Published' },
+                    { value: 'draft', label: 'Draft' },
+                  ]}
+                />
               </div>
             </div>
 
@@ -1209,16 +1210,17 @@ export default function AdminMomentsPage() {
               </div>
               <div>
                 <label className="block text-xs text-lavender mb-1">Status</label>
-                <select
+                <AdminSelect
+                  ariaLabel="Collection status"
                   value={colStatus}
-                  onChange={(e) => setColStatus(e.target.value as any)}
-                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory"
-                >
-                  <option value="published">Published</option>
-                  <option value="scheduled">Scheduled</option>
-                  <option value="draft">Draft</option>
-                  <option value="archived">Archived</option>
-                </select>
+                  onChange={(val) => setColStatus(val as any)}
+                  options={[
+                    { value: 'published', label: 'Published' },
+                    { value: 'scheduled', label: 'Scheduled' },
+                    { value: 'draft', label: 'Draft' },
+                    { value: 'archived', label: 'Archived' },
+                  ]}
+                />
               </div>
             </div>
 
@@ -1238,16 +1240,15 @@ export default function AdminMomentsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-lavender mb-1">Cover from Existing Media</label>
-                <select
+                <AdminSelect
+                  ariaLabel="Collection cover from existing media"
                   value={colCoverMediaId}
-                  onChange={(e) => setColCoverMediaId(e.target.value)}
-                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory"
-                >
-                  <option value="">Auto (first published item)</option>
-                  {media.map((m) => (
-                    <option key={m.id} value={m.id}>{m.title} ({m.kind})</option>
-                  ))}
-                </select>
+                  onChange={(val) => setColCoverMediaId(val)}
+                  options={[
+                    { value: '', label: 'Auto (first published item)' },
+                    ...media.map((m) => ({ value: m.id, label: `${m.title} (${m.kind})` })),
+                  ]}
+                />
               </div>
               <div>
                 <label className="block text-xs text-lavender mb-1">Or Upload Custom Cover Image</label>

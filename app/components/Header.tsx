@@ -17,10 +17,32 @@ export function Header({ active, onNotifications }: { active: Page; onMenu?: () 
   useEffect(() => {
     if (!user) { setBalance(null); return; }
     let mounted = true;
-    void transport.request<{ balance: number }>('/credits/summary').then(res => {
-      if (mounted) setBalance(res.balance);
-    }).catch(() => {});
-    return () => { mounted = false; };
+    const refresh = () => {
+      void transport.request<{ balance: number }>('/credits/summary').then(res => {
+        if (mounted) setBalance(res.balance);
+      }).catch(() => {});
+    };
+    refresh();
+    const onCreditsUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ balance?: number }>).detail;
+      if (typeof detail?.balance === 'number') {
+        if (mounted) setBalance(detail.balance);
+      } else {
+        refresh();
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    window.addEventListener('shanaya:credits-updated', onCreditsUpdated);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      mounted = false;
+      window.removeEventListener('shanaya:credits-updated', onCreditsUpdated);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [user, transport, active]);
   const name = user?.display_name ?? state.user.name;
   return (

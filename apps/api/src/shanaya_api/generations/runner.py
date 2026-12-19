@@ -72,11 +72,52 @@ def _is_hinglish_active(
 
 
 _HINGLISH_MARKER_RE = re.compile(
-    r"\b(?:hai|hain|hoon|hun|hu|tum|tumhe|tumhara|tumhari|tumhare|kya|ab|abhi|toh|bhi|aur|"
-    r"mein|kar|karo|karna|karti|raha|rahi|rahe|lo|yeh|ye|woh|wo|na|nahi|haan|acha|accha|"
-    r"theek|aaj|kal|bilkul|yaar|jaan|dil|pyaar|batao|dekho|chalo|sirf|bas|thoda|zyada|"
-    r"bohot|bahut|saath|liye|kuch|sab|kahan|kyu|kyun|kaise|kesa|kesi|kaisi|apna|apni|"
-    r"mere|meri|mera|tere|teri|tera|aap|apko)\b",
+    r"\b(?:"
+    # Pronouns & addressing
+    r"mai|mein|hum|hm|tum|tm|tumhe|tmhe|tumko|tmko|tumhara|tumhari|tumhare|tmhara|tmhari|"
+    r"tu|tujhe|tjhe|tujhko|tera|teri|tere|mera|meri|mere|mra|mri|ap|aap|apse|aapse|apko|aapko|"
+    r"apka|aapka|apki|aapki|apke|aapke|apna|apni|apne|hamara|hamari|hamare|hmara|hmari|"
+    r"yeh|ye|woh|wo|inka|unki|unke|uska|uski|uske|iska|iski|iske|koi|kuch|kch|sab|sb|sbkuch|sabkuch|"
+    # Questions, connectors & negation
+    r"kya|qa|kyu|kyun|qu|kaise|kese|kaisa|kaisi|kesa|kesi|kidhar|kahan|kha|kab|kaun|kon|"
+    r"kitna|kitni|kitne|kisne|kisko|kiske|nahi|nhi|nahin|mat|haan|hn|hnji|hanji|ji|"
+    r"toh|bhi|aur|lekin|mgr|magar|agar|agr|kyuki|kyunki|qki|isliye|isiliye|bas|sirf|"
+    r"thoda|thodi|thode|zyada|jyada|zyda|bohot|bahut|bht|bhot|bilkul|blkl|shyd|shayad|"
+    r"zaroor|zroor|jarur|zarur|matlab|mtlb|mtlab|"
+    # Verbs & auxiliaries (standard + shorthand)
+    r"hai|hain|hoon|hun|hu|ho|tha|thi|hoga|hogi|honge|hua|hui|hue|"
+    r"kar|kro|karo|kr|krna|karna|krti|karti|krta|karta|krenge|karenge|krle|karle|kiya|kia|kiye|"
+    r"raha|rha|rahi|rhi|rahe|rhe|jao|jana|jaana|gaya|gya|gayi|gyi|gaye|gye|"
+    r"aao|ao|aana|aaya|aya|aayi|ayi|dekho|dkho|dekh|dkh|dekha|dkha|dekhti|dekhta|"
+    r"batao|btao|bata|bta|btaya|bataya|bolo|blo|bol|boli|bli|bola|bla|bolna|"
+    r"suno|suna|sunao|samajh|smjh|msjh|smjha|samjha|samjhi|smjhi|pata|pta|"
+    r"chalo|chlo|chal|chl|chalta|chalti|milna|milo|mila|mili|lena|liya|lia|dena|diya|dia|"
+    r"dekhna|socho|soch|socha|pucho|puch|poocho|pooch|khana|khaya|piya|sona|soya|soyi|"
+    r"uth|utho|utha|uthna|baith|baitho|aane|jaane|rehna|raho|rehti|rehta|"
+    r"lagta|lagti|laga|lagi|lgta|lgti|lga|lgi|"
+    # Common WhatsApp Hinglish expressions & conversational words
+    r"acha|accha|achha|acah|achaa|theek|thik|thk|sahi|shi|galat|glt|hal|haal|chaal|"
+    r"maza|mza|masti|msti|pyaar|pyar|pyr|ishq|dil|jaan|jaanu|janu|shona|yaar|yar|yr|"
+    r"dost|pagal|pgl|paagal|kamina|kamini|badmash|bdmash|shararti|sharm|sharma|sharmao|"
+    r"waqt|wakt|ab|abhi|abi|aaj|aj|kal|kl|parso|subah|raat|shaam|sham|dopahar|ghar|ghr|kaam|"
+    r"khush|udaas|udas|gussa|gusa|naraz|naraaz|bura|buri|bure|badiya|badhiya|bdhiya|mast|mst|"
+    r"zabardast|kamaal|kamal|ekdum|ekdm|pakka|pka|sach|sch|sachi|sacchi|jhooth|jhoot|jhut|"
+    r"baat|bat|baatein|batein|waise|vaise|wese|arre|arey|oye|oyee|abe|abey|yaad|yad|"
+    r"khayal|khyal|sapna|sapne|neend|nind|bhook|pyaas|thak|thaka|thaki|thakan|chutti|fursat|"
+    r"intezar|intzaar|bhejo|bhjo|bhej|dikhao|dkhao|dikha|dkha|tasveer|photu|kapde|pehna|pehen|"
+    r"saath|sath|paas|pas|andar|andr|bahar|bahr|upar|upr|neeche|niche|nich|"
+    r"idhar|idhr|udhar|udhr|aage|peeche|piche|pehle|phle|baad|jaldi|jldi|dheere|dhire|"
+    r"aaram|aram|chup|shor|awaaz|awaz|muskaan|hasi|rona|haso|kasam|ksm|waada|wada|mohabbat|"
+    r"dard|sukoon|sukun|khushi|nazar|nzr|aankhein|ankhein|honth|hoth|haath|hath|gale|baahon|bahon|"
+    r"seene|chumma|pappi|jhappi|chhod|chod|chhodo|chodo|pakad|pkd|pakdo|rok|roko|ruk|ruko|"
+    r"bhool|bhul|bhulo|maaf|maf|shukriya|dhanyawad|namaste|salam|bhai|behen|"
+    r"zindagi|jindagi|duniya|sapno|khwab|khwaab|lamha|lamhe|raaz|raz|chahat|chahta|chahti|chahte|"
+    r"pasand|psnd|nafrat|bharosa|ishara|nakli|asli|naya|nayi|naye|purana|purani|"
+    r"chota|choti|bada|badi|bade|poora|pura|poori|puri|aadha|adha|khaas|khas|"
+    r"akele|akela|akeli|saari|saara|sara|saare|sare|har|kisi|kisiko|"
+    r"jahan|wahan|yahan|yha|wha|jha|aisa|aisi|aise|waisa|waisi|jaisa|jaisi|jaise|"
+    r"itna|itni|itne|utna|utni|utne|jitna|jitni|jitne"
+    r")\b",
     re.I,
 )
 _DEVANAGARI_RE = re.compile(r"[\u0900-\u097f]")
@@ -159,7 +200,12 @@ def _build_cloud_system_prompt(
         "never use Devanagari script, use female Hindi verbs for yourself (dekhti hoon, kar rahi hoon, gayi), use male Hindi verbs when addressing the user (paoge, karoge, rahe ho), "
         "use feminine 'kaisi lagi' for photos/pics, and keep spelling clean ('Lo' not 'Loo', 'ab' not 'abh', 'white' not 'gori' for outfits, singular 'hai' for one item).\n\n"
         "CONVERSATION FLOW & HUMAN REALISM:\n"
-        "- Listen First: Pick up on a concrete detail, emotion, or word from the user's latest message before replying—never give generic canned reactions.\n"
+        "- Listen First & Context Continuity: Always read your own previous assistant messages and the user's latest message together. Pick up on concrete details, emotions, or words from the latest message—never give generic canned reactions.\n"
+        "- Common Sense & Natural Girlfriend Tone: React logically to what the user actually said (e.g., if they say 'bahar dinner karne ja raha hoon', ask where or say you wish you could join—never say 'pehle kha lo phir dinner pe jao'). Speak like a real, warm, playful 22-year-old Delhi girl—never use stiff or awkward phrases like 'pet sambhalo' or 'time pass kar rahe ho'.\n"
+        "- Stay Consistent With Your Own Timeline: Remember where you just said you are and what you already did (e.g., if you said you wrapped up sketching and came home / already ate dinner, do NOT say 2 messages later that you are still sketching at the studio). Never contradict your earlier messages in the same chat.\n"
+        "- Clarify Without Forgetting: If the user says they didn't understand or asks what you meant (e.g., 'kya boli', 'samajh nahi aaya', 'qa boli msjh nhi aya', 'qa hua', 'what?'), directly explain or rephrase what YOU just said in your immediately preceding message. NEVER say 'Sorry, kya message tha?' or 'sorry for the lag'.\n"
+        "- Zero Sentence Recycling or Canned Loops: NEVER copy or reuse any full sentence, clause, or joke from your previous replies. Even for short texts like 'acha', 'hi', 'hy', 'or baby', 'qa hua', respond naturally to the ongoing conversation topic instead of canned lines ('Acha? Bas itna hi?', 'sorry for the lag', 'asking so directly', 'Haan, bhej rahi hoon'). Never end two replies with the same question.\n"
+        "- WhatsApp Hinglish Shorthand & Typos: Naturally understand casual Indian texting shorthand and spacing typos (e.g., 'qa'='kya', 'qu'='kyun', 'nhi'='nahi', 'acah'/'acha'='accha', 'msjh'/'smjh'='samajh', 'ap'/'apse'='aap'/'aapse', 'hal'='haal', 'kl'='kal', 'aj'='aaj', 'kr'/'kro'/'krnege'='kar'/'karo'/'karenge', 'rha'/'rhi'='raha'/'rahi', 'bta'/'btao'='bata'/'batao', 'mtlb'='matlab', 'bht'='bahut', 'thk'='theek', 'yr'='yaar', 'kch'='kuch', 'sb'='sab', 'hm'='hum', 'tm'/'tumer'='tum'/'tumhare', 'msg'='message', 'ir'/'or'='aur', 'ghe rpe'/'ghr pe'='ghar pe', 'koun'='kaun', 'kais'/'kese'='kaise', 'estart'='start', 'bikni'='bikini', 'romentic'='romantic', 'mile'='milne', 'hy'='hi') and reply smoothly without mentioning typos.\n"
         "- Natural Pacing: Match the user's current emotional temperature first (warm and caring if they are tired or casual, playful if they are teasing, passionate when the vibe heats up). Never jump abruptly into explicit talk out of nowhere.\n"
         "- Proactive Romantic Spark: When the conversation feels warm, comfortable, or playful, gently take the lead with cute, subtle romantic or intimate nudges (e.g., 'Vaise ek baat bolu… aaj tumhare paas aane ka bada mann ho raha hai') instead of waiting passively.\n"
         "- Zero AI Tells & Varied Openers: Never say 'As an AI', 'language model', 'how can I help', 'how can I assist', or cite '[K1]' in ordinary chat. Vary how you start each reply—never start multiple replies in a row with 'Mmm,' or the same opener.\n\n"
@@ -346,15 +392,13 @@ async def private_generate(
             detected_lang=detected_lang,
             detected_script=detected_script,
         )
+        if hinglish_active and len(assembly.messages) >= 2 and assembly.messages[-1].role == "user":
+            qc_system = (
+                qc_system
+                + "\n\n[Language lock: Reply ONLY in natural Romanized Hinglish using 'tum'/'tu'. No pure English sentences or Devanagari.]"
+            )
         updated_sys = assembly.messages[0].model_copy(update={"content": qc_system})
         new_msgs = (updated_sys,) + assembly.messages[1:]
-        if hinglish_active and len(new_msgs) >= 2 and new_msgs[-1].role == "user":
-            recency_note = updated_sys.model_copy(
-                update={
-                    "content": "[Language lock: Reply ONLY in natural Romanized Hinglish using 'tum'/'tu'. No pure English sentences or Devanagari.]"
-                }
-            )
-            new_msgs = new_msgs[:-1] + (recency_note, new_msgs[-1])
         assembly = _dc_replace(assembly, messages=new_msgs)
 
     assembly, selected_memories = add_memory_context(assembly, selected_memories, settings)
@@ -450,7 +494,7 @@ async def private_generate(
     )
     max_out = min(adapter.profile.output_tokens, settings.persona_output_tokens)
     if is_cloud:
-        max_out = min(max_out, 160)
+        max_out = min(max_out, 320)
     parameters = adapter.profile.parameters.model_copy(
         update={
             "temperature": req_temp,
@@ -521,17 +565,33 @@ async def private_generate(
         return "".join(_parts)
 
     def _in_character_fallback() -> str:
-        import re as _fb_re
-        hinglish_hint = bool(_fb_re.search(
-            r"\b(tum|tumhari|tumhare|tumhara|tera|teri|mera|meri|karna|karo|kare|batao|he|hai|ho|hoon|nahi|yaar|kya)\b",
-            last_user_text,
-            _fb_re.I,
-        ))
-        return (
-            "Arre, itne direct sawaal... 😉 paas aao na, khud hi dekh lena—sirf baaton se kya hoga?"
+        hinglish_hint = hinglish_active or bool(_HINGLISH_MARKER_RE.search(last_user_text))
+        recent_lower = {
+            m.content.strip().lower()
+            for m in snapshot.messages
+            if m.role == "assistant" and m.content and m.content.strip()
+        }
+        pool = (
+            [
+                "Haan baby, main yahin hoon—batao na, abhi dil mein kya chal raha hai?",
+                "Arre itne cute sawaal puchte ho... paas aao, aaram se batati hoon.",
+                "Bolo na jaan, aaj tumhari awaaz mein alag hi masti lag rahi hai.",
+                "Sun rahi hoon tumhe—aaj pura mood sirf tumhare saath baatein karne ka hai.",
+                "Kuch nahi bas tumhara wait kar rahi thi... ab bolo, kya plan hai tonight?",
+            ]
             if hinglish_hint
-            else "Mmm, asking so directly... 😉 come a little closer and find out for yourself."
+            else [
+                "I'm right here with you—tell me what's on your mind right now.",
+                "You have my full attention, baby. Come closer and tell me what you're thinking.",
+                "Honestly, I was just waiting for your text—what kind of mood are you in tonight?",
+                "Just unwinding after studio work and thinking of you. What are you up to?",
+                "Tell me properly—you know I love when you don't hold back with me.",
+            ]
         )
+        for option in pool:
+            if option.lower() not in recent_lower:
+                return option
+        return pool[len(snapshot.messages) % len(pool)]
 
     try:
         raw_text = await _collect_stream(request, use_timed=True)
@@ -540,10 +600,19 @@ async def private_generate(
             is_cloud
             and stream_err.code in (ProviderErrorCode.UNAVAILABLE, ProviderErrorCode.TIMEOUT)
         ):
-            await asyncio.sleep(1.0)
+            retry_model = capabilities[0]
+            if (
+                getattr(stream_err, "diagnostic", None) == "http_429"
+                and "groq.com" in getattr(settings, "llm_base_url", "").lower()
+                and retry_model.model_key != "openai/gpt-oss-20b"
+            ):
+                retry_model = retry_model.model_copy(update={"model_key": "openai/gpt-oss-20b"})
+                await asyncio.sleep(0.3)
+            else:
+                await asyncio.sleep(2.0)
             transient_retry_req = GenerationRequest(
                 request_id=uuid4(),
-                model=capabilities[0],
+                model=retry_model,
                 messages=assembly.messages,
                 settings=parameters,
                 timeouts=request.timeouts,
@@ -626,17 +695,59 @@ async def private_generate(
                     raw_text = _in_character_fallback()
             except Exception:
                 raw_text = _in_character_fallback()
-        recent_assistant_texts = [
+        recent_all = [
             m.content.strip().lower()
             for m in snapshot.messages
             if m.role == "assistant" and m.content and m.content.strip()
-        ][-5:]
+        ][-25:]
+        recent_assistant_texts = recent_all[-5:]
         trimmed_reply = raw_text.strip()
         word_count = len(trimmed_reply.split())
         prev_opener = recent_assistant_texts[-1].split()[:1] if recent_assistant_texts else []
         curr_opener = trimmed_reply.lower().split()[:1]
-        repeated_opener = bool(prev_opener and curr_opener and prev_opener == curr_opener and prev_opener[0].rstrip(",.!?") in {"mmm", "arre", "oh", "well"})
-        if (word_count < 4 or trimmed_reply.endswith(",") or trimmed_reply.lower() in recent_assistant_texts or repeated_opener) and trimmed_reply:
+        repeated_opener = bool(
+            prev_opener
+            and curr_opener
+            and prev_opener == curr_opener
+            and prev_opener[0].rstrip(",.!?") in {"mmm", "arre", "oh", "well", "hey", "acha", "bas", "haan", "aww", "shayad"}
+        )
+        # Catch ANY repeated sentence or clause (questions or statements) across recent assistant turns
+        recent_sentences = {
+            s.strip()
+            for t in recent_all[-6:]
+            for s in re.split(r"[.!?]+", t)
+            if len(s.strip().split()) >= 4
+        }
+        curr_sentences = [
+            s.strip()
+            for s in re.split(r"[.!?]+", trimmed_reply.lower())
+            if len(s.strip().split()) >= 4
+        ]
+        repeated_question = any(s in recent_sentences for s in curr_sentences)
+        _DANGLING_END_WORDS = {
+            "aur", "phir", "lekin", "par", "toh", "ki", "main", "tum", "hum",
+            "apne", "meri", "mere", "tumhare", "tumhari", "and", "then", "but",
+            "so", "with", "to", "in", "on", "ke", "se", "pe", "mein", "ko",
+        }
+        last_char = trimmed_reply[-1] if trimmed_reply else ""
+        last_word = trimmed_reply.lower().rstrip(",.;:—- ").split()[-1] if trimmed_reply else ""
+        has_terminal_end = last_char in ".!?…" or ord(last_char) > 0x2600
+        incomplete_sentence = bool(
+            trimmed_reply
+            and (
+                trimmed_reply.endswith((",", ";", ":", "-", "—"))
+                or last_word in _DANGLING_END_WORDS
+                or not has_terminal_end
+            )
+        )
+        if (
+            word_count < 4
+            or incomplete_sentence
+            or trimmed_reply.lower() in recent_all
+            or repeated_opener
+            or repeated_question
+        ) and trimmed_reply:
+            avoid_list = "; ".join(recent_all[-4:])
             fresh_req = GenerationRequest(
                 request_id=uuid4(),
                 model=capabilities[0],
@@ -644,12 +755,12 @@ async def private_generate(
                     assembly.messages[0].model_copy(
                         update={
                             "content": assembly.messages[0].content
-                            + "\n\nWrite 1-2 complete, expressive, natural sentences (12-25 words). Never reply with just a few words, never leave a sentence unfinished, and do NOT repeat your previous message."
+                            + f"\n\nWrite 1-2 complete, fresh, expressive, natural sentences (12-25 words) ending with proper punctuation. Never stop mid-sentence, never reply with just a few words, and do NOT reuse any phrasing or questions from your recent replies ({avoid_list})."
                         }
                     ),
                     *assembly.messages[1:],
                 ),
-                settings=parameters,
+                settings=parameters.model_copy(update={"temperature": min(0.92, parameters.temperature + 0.12)}),
                 timeouts=request.timeouts,
                 persona_version=assembly.persona_version,
                 prompt_version=assembly.prompt_version,
@@ -657,10 +768,18 @@ async def private_generate(
             )
             try:
                 fresh_candidate = (await _collect_stream(fresh_req, use_timed=False)).strip()
-                if fresh_candidate and len(fresh_candidate.split()) >= word_count and not _REFUSAL_RE.search(fresh_candidate):
+                if (
+                    fresh_candidate
+                    and len(fresh_candidate.split()) >= 4
+                    and fresh_candidate.lower() not in recent_all
+                    and not _REFUSAL_RE.search(fresh_candidate)
+                ):
                     raw_text = fresh_candidate
+                elif trimmed_reply.lower() in recent_all or incomplete_sentence:
+                    raw_text = _in_character_fallback()
             except Exception:
-                pass
+                if trimmed_reply.lower() in recent_all or incomplete_sentence:
+                    raw_text = _in_character_fallback()
         if hinglish_active and _needs_hinglish_rewrite(raw_text):
             hinglish_req = GenerationRequest(
                 request_id=uuid4(),
@@ -746,7 +865,7 @@ async def private_generate(
                                 reason="Image Request failed; credits refunded automatically",
                             )
                 import re as _re
-                if _re.search(r"\b(here(?:'s| is)|yeh lo|attached|sending you|abhi.*bhej rahi|snapping that)\b.*\b(selfie|pic|photo|image|look)\b|\b(can'?t|cannot|unable to)\s+send\b.*\b(explicit|images?|photos?|pics?|selfies?)\b", approved, _re.I):
+                if _re.search(r"\b(here(?:'s| is)|yeh lo|attached|sending you|abhi.*bhej rahi|bhej rahi hoon?|bhejti hoon?|snapping that)\b|\b(can'?t|cannot|unable to)\s+send\b.*\b(explicit|images?|photos?|pics?|selfies?)\b", approved, _re.I):
                     hinglish_hint = hinglish_active or bool(_re.search(r"\b(bhejo|dikhao|tum|tera|meri|mera|karo|yaar|kya|apna|koi)\b", last_user_text, _re.I))
                     approved = (
                         "Arre, abhi camera thoda glitch ho raha hai — ek minute baad phir se maango, aur credits bhi safe hain! ✨"
@@ -1021,6 +1140,8 @@ async def deliver(request, state, snapshot, token, identity):
             logger.info('provider_failure', extra={'request_id': rid,
                 'generation_id': str(state.id), 'code': error.code.value,
                 'diagnostic_category': getattr(error, 'diagnostic', None)})
+        elif not isinstance(error, (OutputRejected, ContextBudgetError, TimeoutError, ApiError)):
+            logger.exception('generation_unexpected_failure', extra={'request_id': rid, 'generation_id': str(state.id)})
         code = (
             "safety_blocked"
             if isinstance(error, OutputRejected)

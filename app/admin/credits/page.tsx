@@ -277,7 +277,7 @@ export default function AdminCreditsPage() {
             key={key}
             onClick={() => setTab(key)}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium border transition ${
-              tab === key ? 'bg-blush/20 text-ivory border-blush/40' : 'bg-[#1d1527] text-lavender border-white/10'
+              tab === key ? 'bg-[#8F3557] text-white border-[#8F3557] shadow-sm' : 'bg-[#1d1527] text-lavender border-white/10'
             }`}
           >
             <Icon size={14} />

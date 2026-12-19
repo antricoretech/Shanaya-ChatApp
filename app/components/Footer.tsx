@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { ShanayaLogo } from './ShanayaLogo';
 import { SocialLinks } from './SocialLinks';
 
@@ -104,16 +104,7 @@ export function Footer() {
           ))}
         </nav>
         <span className="shrink-0">
-          &copy; {new Date().getFullYear()} Shanaya &middot; Powered by{' '}
-          <a
-            href="https://antricore.in"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-0.5 font-medium text-[var(--text)] underline decoration-[var(--border)] underline-offset-2 transition hover:text-[var(--accent)] hover:decoration-[var(--accent)]"
-          >
-            <span>Antricore Tech Ventures</span>
-            <ArrowUpRight size={10} />
-          </a>
+          &copy; {new Date().getFullYear()} Shanaya
         </span>
       </div>
     </footer>

@@ -125,7 +125,7 @@ class Settings(BaseSettings):
     generation_total_seconds: float = Field(default=120, gt=0, le=360)
     generation_lease_seconds: float = Field(default=20, ge=3, le=60)
     generation_pending_seconds: int = Field(default=60, ge=3, le=300)
-    generation_rate_limit: int = Field(default=30, ge=1, le=100)
+    generation_rate_limit: int = Field(default=0, ge=0, le=10000)
     generation_output_chars: int = Field(default=8000, ge=1, le=8000)
     generation_output_bytes: int = Field(default=32768, ge=1, le=32768)
 

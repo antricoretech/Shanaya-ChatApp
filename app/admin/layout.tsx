@@ -208,9 +208,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         )}
         <aside
           aria-label="Admin navigation"
-          className={`fixed inset-y-0 left-0 z-40 w-[256px] shrink-0 border-r border-[#E4DBD1] bg-[#FBF9F6] pt-20 pb-6 px-3.5 overflow-y-auto transition-transform duration-200 lg:static lg:z-auto lg:pt-5 lg:translate-x-0 ${
-            mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
+          className={`fixed inset-y-0 left-0 z-30 w-[256px] shrink-0 border-r border-[#E4DBD1] bg-[#FBF9F6] pt-20 pb-6 px-3.5 overflow-y-auto transition-transform duration-200 lg:translate-x-0 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+            }`}
         >
           <nav className="space-y-5">
             {NAV_GROUPS.map((group) => (
@@ -227,11 +226,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         key={item.href}
                         href={item.href}
                         onClick={() => setMobileMenuOpen(false)}
-                        className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
-                          isActive
-                            ? 'bg-[#8F3557] text-white shadow-sm'
-                            : 'text-[#5E4F61] hover:text-[#221A24] hover:bg-[#EFE8DF]'
-                        }`}
+                        className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${isActive
+                          ? 'bg-[#8F3557] text-white shadow-sm'
+                          : 'text-[#5E4F61] hover:text-[#221A24] hover:bg-[#EFE8DF]'
+                          }`}
                       >
                         <Icon size={15} className={isActive ? 'text-white shrink-0' : 'text-[#7A6B7D] shrink-0'} />
                         <span className="truncate">{item.label}</span>
@@ -260,13 +258,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 p-4 sm:p-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8 lg:pl-[calc(256px+2rem)]">
           {children}
         </main>
       </div>
 
       {/* Footer Notice */}
-      <footer className="border-t border-[#E4DBD1] bg-white px-4 py-3 text-center text-xs text-[#5E4F61]">
+      <footer className="border-t border-[#E4DBD1] bg-white px-4 py-3 text-center text-xs text-[#5E4F61] lg:pl-[256px]">
         <span>Shanaya Secure Admin · Role-Based Access Control Active · Private User Memories &amp; Messages Protected</span>
       </footer>
     </div>

@@ -14,6 +14,7 @@ from shanaya_api.main import create_app
 from shanaya_api.db.models import Generation, Message, Session, utcnow
 from shanaya_api.generations import service
 from shanaya_api.auth.sessions import Identity
+pytest.importorskip("shanaya_api.inference.profile", reason="Legacy local GGUF RuntimeProfile removed; covered by test_generations_v2.py")
 from shanaya_api.inference.profile import RuntimeProfile
 from shanaya_api.inference.openai_compatible import OpenAICompatibleAdapter
 from shanaya_api.inference.contracts import GenerationResult, FinishReason

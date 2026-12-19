@@ -33,8 +33,45 @@ from shanaya_api.schemas.admin import (
 
 router = APIRouter()
 
-# Local challenge cache for 2-step login: challenge_token -> {admin_id, expires_at}
+# Fallback challenge cache for environments without Redis (pruned on write/read)
 _login_challenges: dict[str, dict[str, Any]] = {}
+_CHALLENGE_TTL_SECONDS = 300
+
+
+async def _store_challenge(request: Request, token: str, admin_id: Any, now: Any) -> None:
+    redis = getattr(getattr(request.app.state, "resources", None), "redis", None)
+    if redis is not None:
+        await redis.set(f"admin:login_challenge:{token}", str(admin_id), ex=_CHALLENGE_TTL_SECONDS)
+        return
+    expired = [k for k, v in _login_challenges.items() if v["expires_at"] < now]
+    for k in expired:
+        _login_challenges.pop(k, None)
+    if len(_login_challenges) >= 1000:
+        _login_challenges.clear()
+    _login_challenges[token] = {"admin_id": admin_id, "expires_at": now + timedelta(seconds=_CHALLENGE_TTL_SECONDS)}
+
+
+async def _load_challenge(request: Request, token: str, now: Any) -> Any | None:
+    redis = getattr(getattr(request.app.state, "resources", None), "redis", None)
+    if redis is not None:
+        raw = await redis.get(f"admin:login_challenge:{token}")
+        if not raw:
+            return None
+        from uuid import UUID
+        return UUID(raw.decode() if isinstance(raw, bytes) else str(raw))
+    challenge = _login_challenges.get(token)
+    if not challenge or challenge["expires_at"] < now:
+        _login_challenges.pop(token, None)
+        return None
+    return challenge["admin_id"]
+
+
+async def _consume_challenge(request: Request, token: str) -> None:
+    redis = getattr(getattr(request.app.state, "resources", None), "redis", None)
+    if redis is not None:
+        await redis.delete(f"admin:login_challenge:{token}")
+    else:
+        _login_challenges.pop(token, None)
 
 
 @router.post("/auth/login", response_model=AdminLoginChallengeOutput)
@@ -78,10 +115,7 @@ async def admin_login(request: Request, payload: AdminLoginInput):
         admin.locked_until = None
 
         challenge_token = random_token()
-        _login_challenges[challenge_token] = {
-            "admin_id": admin.id,
-            "expires_at": now + timedelta(minutes=5),
-        }
+        await _store_challenge(request, challenge_token, admin.id, now)
 
         return AdminLoginChallengeOutput(
             challenge_token=challenge_token,
@@ -94,13 +128,10 @@ async def admin_login(request: Request, payload: AdminLoginInput):
 async def admin_mfa_verify(request: Request, response: Response, payload: AdminMfaVerifyInput):
     check_localhost_only(request)
     now = utcnow()
-    challenge = _login_challenges.get(payload.challenge_token)
+    admin_id = await _load_challenge(request, payload.challenge_token, now)
 
-    if not challenge or challenge["expires_at"] < now:
-        _login_challenges.pop(payload.challenge_token, None)
+    if not admin_id:
         raise ApiError(401, "challenge_expired", "Login challenge expired. Start over.")
-
-    admin_id = challenge["admin_id"]
 
     async with request.app.state.resources.sessions() as db, db.begin():
         stmt = select(AdminUser).where(AdminUser.id == admin_id)
@@ -129,7 +160,7 @@ async def admin_mfa_verify(request: Request, response: Response, payload: AdminM
             if not totp_valid and not recovery_valid:
                 raise ApiError(401, "invalid_mfa_code", "Invalid authenticator or recovery code.")
 
-        _login_challenges.pop(payload.challenge_token, None)
+        await _consume_challenge(request, payload.challenge_token)
         session_token = random_token()
         token_hash = token_digest(session_token)
         csrf = random_token()

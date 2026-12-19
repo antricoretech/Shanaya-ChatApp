@@ -41,6 +41,7 @@ class OpenAICompatibleAdapter:
     def __init__(self, settings, *, profile=None, client=None):
         self.settings = settings
         self.is_cloud = getattr(settings, "llm_provider", "cloud_api") == "cloud_api"
+        self.is_groq_cloud = self.is_cloud and "groq.com" in getattr(settings, "llm_base_url", "").lower()
         if profile is not None:
             self.profile = profile
         elif settings.llm_model:
@@ -151,13 +152,16 @@ class OpenAICompatibleAdapter:
         )
 
     def payload(self, request):
-        if self.profile is None or request.model.model_key != self.profile.model_key:
+        allow_cloud_override = self.is_cloud and "groq.com" in getattr(self.settings, "llm_base_url", "").lower()
+        if self.profile is None or (
+            request.model.model_key != self.profile.model_key and not allow_cloud_override
+        ):
             raise ProviderError(ProviderErrorCode.UNAVAILABLE)
         request.model.validate_settings(request.settings)
         if request.settings.max_output_tokens > self.profile.output_tokens:
             raise ProviderError(ProviderErrorCode.CONTEXT_LIMIT)
         result = {
-            "model": self.profile.model_key,
+            "model": request.model.model_key if allow_cloud_override else self.profile.model_key,
             "messages": [m.model_dump() for m in request.messages],
             "temperature": request.settings.temperature,
             "top_p": request.settings.top_p,
@@ -173,6 +177,8 @@ class OpenAICompatibleAdapter:
         options = self.profile.options
         if options.reasoning_effort is not None:
             result["reasoning_effort"] = options.reasoning_effort
+        elif self.is_cloud and "gpt-oss" in str(result["model"]).lower():
+            result["reasoning_effort"] = "low"
         if options.enable_thinking is not None:
             result["chat_template_kwargs"] = {"enable_thinking": False}
         return result
@@ -282,6 +288,7 @@ class OpenAICompatibleAdapter:
                                     "content",
                                     "reasoning_content",
                                     "reasoning",
+                                    "channel",
                                     "tool_calls",
                                     "function_call",
                                     "refusal",
@@ -291,11 +298,17 @@ class OpenAICompatibleAdapter:
                                 if delta.get("refusal"):
                                     raise ValueError()
                                 failure_stage = "reasoning_or_tool_channel"
+                                allow_groq_reasoning = (
+                                    self.is_groq_cloud
+                                    and "gpt-oss" in str(request.model.model_key).lower()
+                                )
                                 if (
-                                    delta.get("reasoning_content")
-                                    or delta.get("reasoning")
-                                    or delta.get("tool_calls")
+                                    delta.get("tool_calls")
                                     or delta.get("function_call")
+                                    or (
+                                        not allow_groq_reasoning
+                                        and (delta.get("reasoning_content") or delta.get("reasoning"))
+                                    )
                                 ):
                                     raise ValueError()
                                 failure_stage = "delta_format"

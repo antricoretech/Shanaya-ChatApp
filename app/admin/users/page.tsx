@@ -18,7 +18,7 @@ import {
   Coins,
 } from 'lucide-react';
 import { adminFetch } from '../../../lib/admin-client';
-import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
+import { AdminAlertBanners, AdminPageHeader, AdminSearchBar, AdminSelect } from '../_components/AdminUI';
 
 interface UserSummary {
   id: string;
@@ -351,29 +351,29 @@ export default function AdminUsersPage() {
 
       {/* Search, Filter & Create Bar */}
       <div className="p-4 rounded-2xl bg-[#1d1527] border border-white/10 flex flex-col sm:flex-row gap-3 items-center justify-between">
-        <form onSubmit={handleSearchSubmit} className="flex-1 w-full sm:max-w-md relative">
-          <input
-            type="text"
+        <form onSubmit={handleSearchSubmit} className="flex-1 w-full sm:max-w-md">
+          <AdminSearchBar
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={setSearch}
             placeholder="Search by email or display name…"
-            className="w-full rounded-xl bg-[#130f1a] border border-white/10 pl-9 pr-4 py-2 text-xs text-ivory placeholder-lavender/40 focus:outline-none focus:border-blush"
+            className="sm:!w-full"
           />
-          <Search size={14} className="absolute left-3 top-2.5 text-lavender" />
         </form>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
           <Filter size={14} className="text-lavender shrink-0" />
-          <select
+          <AdminSelect
+            ariaLabel="Filter users by status"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
-          >
-            <option value="">All Statuses</option>
-            <option value="active">Active</option>
-            <option value="pending_verification">Pending Verification</option>
-            <option value="deactivated">Suspended / Deactivated</option>
-          </select>
+            onChange={(val) => setStatusFilter(val)}
+            className="min-w-[180px]"
+            options={[
+              { value: '', label: 'All Statuses' },
+              { value: 'active', label: 'Active' },
+              { value: 'pending_verification', label: 'Pending Verification' },
+              { value: 'deactivated', label: 'Suspended / Deactivated' },
+            ]}
+          />
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
@@ -612,40 +612,44 @@ export default function AdminUsersPage() {
                 />
               </label>
               <div className="grid grid-cols-2 gap-3">
-                <label className="block text-lavender">
-                  Membership Tier
-                  <select
+                <div className="block text-lavender">
+                  <span>Membership Tier</span>
+                  <AdminSelect
+                    ariaLabel="Create user membership tier"
                     value={createForm.membership_tier}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setCreateForm({
                         ...createForm,
-                        membership_tier: e.target.value as 'free' | 'premium' | 'premium_plus',
+                        membership_tier: val as 'free' | 'premium' | 'premium_plus',
                       })
                     }
-                    className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
-                  >
-                    <option value="free">Free</option>
-                    <option value="premium">Premium</option>
-                    <option value="premium_plus">Premium Plus</option>
-                  </select>
-                </label>
-                <label className="block text-lavender">
-                  Initial Status
-                  <select
+                    className="mt-1"
+                    options={[
+                      { value: 'free', label: 'Free' },
+                      { value: 'premium', label: 'Premium' },
+                      { value: 'premium_plus', label: 'Premium Plus' },
+                    ]}
+                  />
+                </div>
+                <div className="block text-lavender">
+                  <span>Initial Status</span>
+                  <AdminSelect
+                    ariaLabel="Create user initial status"
                     value={createForm.status}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setCreateForm({
                         ...createForm,
-                        status: e.target.value as 'active' | 'pending_verification' | 'deactivated',
+                        status: val as 'active' | 'pending_verification' | 'deactivated',
                       })
                     }
-                    className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
-                  >
-                    <option value="active">Active</option>
-                    <option value="pending_verification">Pending Verification</option>
-                    <option value="deactivated">Suspended</option>
-                  </select>
-                </label>
+                    className="mt-1"
+                    options={[
+                      { value: 'active', label: 'Active' },
+                      { value: 'pending_verification', label: 'Pending Verification' },
+                      { value: 'deactivated', label: 'Suspended' },
+                    ]}
+                  />
+                </div>
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -704,70 +708,78 @@ export default function AdminUsersPage() {
                 />
               </label>
               <div className="grid grid-cols-2 gap-3">
-                <label className="block text-lavender">
-                  Membership Tier
-                  <select
+                <div className="block text-lavender">
+                  <span>Membership Tier</span>
+                  <AdminSelect
+                    ariaLabel="Edit user membership tier"
                     value={editUser.membership_tier}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setEditUser({
                         ...editUser,
-                        membership_tier: e.target.value as 'free' | 'premium' | 'premium_plus',
+                        membership_tier: val as 'free' | 'premium' | 'premium_plus',
                       })
                     }
-                    className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
-                  >
-                    <option value="free">Free</option>
-                    <option value="premium">Premium</option>
-                    <option value="premium_plus">Premium Plus</option>
-                  </select>
-                </label>
-                <label className="block text-lavender">
-                  Status
-                  <select
+                    className="mt-1"
+                    options={[
+                      { value: 'free', label: 'Free' },
+                      { value: 'premium', label: 'Premium' },
+                      { value: 'premium_plus', label: 'Premium Plus' },
+                    ]}
+                  />
+                </div>
+                <div className="block text-lavender">
+                  <span>Status</span>
+                  <AdminSelect
+                    ariaLabel="Edit user status"
                     value={editUser.status}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setEditUser({
                         ...editUser,
-                        status: e.target.value as 'active' | 'pending_verification' | 'deactivated',
+                        status: val as 'active' | 'pending_verification' | 'deactivated',
                       })
                     }
-                    className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
-                  >
-                    <option value="active">Active</option>
-                    <option value="pending_verification">Pending Verification</option>
-                    <option value="deactivated">Suspended</option>
-                  </select>
-                </label>
+                    className="mt-1"
+                    options={[
+                      { value: 'active', label: 'Active' },
+                      { value: 'pending_verification', label: 'Pending Verification' },
+                      { value: 'deactivated', label: 'Suspended' },
+                    ]}
+                  />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <label className="block text-lavender">
-                  Preferred Language
-                  <select
+                <div className="block text-lavender">
+                  <span>Preferred Language</span>
+                  <AdminSelect
+                    ariaLabel="Preferred Language"
                     value={editUser.language_preference}
-                    onChange={(e) => setEditUser({ ...editUser, language_preference: e.target.value })}
-                    className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
-                  >
-                    <option value="auto">Auto</option>
-                    <option value="hinglish">Hinglish</option>
-                    <option value="english">English</option>
-                    <option value="hindi">Hindi</option>
-                  </select>
-                </label>
-                <label className="block text-lavender">
-                  Default Mode
-                  <select
+                    onChange={(val) => setEditUser({ ...editUser, language_preference: val })}
+                    className="mt-1"
+                    options={[
+                      { value: 'auto', label: 'Auto' },
+                      { value: 'hinglish', label: 'Hinglish' },
+                      { value: 'english', label: 'English' },
+                      { value: 'hindi', label: 'Hindi' },
+                    ]}
+                  />
+                </div>
+                <div className="block text-lavender">
+                  <span>Default Mode</span>
+                  <AdminSelect
+                    ariaLabel="Default Mode"
                     value={editUser.default_conversation_mode}
-                    onChange={(e) => setEditUser({ ...editUser, default_conversation_mode: e.target.value })}
-                    className="mt-1 w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-ivory focus:outline-none focus:border-blush"
-                  >
-                    <option value="auto">Auto</option>
-                    <option value="romantic">Romantic</option>
-                    <option value="sensual_romance">Sensual Romance</option>
-                    <option value="adult_intimacy">Adult Intimacy (18+)</option>
-                    <option value="playful">Playful</option>
-                    <option value="deep_connection">Deep Connection</option>
-                  </select>
-                </label>
+                    onChange={(val) => setEditUser({ ...editUser, default_conversation_mode: val })}
+                    className="mt-1"
+                    options={[
+                      { value: 'auto', label: 'Auto' },
+                      { value: 'romantic', label: 'Romantic' },
+                      { value: 'sensual_romance', label: 'Sensual Romance' },
+                      { value: 'adult_intimacy', label: 'Adult Intimacy (18+)' },
+                      { value: 'playful', label: 'Playful' },
+                      { value: 'deep_connection', label: 'Deep Connection' },
+                    ]}
+                  />
+                </div>
               </div>
               <label className="flex items-center gap-2 text-lavender pt-1">
                 <input

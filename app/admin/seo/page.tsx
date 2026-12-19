@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Globe, Plus, RotateCcw, Save, Smartphone, Monitor, Trash2 } from 'lucide-react';
 import { adminFetch } from '../../../lib/admin-client';
-import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
+import { AdminAlertBanners, AdminPageHeader, AdminSelect } from '../_components/AdminUI';
 
 interface FaqItem {
   question: string;
@@ -181,7 +181,7 @@ export default function AdminSeoPage() {
                 onClick={() => selectItem(item)}
                 className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
                   active
-                    ? 'bg-rose/20 text-ivory border border-rose/40'
+                    ? 'bg-[#8F3557] text-white border border-[#8F3557] shadow-sm'
                     : 'bg-[#1a1523] text-lavender border border-white/10 hover:border-white/20'
                 }`}
               >
@@ -319,16 +319,18 @@ export default function AdminSeoPage() {
 
               <div>
                 <label className="text-xs font-medium text-ivory">Schema.org Type</label>
-                <select
+                <AdminSelect
+                  ariaLabel="Schema.org Type"
                   value={draft.schema_type || 'WebPage'}
-                  onChange={(e) => setDraft({ ...draft, schema_type: e.target.value })}
-                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#130f1a] px-3 py-2 text-sm text-ivory focus:border-rose/50 focus:outline-none"
-                >
-                  <option value="WebPage">WebPage</option>
-                  <option value="WebSite">WebSite</option>
-                  <option value="ProfilePage">ProfilePage</option>
-                  <option value="CollectionPage">CollectionPage</option>
-                </select>
+                  onChange={(val) => setDraft({ ...draft, schema_type: val })}
+                  className="mt-1.5"
+                  options={[
+                    { value: 'WebPage', label: 'WebPage' },
+                    { value: 'WebSite', label: 'WebSite' },
+                    { value: 'ProfilePage', label: 'ProfilePage' },
+                    { value: 'CollectionPage', label: 'CollectionPage' },
+                  ]}
+                />
               </div>
 
               <div className="sm:col-span-2 flex flex-wrap gap-6 pt-1">

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { KeyRound, Plus, ShieldAlert, ShieldCheck, UserCheck, UserX } from 'lucide-react';
 import { adminFetch } from '../../../lib/admin-client';
-import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
+import { AdminAlertBanners, AdminPageHeader, AdminSelect } from '../_components/AdminUI';
 
 interface OperatorItem {
   id: string;
@@ -161,16 +161,18 @@ export default function AdminOperatorsPage() {
             </div>
             <div>
               <label className="text-xs text-ivory">Role</label>
-              <select
+              <AdminSelect
+                ariaLabel="Operator role"
                 value={form.role}
-                onChange={(e) => setForm({ ...form, role: e.target.value as OperatorItem['role'] })}
-                className="mt-1 w-full rounded-xl border border-white/10 bg-[#130f1a] px-3 py-2 text-xs text-ivory"
-              >
-                <option value="super_admin">Super Admin</option>
-                <option value="content_editor">Content Editor</option>
-                <option value="support_operator">Support Operator</option>
-                <option value="auditor">Auditor</option>
-              </select>
+                onChange={(val) => setForm({ ...form, role: val as OperatorItem['role'] })}
+                className="mt-1"
+                options={[
+                  { value: 'super_admin', label: 'Super Admin' },
+                  { value: 'content_editor', label: 'Content Editor' },
+                  { value: 'support_operator', label: 'Support Operator' },
+                  { value: 'auditor', label: 'Auditor' },
+                ]}
+              />
             </div>
           </div>
           <div className="flex justify-end gap-2">

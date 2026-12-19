@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, CheckCircle, ShieldAlert, RefreshCw, Eye, ShieldCheck, Lock, FileText, X } from 'lucide-react';
 import { adminFetch } from '../../../lib/admin-client';
-import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
+import { AdminAlertBanners, AdminPageHeader, AdminSelect } from '../_components/AdminUI';
 
 interface KnowledgeItem {
   content_id: string;
@@ -335,15 +335,16 @@ export default function AdminKnowledgePage() {
 
             <div>
               <label className="block text-xs font-medium text-lavender mb-1">Rights Determination</label>
-              <select
+              <AdminSelect
+                ariaLabel="Rights determination"
                 value={rightsStatus}
-                onChange={(e: any) => setRightsStatus(e.target.value)}
-                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
-              >
-                <option value="approved">Approved (100% Original In-House Creative)</option>
-                <option value="pending_legal">Pending Legal / External Clarification</option>
-                <option value="rejected">Rejected (Unlicensed or Copyright Concern)</option>
-              </select>
+                onChange={(val) => setRightsStatus(val as any)}
+                options={[
+                  { value: 'approved', label: 'Approved (100% Original In-House Creative)' },
+                  { value: 'pending_legal', label: 'Pending Legal / External Clarification' },
+                  { value: 'rejected', label: 'Rejected (Unlicensed or Copyright Concern)' },
+                ]}
+              />
             </div>
 
             <div>

@@ -15,23 +15,31 @@ class PrivateResponseMiddleware:
 
 class BoundedBodyMiddleware:
     """Bound JSON buffering before framework parsing, including chunked bodies."""
-    def __init__(self, app, maximum=65536):
-        self.app, self.maximum = app, maximum
+    def __init__(self, app, maximum=65536, admin_upload_maximum=60 * 1024 * 1024):
+        self.app = app
+        self.maximum = maximum
+        self.admin_upload_maximum = admin_upload_maximum
 
     async def __call__(self, scope, receive, send):
-        if scope['type'] != 'http' or scope['method'] not in {'POST', 'PATCH', 'DELETE'}:
+        if scope['type'] != 'http' or scope['method'] not in {'POST', 'PUT', 'PATCH', 'DELETE'}:
             return await self.app(scope, receive, send)
         import asyncio
         from shanaya_api.core.errors import error_response
+        path = scope.get('path', '')
+        headers = dict(scope.get('headers', []))
+        content_type = headers.get(b'content-type', b'').decode('latin-1').lower()
+        is_admin_upload = path.startswith('/v1/admin/') and 'multipart/form-data' in content_type
+        limit = self.admin_upload_maximum if is_admin_upload else self.maximum
+        read_timeout = 60 if is_admin_upload else 10
         chunks, total = [], 0
         try:
-            async with asyncio.timeout(10):
+            async with asyncio.timeout(read_timeout):
                 while True:
                     message = await receive()
                     if message['type'] == 'http.disconnect':
                         return
                     total += len(message.get('body', b''))
-                    if total > self.maximum:
+                    if total > limit:
                         return await error_response(413, 'request_too_large', 'Request body is too large.')(scope, receive, send)
                     chunks.append(message)
                     if not message.get('more_body', False):

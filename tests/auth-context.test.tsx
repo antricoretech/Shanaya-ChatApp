@@ -57,8 +57,10 @@ describe('authentication request lifecycle', () => {
     await user.type(screen.getByLabelText('Your Name'), 'Niraj');
     await user.type(screen.getByLabelText('Email (User ID)'), 'new-user@example.com');
     await user.type(screen.getByLabelText('Password'), 'SecurePass123');
-    const checkboxes = screen.getAllByRole('checkbox');
-    for (const box of checkboxes) await user.click(box);
+    const checkboxes = screen.getAllByRole('checkbox') as HTMLInputElement[];
+    for (const box of checkboxes) {
+      if (!box.checked) await user.click(box);
+    }
     await user.click(await screen.findByRole('button', { name: 'Create Account' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/csrf', expect.anything()));

@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { adminFetch } from '../../../lib/admin-client';
-import { AdminAlertBanners, AdminPageHeader } from '../_components/AdminUI';
+import { AdminAlertBanners, AdminPageHeader, AdminSelect } from '../_components/AdminUI';
 
 interface ReleaseItem {
   id: string;
@@ -479,7 +479,7 @@ export default function AdminDiscoverPage() {
             {dailyStatus?.ai_gen_releases_enabled !== false && (
               <button
                 onClick={() => setAiReleaseModalOpen(true)}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-champagne/90 hover:bg-champagne text-midnight text-xs font-semibold transition-colors"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9A6E32] hover:bg-[#825B26] text-white text-xs font-semibold shadow-sm transition-colors"
               >
                 <Sparkles size={15} />
                 <span>AI Generate Release</span>
@@ -876,7 +876,7 @@ export default function AdminDiscoverPage() {
                     type="button"
                     onClick={() => { setPostKind(key); setMediaFiles(null); }}
                     className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${
-                      postKind === key ? 'border-blush bg-blush/20 text-ivory' : 'border-white/10 bg-[#130f1a] text-lavender'
+                      postKind === key ? 'border-[#8F3557] bg-[#8F3557] text-white shadow-sm' : 'border-white/10 bg-[#130f1a] text-lavender'
                     }`}
                   >
                     <Icon size={14} />
@@ -970,16 +970,17 @@ export default function AdminDiscoverPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-lavender mb-1">Status</label>
-                <select
+                <AdminSelect
+                  ariaLabel="Post status"
                   value={postStatus}
-                  onChange={(e) => setPostStatus(e.target.value as 'published' | 'scheduled' | 'draft' | 'archived')}
-                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
-                >
-                  <option value="published">Published</option>
-                  <option value="scheduled">Scheduled</option>
-                  <option value="draft">Draft</option>
-                  <option value="archived">Archived</option>
-                </select>
+                  onChange={(val) => setPostStatus(val as 'published' | 'scheduled' | 'draft' | 'archived')}
+                  options={[
+                    { value: 'published', label: 'Published' },
+                    { value: 'scheduled', label: 'Scheduled' },
+                    { value: 'draft', label: 'Draft' },
+                    { value: 'archived', label: 'Archived' },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block text-xs font-medium text-lavender mb-1">Sort Order (lower appears first)</label>
@@ -1148,30 +1149,32 @@ export default function AdminDiscoverPage() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-lavender mb-1">Status</label>
-                <select
+                <AdminSelect
+                  ariaLabel="Release status"
                   value={releaseStatus}
-                  onChange={(e) => setReleaseStatus(e.target.value as any)}
-                  className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
-                >
-                  <option value="scheduled">Scheduled (Coming Soon)</option>
-                  <option value="published">Published</option>
-                  <option value="draft">Draft</option>
-                  <option value="archived">Archived</option>
-                </select>
+                  onChange={(val) => setReleaseStatus(val as any)}
+                  options={[
+                    { value: 'scheduled', label: 'Scheduled (Coming Soon)' },
+                    { value: 'published', label: 'Published' },
+                    { value: 'draft', label: 'Draft' },
+                    { value: 'archived', label: 'Archived' },
+                  ]}
+                />
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-lavender mb-1">Required Membership Tier</label>
-              <select
+              <AdminSelect
+                ariaLabel="Required membership tier"
                 value={requiredPlan}
-                onChange={(e: any) => setRequiredPlan(e.target.value)}
-                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-4 py-2 text-xs text-ivory focus:outline-none focus:border-blush"
-              >
-                <option value="Free">Free</option>
-                <option value="Premium">Premium</option>
-                <option value="Premium Plus">Premium Plus</option>
-              </select>
+                onChange={(val) => setRequiredPlan(val as any)}
+                options={[
+                  { value: 'Free', label: 'Free' },
+                  { value: 'Premium', label: 'Premium' },
+                  { value: 'Premium Plus', label: 'Premium Plus' },
+                ]}
+              />
             </div>
 
             <div>
@@ -1288,43 +1291,46 @@ export default function AdminDiscoverPage() {
               </div>
               <div>
                 <label className="block text-xs text-lavender mb-1">Required Plan</label>
-                <select
+                <AdminSelect
+                  ariaLabel="AI release required plan"
                   value={aiRelPlan}
-                  onChange={(e) => setAiRelPlan(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
-                >
-                  <option value="Free">Free</option>
-                  <option value="Premium">Premium</option>
-                  <option value="Premium Plus">Premium Plus</option>
-                </select>
+                  onChange={(val) => setAiRelPlan(val as any)}
+                  options={[
+                    { value: 'Free', label: 'Free' },
+                    { value: 'Premium', label: 'Premium' },
+                    { value: 'Premium Plus', label: 'Premium Plus' },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block text-xs text-lavender mb-1">Aspect Ratio</label>
-                <select
+                <AdminSelect
+                  ariaLabel="AI release aspect ratio"
                   value={aiRelAspectRatio}
-                  onChange={(e) => setAiRelAspectRatio(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
-                >
-                  <option value="3:4">3:4 (Portrait)</option>
-                  <option value="1:1">1:1 (Square)</option>
-                  <option value="4:5">4:5 (Feed)</option>
-                  <option value="16:9">16:9 (Wide)</option>
-                </select>
+                  onChange={(val) => setAiRelAspectRatio(val)}
+                  options={[
+                    { value: '3:4', label: '3:4 (Portrait)' },
+                    { value: '1:1', label: '1:1 (Square)' },
+                    { value: '4:5', label: '4:5 (Feed)' },
+                    { value: '16:9', label: '16:9 (Wide)' },
+                  ]}
+                />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-lavender mb-1">Status</label>
-                <select
+                <AdminSelect
+                  ariaLabel="AI release status"
                   value={aiRelStatus}
-                  onChange={(e) => setAiRelStatus(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#130f1a] border border-white/10 text-xs text-ivory"
-                >
-                  <option value="scheduled">Scheduled</option>
-                  <option value="published">Published</option>
-                  <option value="draft">Draft</option>
-                </select>
+                  onChange={(val) => setAiRelStatus(val as any)}
+                  options={[
+                    { value: 'scheduled', label: 'Scheduled' },
+                    { value: 'published', label: 'Published' },
+                    { value: 'draft', label: 'Draft' },
+                  ]}
+                />
               </div>
               <div>
                 <label className="block text-xs text-lavender mb-1">Release Date</label>
