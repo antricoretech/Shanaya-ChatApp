@@ -88,6 +88,11 @@ async def grant_signup_bonus(db: AsyncSession, user_id: UUID) -> CreditLedger | 
     if bonus <= 0:
         return None
 
+    from shanaya_api.db.models import User
+    user_row = await db.scalar(select(User).where(User.id == user_id))
+    if user_row is not None and getattr(user_row, "bonus_frozen", False):
+        return None
+
     wallet = await ensure_wallet(db, user_id, lock=True)
     wallet.balance += bonus
     wallet.updated_at = utcnow()

@@ -377,3 +377,125 @@ async def test_admin_mfa_challenge_revokes_after_five_failures():
     attempts = await _record_challenge_failure(req, token)
     assert attempts >= 5
     assert await _load_challenge(req, token, now) is None
+
+
+def test_anti_abuse_canonical_email_disposable_and_signal_hashing():
+    from shanaya_api.auth.anti_abuse import (
+        canonicalize_email,
+        hash_client_signal,
+        is_disposable_email,
+    )
+
+    assert canonicalize_email("User.Name+promo1@gmail.com") == "username@gmail.com"
+    assert canonicalize_email("user.name+test@googlemail.com") == "username@gmail.com"
+    assert canonicalize_email("User.Name+tag@outlook.com") == "user.name@outlook.com"
+    assert canonicalize_email("alice@customdomain.in") == "alice@customdomain.in"
+
+    assert is_disposable_email("farmer@mailinator.com") is True
+    assert is_disposable_email("real.user@gmail.com") is False
+    assert is_disposable_email("user@custom-temp.xyz", extra_domains_csv="custom-temp.xyz") is True
+
+    from types import SimpleNamespace
+    dummy_settings = SimpleNamespace(outbox_key=None, session_secret=None)
+    h1 = hash_client_signal("192.168.1.10", dummy_settings)
+    h2 = hash_client_signal("192.168.1.10", dummy_settings)
+    h3 = hash_client_signal("192.168.1.11", dummy_settings)
+    assert h1 is not None
+    assert h1 == h2
+    assert h1 != h3
+    assert hash_client_signal(None, dummy_settings) is None
+    assert hash_client_signal("   ", dummy_settings) is None
+
+
+def test_admin_feature_flags_merge_defaults_and_overrides():
+    from shanaya_api.api.v1.admin.settings import _merge_feature_flags
+
+    merged = _merge_feature_flags({
+        "referrals": {"enabled": True, "audience": "paid_members"},
+        "voice_notes": {"enabled": True, "audience": "invalid_audience"},
+    })
+    assert merged["referrals"]["enabled"] is True
+    assert merged["referrals"]["audience"] == "paid_members"
+    assert merged["voice_notes"]["enabled"] is True
+    assert merged["voice_notes"]["audience"] == "admin_only"
+    assert merged["daily_streaks"]["enabled"] is False
+
+
+def test_growth_mask_name_tiers_and_ist_windows():
+    from shanaya_api.growth.service import (
+        get_ambassador_tier,
+        get_ist_window,
+        mask_display_name,
+    )
+
+    assert mask_display_name("Niraj Sharma") == "Niraj S."
+    assert mask_display_name("Aarav") == "Aarav"
+    assert mask_display_name("") == "Friend"
+
+    assert get_ambassador_tier(0)["code"] == "explorer"
+    assert get_ambassador_tier(1)["code"] == "inner_circle"
+    assert get_ambassador_tier(5)["code"] == "confidant"
+    assert get_ambassador_tier(15)["code"] == "muse"
+
+    w_start, w_end, w_label = get_ist_window("week")
+    m_start, m_end, _ = get_ist_window("month")
+    assert w_end > w_start
+    assert m_end > m_start
+    assert w_label == "This Week"
+
+
+def test_llm_account_pool_default_sequence_and_cooldown_ordering():
+    from types import SimpleNamespace
+    from shanaya_api.inference.key_pool import (
+        ResolvedLLMAccount,
+        clear_account_cooldown,
+        get_ordered_llm_candidates,
+        mark_account_cooldown,
+        set_cached_llm_accounts,
+    )
+
+    dummy_settings = SimpleNamespace(
+        llm_api_key=None,
+        llm_base_url="https://api.groq.com/openai/v1",
+        llm_model="qwen/qwen3.8-27b",
+    )
+    set_cached_llm_accounts([
+        ResolvedLLMAccount("a3", "Backup 2", "b2@test.com", "Groq", "https://api.groq.com/openai/v1", "m", "k3", 2, False, True),
+        ResolvedLLMAccount("a1", "Default Acc", "d@test.com", "Groq", "https://api.groq.com/openai/v1", "m", "k1", 3, True, True),
+        ResolvedLLMAccount("a2", "Backup 1", "b1@test.com", "Groq", "https://api.groq.com/openai/v1", "m", "k2", 1, False, True),
+        ResolvedLLMAccount("a4", "Disabled Acc", "x@test.com", "Groq", "https://api.groq.com/openai/v1", "m", "k4", 1, False, False),
+    ])
+    clear_account_cooldown("a1")
+    clear_account_cooldown("a2")
+    clear_account_cooldown("a3")
+
+    ordered = get_ordered_llm_candidates(dummy_settings)
+    assert [a.id for a in ordered] == ["a1", "a2", "a3"]
+
+    mark_account_cooldown("a1", "http_429", 60)
+    ordered_after_429 = get_ordered_llm_candidates(dummy_settings)
+    assert [a.id for a in ordered_after_429] == ["a2", "a3", "a1"]
+
+    clear_account_cooldown("a1")
+    set_cached_llm_accounts([])
+
+
+def test_image_master_prompts_compile_and_runner_figure():
+    from shanaya_api.generations.runner import _build_cloud_system_prompt
+    from shanaya_api.inference.image_prompts import compile_pixverse_prompt
+
+    chat_prompt = compile_pixverse_prompt("chat", "crimson saree on veranda", has_reference_image=True, aspect_ratio="3:4")
+    discover_prompt = compile_pixverse_prompt("discover", "olive linen under pergola", has_reference_image=True, aspect_ratio="9:16")
+    moments_prompt = compile_pixverse_prompt("moments", "ivory kurta in courtyard", has_reference_image=True, aspect_ratio="3:4")
+
+    for p in (chat_prompt, discover_prompt, moments_prompt):
+        assert "36-26-36" in p
+        assert "dry matte" in p.lower()
+        assert "discard and replace the expression, smile, head tilt, gaze, body posture" in p
+        assert "Anatomically accurate hands" in p
+
+    assert "9:16 vertical portrait" in discover_prompt
+    assert "3:4 vertical portrait" in moments_prompt
+
+    sys_prompt = _build_cloud_system_prompt("romantic", "hinglish", False)
+    assert "36-26-36" in sys_prompt

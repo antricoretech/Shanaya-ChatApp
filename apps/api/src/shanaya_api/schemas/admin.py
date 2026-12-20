@@ -81,6 +81,32 @@ class AdminDashboardOutput(BaseModel):
     jobs_failed_reminders: int
     services: list[AdminServiceHealth]
     recent_activity: list[dict[str, Any]]
+    signups_today: int = 0
+    signups_7d: int = 0
+    active_users_24h: int = 0
+    messages_today: int = 0
+    generations_today: int = 0
+    revenue_total_minor: int = 0
+    revenue_7d_minor: int = 0
+    payments_succeeded: int = 0
+    payments_failed: int = 0
+    high_risk_users: int = 0
+    frozen_bonus_users: int = 0
+    discover_posts_published: int = 0
+    wau_7d: int = 0
+    mau_30d: int = 0
+    email_verification_rate: float = 0.0
+    revenue_today_minor: int = 0
+    revenue_30d_minor: int = 0
+    credits_in_circulation: int = 0
+    credits_burned_7d: int = 0
+    moments_unlocks_total: int = 0
+    moments_favorites_total: int = 0
+    generations_completed_24h: int = 0
+    generations_failed_24h: int = 0
+    emails_pending: int = 0
+    failed_admin_logins_24h: int = 0
+    rate_limit_events_24h: int = 0
 
 
 class ConsumerUserSummary(BaseModel):
@@ -92,6 +118,10 @@ class ConsumerUserSummary(BaseModel):
     membership_tier: str
     created_at: datetime
     updated_at: datetime
+    risk_score: int = 0
+    bonus_frozen: bool = False
+    credit_balance: int = 0
+    last_seen_at: datetime | None = None
 
 
 class ConsumerUserDetail(ConsumerUserSummary):
@@ -103,6 +133,17 @@ class ConsumerUserDetail(ConsumerUserSummary):
     default_conversation_mode: str = "auto"
     release_notifications: bool = False
     adult_intimacy_opt_in: bool = False
+    canonical_email: str | None = None
+    signup_ip_hash: str | None = None
+    signup_device_hash: str | None = None
+    abuse_notes: str | None = None
+    message_count: int = 0
+    generation_count: int = 0
+    free_messages_used: int = 0
+    active_session_count: int = 0
+    linked_accounts: list[dict[str, Any]] = Field(default_factory=list)
+    recent_security_events: list[dict[str, Any]] = Field(default_factory=list)
+    recent_credit_ledger: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class AdminUserActionInput(BaseModel):

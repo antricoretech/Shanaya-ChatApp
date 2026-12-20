@@ -91,6 +91,10 @@ SETTING_SPECS: tuple[SettingSpec, ...] = (
     SettingSpec("auth_rate_limit", "memory", "Auth Rate Limit", "int", "Max auth attempts per rate-limit window."),
     SettingSpec("session_idle_seconds", "memory", "Session Idle Timeout (s)", "int", "Idle session expiration in seconds."),
     SettingSpec("security_metadata_retention_days", "memory", "Security Log Retention (Days)", "int", "Days to retain IP/user-agent metadata."),
+    SettingSpec("block_disposable_emails", "memory", "Block Disposable Emails", "bool", "Reject known temporary/disposable email domains at registration."),
+    SettingSpec("max_free_bonus_per_device", "memory", "Max Free Bonus Accounts / Device", "int", "Max accounts per browser device allowed to receive free signup bonus credits."),
+    SettingSpec("max_free_bonus_per_ip_72h", "memory", "Max Free Bonus Accounts / IP (72h)", "int", "Max accounts per IP within 72h allowed to receive free signup bonus credits."),
+    SettingSpec("disposable_email_domains", "memory", "Extra Blocked Email Domains", "str", "Comma-separated extra email domains blocked from registration."),
     # --- Email (SMTP) ---
     SettingSpec("smtp_host", "email", "SMTP Host", "str", "Outgoing mail server hostname (e.g. 127.0.0.1 or smtp.resend.com)."),
     SettingSpec("smtp_port", "email", "SMTP Port", "int", "Outgoing mail server port (e.g. 1025, 587, 465)."),
@@ -194,6 +198,11 @@ async def apply_runtime_settings_to_app(app: Any, session: AsyncSession) -> Sett
     effective, _ = await build_effective_settings(base_settings, session)
     old_settings: Settings = app.state.settings
     app.state.settings = effective
+
+    from shanaya_api.inference.key_pool import load_llm_pool_from_db
+    await load_llm_pool_from_db(session, effective)
+    from shanaya_api.inference.image_prompts import load_image_prompts_from_db
+    await load_image_prompts_from_db(session)
 
     # Refresh inference adapter if LLM settings changed
     llm_changed = (

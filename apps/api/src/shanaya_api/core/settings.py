@@ -128,6 +128,10 @@ class Settings(BaseSettings):
     generation_rate_limit: int = Field(default=0, ge=0, le=10000)
     generation_output_chars: int = Field(default=8000, ge=1, le=8000)
     generation_output_bytes: int = Field(default=32768, ge=1, le=32768)
+    block_disposable_emails: bool = True
+    max_free_bonus_per_device: int = Field(default=2, ge=1, le=50)
+    max_free_bonus_per_ip_72h: int = Field(default=3, ge=1, le=100)
+    disposable_email_domains: str = ""
 
 
     @field_validator("llm_base_url")

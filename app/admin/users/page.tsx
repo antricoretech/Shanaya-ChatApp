@@ -29,6 +29,10 @@ interface UserSummary {
   membership_tier: string;
   created_at: string;
   updated_at: string;
+  risk_score?: number;
+  bonus_frozen?: boolean;
+  credit_balance?: number;
+  last_seen_at?: string | null;
 }
 
 interface UserDetail extends UserSummary {
@@ -40,6 +44,55 @@ interface UserDetail extends UserSummary {
   default_conversation_mode: string;
   release_notifications: boolean;
   adult_intimacy_opt_in: boolean;
+  canonical_email?: string | null;
+  signup_ip_hash?: string | null;
+  signup_device_hash?: string | null;
+  abuse_notes?: string | null;
+  message_count?: number;
+  generation_count?: number;
+  free_messages_used?: number;
+  active_session_count?: number;
+  linked_accounts?: Array<{
+    id: string;
+    email: string;
+    display_name: string;
+    status: string;
+    risk_score: number;
+    bonus_frozen: boolean;
+    match_reasons: string[];
+    created_at: string;
+  }>;
+  recent_security_events?: Array<{
+    id: string;
+    event_type: string;
+    risk_delta: number;
+    details: Record<string, any>;
+    created_at: string;
+  }>;
+  recent_credit_ledger?: Array<{
+    id: string;
+    action_type: string;
+    source: string;
+    amount: number;
+    resulting_balance: number;
+    reason: string | null;
+    created_at: string;
+  }>;
+}
+
+interface MultiAccountCluster {
+  cluster_type: 'device' | 'ip';
+  signal_hash: string;
+  count: number;
+  members: Array<{
+    id: string;
+    email: string;
+    display_name: string;
+    status: string;
+    risk_score: number;
+    bonus_frozen: boolean;
+    created_at: string;
+  }>;
 }
 
 function tierToCode(tierLabel: string): 'free' | 'premium' | 'premium_plus' {
@@ -51,9 +104,12 @@ function tierToCode(tierLabel: string): 'free' | 'premium' | 'premium_plus' {
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserSummary[]>([]);
+  const [clusters, setClusters] = useState<MultiAccountCluster[]>([]);
+  const [activeView, setActiveView] = useState<'directory' | 'clusters'>('directory');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [riskFilter, setRiskFilter] = useState<'all' | 'high' | 'frozen'>('all');
   const [selectedUser, setSelectedUser] = useState<UserDetail | null>(null);
   const [actionUser, setActionUser] = useState<{
     id: string;
@@ -148,10 +204,15 @@ export default function AdminUsersPage() {
     const params = new URLSearchParams();
     if (search.trim()) params.set('search', search.trim());
     if (statusFilter) params.set('status', statusFilter);
+    if (riskFilter !== 'all') params.set('risk_filter', riskFilter);
 
-    adminFetch<UserSummary[]>(`/users?${params.toString()}`)
-      .then((res) => {
+    Promise.all([
+      adminFetch<UserSummary[]>(`/users?${params.toString()}`),
+      adminFetch<{ clusters: MultiAccountCluster[] }>('/users/clusters').catch(() => ({ clusters: [] })),
+    ])
+      .then(([res, clusterRes]) => {
         setUsers(res);
+        setClusters(clusterRes.clusters || []);
         setLoading(false);
       })
       .catch((err) => {
@@ -162,7 +223,69 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     fetchUsers();
-  }, [statusFilter]);
+  }, [statusFilter, riskFilter]);
+
+  const handleToggleBonusFreeze = async (user: UserDetail) => {
+    setActionLoading(true);
+    setError(null);
+    try {
+      const endpoint = user.bonus_frozen ? 'unfreeze-bonus' : 'freeze-bonus';
+      await adminFetch(`/users/${user.id}/${endpoint}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          reason: user.bonus_frozen ? 'Admin unfroze bonus credits' : 'Admin froze bonus credits (multi-account / abuse risk)',
+        }),
+      });
+      setSuccess(`${user.bonus_frozen ? 'Unfroze' : 'Froze'} bonus credits for ${user.email}.`);
+      const refreshed = await adminFetch<UserDetail>(`/users/${user.id}`);
+      setSelectedUser(refreshed);
+      fetchUsers();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to update bonus status.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRevokeUserSessions = async (user: UserDetail) => {
+    setActionLoading(true);
+    setError(null);
+    try {
+      await adminFetch(`/users/${user.id}/revoke-sessions`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: 'Admin force sign-out of all active sessions' }),
+      });
+      setSuccess(`Revoked all active sessions for ${user.email}.`);
+      const refreshed = await adminFetch<UserDetail>(`/users/${user.id}`);
+      setSelectedUser(refreshed);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to revoke sessions.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleSuspendCluster = async (cluster: MultiAccountCluster) => {
+    setActionLoading(true);
+    setError(null);
+    try {
+      const targetIds = cluster.members.slice(1).map((m) => m.id);
+      if (targetIds.length === 0) return;
+      await adminFetch('/users/clusters/suspend', {
+        method: 'POST',
+        body: JSON.stringify({
+          user_ids: targetIds,
+          reason: `Suspended duplicate ${cluster.cluster_type} cluster (${cluster.signal_hash})`,
+        }),
+      });
+      setSuccess(`Suspended ${targetIds.length} duplicate accounts in ${cluster.cluster_type} cluster.`);
+      fetchUsers();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to suspend cluster.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   useEffect(() => {
     const onEsc = (e: KeyboardEvent) => {
@@ -349,6 +472,106 @@ export default function AdminUsersPage() {
         </p>
       </div>
 
+      {/* View Tabs */}
+      <div className="flex items-center gap-2 border-b border-white/10 pb-2">
+        <button
+          type="button"
+          onClick={() => setActiveView('directory')}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold transition ${
+            activeView === 'directory'
+              ? 'bg-[#C77D96] text-[#17131E]'
+              : 'bg-[#1d1527] text-lavender hover:text-ivory border border-white/10'
+          }`}
+        >
+          User Directory ({users.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveView('clusters')}
+          className={`px-4 py-2 rounded-xl text-xs font-semibold transition inline-flex items-center gap-2 ${
+            activeView === 'clusters'
+              ? 'bg-[#C77D96] text-[#17131E]'
+              : 'bg-[#1d1527] text-lavender hover:text-ivory border border-white/10'
+          }`}
+        >
+          <ShieldAlert size={14} />
+          <span>Multi-Account Clusters ({clusters.length})</span>
+        </button>
+      </div>
+
+      {activeView === 'clusters' ? (
+        <div className="space-y-4">
+          {clusters.length === 0 ? (
+            <div className="rounded-2xl bg-[#1d1527] border border-white/10 p-8 text-center text-xs text-lavender">
+              No suspicious multi-account device or IP clusters detected.
+            </div>
+          ) : (
+            clusters.map((cluster) => (
+              <div
+                key={`${cluster.cluster_type}-${cluster.signal_hash}`}
+                className="rounded-2xl bg-[#1d1527] border border-rose/25 p-5 space-y-3 shadow-xl"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-full bg-rose/20 text-rose text-[10px] font-mono uppercase">
+                        {cluster.cluster_type} cluster · {cluster.count} accounts
+                      </span>
+                      <span className="text-[11px] font-mono text-lavender/70">
+                        hash: {cluster.signal_hash.slice(0, 14)}…
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={actionLoading || cluster.members.length <= 1}
+                    onClick={() => handleSuspendCluster(cluster)}
+                    className="px-3 py-1.5 rounded-xl bg-rose/20 hover:bg-rose/30 text-rose text-xs font-semibold border border-rose/30 disabled:opacity-50"
+                  >
+                    Suspend {Math.max(0, cluster.members.length - 1)} Duplicate(s) & Freeze Bonus
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {cluster.members.map((m, idx) => (
+                    <div
+                      key={m.id}
+                      className="flex items-center justify-between rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs"
+                    >
+                      <div>
+                        <div className="font-medium text-ivory flex items-center gap-2">
+                          <span>{m.display_name}</span>
+                          {idx === 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-mono">
+                              Primary
+                            </span>
+                          )}
+                          {m.bonus_frozen && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-mono">
+                              Bonus Frozen
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-lavender font-mono">{m.email}</div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-mono text-rose">Risk {m.risk_score}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleViewDetail(m.id)}
+                          className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-ivory text-[11px] border border-white/10"
+                        >
+                          360°
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      ) : (
+        <>
       {/* Search, Filter & Create Bar */}
       <div className="p-4 rounded-2xl bg-[#1d1527] border border-white/10 flex flex-col sm:flex-row gap-3 items-center justify-between">
         <form onSubmit={handleSearchSubmit} className="flex-1 w-full sm:max-w-md">
@@ -366,12 +589,23 @@ export default function AdminUsersPage() {
             ariaLabel="Filter users by status"
             value={statusFilter}
             onChange={(val) => setStatusFilter(val)}
-            className="min-w-[180px]"
+            className="min-w-[160px]"
             options={[
               { value: '', label: 'All Statuses' },
               { value: 'active', label: 'Active' },
               { value: 'pending_verification', label: 'Pending Verification' },
               { value: 'deactivated', label: 'Suspended / Deactivated' },
+            ]}
+          />
+          <AdminSelect
+            ariaLabel="Filter users by risk"
+            value={riskFilter}
+            onChange={(val) => setRiskFilter(val as 'all' | 'high' | 'frozen')}
+            className="min-w-[150px]"
+            options={[
+              { value: 'all', label: 'All Risk Levels' },
+              { value: 'high', label: 'High Risk (40+)' },
+              { value: 'frozen', label: 'Bonus Frozen' },
             ]}
           />
           <button
@@ -394,6 +628,7 @@ export default function AdminUsersPage() {
                 <th className="p-4">User</th>
                 <th className="p-4">Status</th>
                 <th className="p-4">Plan Tier</th>
+                <th className="p-4">Risk &amp; Credits</th>
                 <th className="p-4">Email Verified</th>
                 <th className="p-4">Created Date</th>
                 <th className="p-4 text-right">Actions</th>
@@ -402,13 +637,13 @@ export default function AdminUsersPage() {
             <tbody className="divide-y divide-white/5">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-lavender">
+                  <td colSpan={7} className="p-8 text-center text-lavender">
                     Loading consumer user directory…
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-lavender">
+                  <td colSpan={7} className="p-8 text-center text-lavender">
                     No consumer users found matching criteria.
                   </td>
                 </tr>
@@ -439,6 +674,31 @@ export default function AdminUsersPage() {
                       </td>
                       <td className="p-4 font-mono text-champagne font-medium">
                         {u.membership_tier}
+                      </td>
+                      <td className="p-4">
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${
+                                (u.risk_score ?? 0) >= 40
+                                  ? 'bg-rose/20 text-rose'
+                                  : (u.risk_score ?? 0) >= 20
+                                  ? 'bg-amber-500/20 text-amber-300'
+                                  : 'bg-emerald-500/15 text-emerald-300'
+                              }`}
+                            >
+                              Risk {u.risk_score ?? 0}
+                            </span>
+                            {u.bonus_frozen && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-mono">
+                                Frozen
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[11px] font-mono text-lavender/80">
+                            {u.credit_balance ?? 0} credits
+                          </span>
+                        </div>
                       </td>
                       <td className="p-4 text-lavender">
                         {u.email_verified_at ? (
@@ -563,6 +823,8 @@ export default function AdminUsersPage() {
           </table>
         </div>
       </div>
+        </>
+      )}
 
       {/* Create User Modal */}
       {showCreateModal && (
@@ -997,15 +1259,63 @@ export default function AdminUsersPage() {
       {/* User Detail Modal */}
       {selectedUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-[#1d1527] border border-white/15 p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="font-serif text-lg font-semibold text-ivory">Account Telemetry</h3>
+              <div>
+                <h3 className="font-serif text-lg font-semibold text-ivory">User 360° Telemetry</h3>
+                <p className="text-[11px] text-lavender font-mono">{selectedUser.email}</p>
+              </div>
               <button onClick={() => setSelectedUser(null)} className="text-lavender hover:text-ivory">
                 <X size={18} />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#130f1a] border border-white/10">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span
+                  className={`px-2 py-0.5 rounded-full font-mono text-[11px] ${
+                    (selectedUser.risk_score ?? 0) >= 40
+                      ? 'bg-rose/20 text-rose'
+                      : (selectedUser.risk_score ?? 0) >= 20
+                      ? 'bg-amber-500/20 text-amber-300'
+                      : 'bg-emerald-500/20 text-emerald-300'
+                  }`}
+                >
+                  Risk Score: {selectedUser.risk_score ?? 0}/100
+                </span>
+                {selectedUser.bonus_frozen && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono text-[11px]">
+                    Bonus Frozen
+                  </span>
+                )}
+                <span className="px-2 py-0.5 rounded-full bg-white/5 text-ivory font-mono text-[11px]">
+                  {selectedUser.credit_balance ?? 0} Credits
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-white/5 text-lavender font-mono text-[11px]">
+                  {selectedUser.active_session_count ?? 0} Active Sessions
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={actionLoading}
+                  onClick={() => handleToggleBonusFreeze(selectedUser)}
+                  className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-[11px] font-medium border border-amber-500/30 disabled:opacity-50"
+                >
+                  {selectedUser.bonus_frozen ? 'Unfreeze Bonus' : 'Freeze Bonus'}
+                </button>
+                <button
+                  type="button"
+                  disabled={actionLoading}
+                  onClick={() => handleRevokeUserSessions(selectedUser)}
+                  className="px-2.5 py-1 rounded-lg bg-rose/15 hover:bg-rose/25 text-rose text-[11px] font-medium border border-rose/30 disabled:opacity-50"
+                >
+                  Force Revoke Sessions
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="p-3 rounded-xl bg-[#130f1a] border border-white/5">
                 <p className="text-lavender text-[11px]">Display Name</p>
                 <p className="font-semibold text-ivory mt-0.5">{selectedUser.display_name}</p>
@@ -1014,25 +1324,27 @@ export default function AdminUsersPage() {
                 <p className="text-lavender text-[11px]">Account Status</p>
                 <p className="font-semibold text-ivory mt-0.5">{selectedUser.status}</p>
               </div>
-              <div className="p-3 rounded-xl bg-[#130f1a] border border-white/5 col-span-2">
-                <p className="text-lavender text-[11px]">Normalized Email</p>
-                <p className="font-mono text-ivory mt-0.5">{selectedUser.email}</p>
-              </div>
               <div className="p-3 rounded-xl bg-[#130f1a] border border-white/5">
                 <p className="text-lavender text-[11px]">Membership Plan</p>
                 <p className="font-mono font-semibold text-champagne mt-0.5">{selectedUser.membership_tier}</p>
               </div>
               <div className="p-3 rounded-xl bg-[#130f1a] border border-white/5">
-                <p className="text-lavender text-[11px]">Conversations Total</p>
+                <p className="text-lavender text-[11px]">Conversations</p>
                 <p className="font-mono font-semibold text-ivory mt-0.5">{selectedUser.conversation_count} threads</p>
               </div>
               <div className="p-3 rounded-xl bg-[#130f1a] border border-white/5">
-                <p className="text-lavender text-[11px]">Favorites Saved</p>
-                <p className="font-mono font-semibold text-ivory mt-0.5">{selectedUser.favorite_count} items</p>
+                <p className="text-lavender text-[11px]">Messages Sent</p>
+                <p className="font-mono font-semibold text-ivory mt-0.5">{selectedUser.message_count ?? 0}</p>
               </div>
               <div className="p-3 rounded-xl bg-[#130f1a] border border-white/5">
-                <p className="text-lavender text-[11px]">Media Assets Unlocked</p>
-                <p className="font-mono font-semibold text-ivory mt-0.5">{selectedUser.unlocked_media_count} assets</p>
+                <p className="text-lavender text-[11px]">Images Generated</p>
+                <p className="font-mono font-semibold text-ivory mt-0.5">{selectedUser.generation_count ?? 0}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#130f1a] border border-white/5">
+                <p className="text-lavender text-[11px]">Favorites / Unlocks</p>
+                <p className="font-mono font-semibold text-ivory mt-0.5">
+                  {selectedUser.favorite_count} / {selectedUser.unlocked_media_count}
+                </p>
               </div>
               <div className="p-3 rounded-xl bg-[#130f1a] border border-white/5">
                 <p className="text-lavender text-[11px]">Language / Mode</p>
@@ -1040,13 +1352,78 @@ export default function AdminUsersPage() {
                   {selectedUser.language_preference} · {selectedUser.default_conversation_mode}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-[#130f1a] border border-white/5">
-                <p className="text-lavender text-[11px]">18+ Opt-In / Alerts</p>
-                <p className="font-mono font-semibold text-ivory mt-0.5">
-                  {selectedUser.adult_intimacy_opt_in ? '18+ Enabled' : 'Standard'} · {selectedUser.release_notifications ? 'Alerts On' : 'Alerts Off'}
-                </p>
-              </div>
             </div>
+
+            {selectedUser.linked_accounts && selectedUser.linked_accounts.length > 0 && (
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold text-rose">
+                  Linked Sibling Accounts ({selectedUser.linked_accounts.length})
+                </h4>
+                <div className="space-y-1.5">
+                  {selectedUser.linked_accounts.map((la) => (
+                    <div
+                      key={la.id}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-[#130f1a] border border-rose/20 text-xs"
+                    >
+                      <div>
+                        <span className="font-medium text-ivory">{la.display_name}</span>
+                        <span className="ml-2 font-mono text-[11px] text-lavender">{la.email}</span>
+                        <span className="ml-2 text-[10px] font-mono text-rose">
+                          ({la.match_reasons.join(', ')})
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleViewDetail(la.id)}
+                        className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[11px] text-ivory"
+                      >
+                        Inspect
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {selectedUser.recent_security_events && selectedUser.recent_security_events.length > 0 && (
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold text-ivory">Recent Security &amp; Risk Events</h4>
+                <div className="space-y-1 max-h-36 overflow-y-auto">
+                  {selectedUser.recent_security_events.map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="flex items-center justify-between p-2 rounded-lg bg-[#130f1a] border border-white/5 text-[11px] font-mono"
+                    >
+                      <span className="text-ivory">{ev.event_type}</span>
+                      <span className="text-lavender">
+                        +{ev.risk_delta} risk · {new Date(ev.created_at).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {selectedUser.recent_credit_ledger && selectedUser.recent_credit_ledger.length > 0 && (
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold text-ivory">Recent Credit Ledger</h4>
+                <div className="space-y-1 max-h-36 overflow-y-auto">
+                  {selectedUser.recent_credit_ledger.map((tx) => (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between p-2 rounded-lg bg-[#130f1a] border border-white/5 text-[11px] font-mono"
+                    >
+                      <span className="text-ivory">
+                        {tx.action_type} ({tx.source})
+                      </span>
+                      <span className={tx.amount >= 0 ? 'text-emerald-300' : 'text-rose'}>
+                        {tx.amount >= 0 ? `+${tx.amount}` : tx.amount} → {tx.resulting_balance}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="p-3 rounded-xl bg-champagne/10 border border-champagne/20 text-[11px] text-champagne flex items-start gap-2">
               <Lock size={14} className="shrink-0 mt-0.5" />

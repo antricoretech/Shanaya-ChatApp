@@ -21,6 +21,11 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../../lib/auth-context';
 import { trackEvent } from '../../../lib/analytics';
+import {
+  captureReferralFromUrl,
+  clearStoredReferralCode,
+  previewReferralInvite,
+} from '../../../lib/api/growth-client';
 import type { ApiModels } from '../../../lib/api/account-client';
 
 export type AuthScreen =
@@ -85,6 +90,12 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [lookIndex, setLookIndex] = useState(0);
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+  const [invitePreview, setInvitePreview] = useState<{
+    valid: boolean;
+    inviter_name: string | null;
+    invitee_credits: number;
+  } | null>(null);
   const [activeTab, setActiveTab] = useState<'sign-in' | 'register'>(
     screen === 'register' ? 'register' : 'sign-in'
   );
@@ -106,6 +117,17 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
       }
     };
     consumeFragment();
+    const capturedRef = captureReferralFromUrl();
+    if (capturedRef) {
+      setReferralCode(capturedRef);
+      if (screen === 'register') {
+        void previewReferralInvite(capturedRef)
+          .then((res) => {
+            if (res.valid) setInvitePreview(res);
+          })
+          .catch(() => {});
+      }
+    }
     setInteractive(true);
     setIsLocalhost(
       window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
@@ -139,7 +161,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
         if (!adult || !acknowledged) {
           throw new Error('Confirm 18+ eligibility and accept the space notices to continue.');
         }
-        const body: ApiModels['RegisterInput'] = {
+        const body: ApiModels['RegisterInput'] & { referral_code?: string } = {
           email,
           display_name: name.trim(),
           password,
@@ -147,11 +169,13 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
           terms_version: policy,
           privacy_version: policy,
           ai_disclosure_version: policy,
+          ...(referralCode ? { referral_code: referralCode } : {}),
         };
         const result = await transport.request<ApiModels['AuthOutput']>('/auth/register', {
           method: 'POST',
           body,
         });
+        clearStoredReferralCode();
         accept(result);
         trackEvent('sign_up', { method: 'email' });
         router.push('/chat');
@@ -342,6 +366,18 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
               <p className="truncate text-[11px] text-[var(--accent)]">Online · Delhi Resort Designer</p>
             </div>
           </div>
+
+          {screen === 'register' && invitePreview?.valid && (
+            <div className="rounded-2xl border border-[#D5AE78]/40 bg-[#D5AE78]/10 px-4 py-3 text-xs text-[var(--text)]">
+              <p className="font-semibold text-[#D5AE78]">
+                {invitePreview.inviter_name} invited you into Shanaya&apos;s world ✨
+              </p>
+              <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+                Create your account &amp; verify your email to unlock{' '}
+                <strong className="text-[var(--text)]">+{invitePreview.invitee_credits} bonus credits</strong>.
+              </p>
+            </div>
+          )}
 
           {(screen === 'sign-in' || screen === 'register') && (
             <div className="relative grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--raised)] p-1 text-xs font-medium">

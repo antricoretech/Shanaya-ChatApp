@@ -52,6 +52,32 @@ interface DashboardData {
     resource_type: string;
     created_at: string;
   }>;
+  signups_today?: number;
+  signups_7d?: number;
+  active_users_24h?: number;
+  messages_today?: number;
+  generations_today?: number;
+  revenue_total_minor?: number;
+  revenue_7d_minor?: number;
+  payments_succeeded?: number;
+  payments_failed?: number;
+  high_risk_users?: number;
+  frozen_bonus_users?: number;
+  discover_posts_published?: number;
+  wau_7d?: number;
+  mau_30d?: number;
+  email_verification_rate?: number;
+  revenue_today_minor?: number;
+  revenue_30d_minor?: number;
+  credits_in_circulation?: number;
+  credits_burned_7d?: number;
+  moments_unlocks_total?: number;
+  moments_favorites_total?: number;
+  generations_completed_24h?: number;
+  generations_failed_24h?: number;
+  emails_pending?: number;
+  failed_admin_logins_24h?: number;
+  rate_limit_events_24h?: number;
 }
 
 export default function AdminDashboardPage() {
@@ -194,15 +220,59 @@ export default function AdminDashboardPage() {
             </div>
           </div>
           <div className="my-3">
-            <div className="text-3xl font-serif font-bold text-ivory">40 Sources</div>
+            <div className="text-3xl font-serif font-bold text-ivory">
+              {data.knowledge_published} Published
+            </div>
             <p className="text-xs text-lavender mt-1">
-              {data.knowledge_total_sources} pilot · {data.knowledge_variants} variants · {data.knowledge_drafts} batch 2
+              {data.knowledge_total_sources} pilot · {data.knowledge_variants} variants · {data.knowledge_drafts} drafts
             </p>
           </div>
           <Link href="/admin/knowledge" className="text-xs text-cyan-300 hover:underline flex items-center gap-1 mt-2">
             <span>Editorial review & approval</span>
             <ArrowUpRight size={12} />
           </Link>
+        </div>
+      </div>
+
+      {/* Live Growth, Revenue & Anti-Abuse Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-4 rounded-2xl bg-[#1d1527] border border-white/10">
+          <span className="text-[11px] font-medium text-lavender uppercase tracking-wider">DAU / WAU / MAU</span>
+          <div className="text-2xl font-serif font-bold text-ivory mt-1">
+            {data.active_users_24h ?? 0} / {data.wau_7d ?? 0} / {data.mau_30d ?? 0}
+          </div>
+          <p className="text-xs text-lavender mt-0.5">
+            +{data.signups_today ?? 0} today · +{data.signups_7d ?? 0} (7d) · {data.email_verification_rate ?? 0}% verified
+          </p>
+        </div>
+        <div className="p-4 rounded-2xl bg-[#1d1527] border border-white/10">
+          <span className="text-[11px] font-medium text-lavender uppercase tracking-wider">24h AI &amp; Email Health</span>
+          <div className="text-2xl font-serif font-bold text-ivory mt-1">{data.messages_today ?? 0} msgs</div>
+          <p className="text-xs text-lavender mt-0.5">
+            {data.generations_completed_24h ?? 0} img ok ·{' '}
+            <span className={(data.generations_failed_24h ?? 0) > 0 ? 'text-rose font-semibold' : ''}>
+              {data.generations_failed_24h ?? 0} failed
+            </span>{' '}
+            · {data.emails_pending ?? 0} queued mail
+          </p>
+        </div>
+        <div className="p-4 rounded-2xl bg-[#1d1527] border border-white/10">
+          <span className="text-[11px] font-medium text-lavender uppercase tracking-wider">Payments &amp; Credits</span>
+          <div className="text-2xl font-serif font-bold text-ivory mt-1">
+            ₹{Math.round((data.revenue_total_minor ?? 0) / 100).toLocaleString('en-IN')}
+          </div>
+          <p className="text-xs text-lavender mt-0.5">
+            ₹{Math.round((data.revenue_30d_minor ?? 0) / 100).toLocaleString('en-IN')} (30d) · {data.credits_in_circulation ?? 0} circulating · {data.credits_burned_7d ?? 0} burned (7d)
+          </p>
+        </div>
+        <div className="p-4 rounded-2xl bg-[#1d1527] border border-white/10">
+          <span className="text-[11px] font-medium text-lavender uppercase tracking-wider">Security &amp; Rollouts</span>
+          <div className="text-2xl font-serif font-bold text-ivory mt-1">{data.high_risk_users ?? 0} high-risk</div>
+          <p className="text-xs text-lavender mt-0.5">
+            {data.frozen_bonus_users ?? 0} frozen · {data.failed_admin_logins_24h ?? 0} failed admin ·{' '}
+            <Link href="/admin/users" className="text-blush underline">Users</Link> ·{' '}
+            <Link href="/admin/settings#feature-flags" className="text-champagne underline">Flags</Link>
+          </p>
         </div>
       </div>
 
@@ -259,7 +329,7 @@ export default function AdminDashboardPage() {
         <div className="p-6 rounded-2xl bg-[#1d1527] border border-white/10">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-serif text-lg font-semibold text-ivory">Membership Distribution</h2>
-            <Link href="/admin/membership" className="text-xs text-blush hover:underline">
+            <Link href="/admin/credits?tab=membership" className="text-xs text-blush hover:underline">
               Configure
             </Link>
           </div>

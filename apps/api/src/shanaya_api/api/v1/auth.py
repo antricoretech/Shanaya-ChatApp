@@ -5,6 +5,8 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from shanaya_api.auth.anti_abuse import (canonicalize_email, evaluate_signup_risk, extract_client_signals,
+                                         is_disposable_email, record_security_event)
 from shanaya_api.auth.email import issue_token, queue_email
 from shanaya_api.auth.rate_limit import enforce_limit
 from shanaya_api.auth.security import hash_password, normalize_email, token_digest, validated_password, verify_password
@@ -68,7 +70,12 @@ async def request_email(request, email, purpose):
 async def register(body: RegisterInput, request: Request, response: Response, identity=Depends(csrf_guard)):
     settings = request.app.state.settings
     normalized = normalize_email(body.email)
+    canonical = canonicalize_email(normalized)
     await enforce_limit(request, "register", normalized)
+    if getattr(settings, "block_disposable_emails", True) and is_disposable_email(
+        normalized, getattr(settings, "disposable_email_domains", "")
+    ):
+        raise ApiError(400, "disposable_email_blocked", "Temporary or disposable email addresses are not permitted.")
     if any(v != settings.policy_version for v in (body.terms_version, body.privacy_version, body.ai_disclosure_version)):
         raise ApiError(422, "policy_version", "Review the current development notices.")
     display_name = body.display_name.strip()
@@ -76,30 +83,64 @@ async def register(body: RegisterInput, request: Request, response: Response, id
         raise ApiError(422, "invalid_display_name", "Enter your name to create an account.")
     encoded = await hash_password(validated_password(body.password.get_secret_value(), normalized))
     now = utcnow()
+    ip_hash, device_hash = extract_client_signals(request, settings)
     async with request.app.state.resources.sessions() as db, db.begin():
         existing = await db.scalar(select(User).where(User.email_normalized == normalized).with_for_update())
         if existing and existing.status != "pending_verification":
             raise ApiError(409, "email_in_use", "An account with this email already exists. Sign in or reset your password.")
+        risk_score, risk_flags, should_freeze_bonus = await evaluate_signup_risk(
+            db,
+            canonical_email=canonical,
+            ip_hash=ip_hash,
+            device_hash=device_hash,
+            settings=settings,
+            exclude_user_id=existing.id if existing else None,
+        )
         if existing:
             user = existing
             user.email = str(body.email)
+            user.canonical_email = canonical
             user.display_name = display_name
             user.password_hash = encoded
             user.status = "active"
             user.email_verified_at = now
+            user.signup_ip_hash = user.signup_ip_hash or ip_hash
+            user.signup_device_hash = user.signup_device_hash or device_hash
+            user.last_ip_hash = ip_hash
+            user.last_device_hash = device_hash
+            user.last_seen_at = now
+            user.risk_score = max(int(user.risk_score or 0), risk_score)
+            user.bonus_frozen = bool(user.bonus_frozen or should_freeze_bonus)
             user.updated_at = now
         else:
             user = User(
                 email=str(body.email),
                 email_normalized=normalized,
+                canonical_email=canonical,
                 display_name=display_name,
                 password_hash=encoded,
                 status="active",
                 email_verified_at=now,
+                signup_ip_hash=ip_hash,
+                signup_device_hash=device_hash,
+                last_ip_hash=ip_hash,
+                last_device_hash=device_hash,
+                last_seen_at=now,
+                risk_score=risk_score,
+                bonus_frozen=should_freeze_bonus,
                 updated_at=now,
             )
             db.add(user)
             await db.flush()
+        await record_security_event(
+            db,
+            user_id=user.id,
+            event_type="signup_cluster_flagged" if should_freeze_bonus else "signup",
+            ip_hash=ip_hash,
+            device_hash=device_hash,
+            risk_delta=risk_score,
+            details={"flags": risk_flags, "bonus_frozen": should_freeze_bonus},
+        )
         await db.execute(insert(UserPreferences).values(user_id=user.id).on_conflict_do_nothing(index_elements=[UserPreferences.user_id]))
         existing_sub = await db.scalar(select(MembershipSubscription).where(MembershipSubscription.user_id == user.id))
         if existing_sub is None:
@@ -114,7 +155,16 @@ async def register(body: RegisterInput, request: Request, response: Response, id
                 method="self_attestation" if kind == "adult_eligibility" else "explicit_acknowledgement",
             ))
         from shanaya_api.credits.service import grant_signup_bonus
+        from shanaya_api.growth.service import (
+            attach_referral_on_signup,
+            ensure_user_referral_code,
+            process_referral_on_email_verified,
+        )
         await grant_signup_bonus(db, user.id)
+        await ensure_user_referral_code(db, user)
+        await attach_referral_on_signup(db, user, body.referral_code)
+        if user.email_verified_at is not None:
+            await process_referral_on_email_verified(db, user)
         return await new_session(db, settings, response, user=user, old_id=identity.session_id)
 
 
@@ -154,7 +204,13 @@ async def verify(body: VerificationInput, request: Request, response: Response, 
             payment_status="not_required", current_period_start=now,
             current_period_end=now + timedelta(days=30), updated_at=now))
         from shanaya_api.credits.service import grant_signup_bonus
+        from shanaya_api.growth.service import (
+            ensure_user_referral_code,
+            process_referral_on_email_verified,
+        )
         await grant_signup_bonus(db, user.id)
+        await ensure_user_referral_code(db, user)
+        await process_referral_on_email_verified(db, user)
         for kind in ("terms", "privacy", "ai_disclosure", "adult_eligibility"):
             db.add(Acknowledgement(user_id=user.id, kind=kind, version=settings.policy_version,
                                    method="self_attestation" if kind == "adult_eligibility" else "explicit_acknowledgement"))
@@ -165,6 +221,7 @@ async def verify(body: VerificationInput, request: Request, response: Response, 
 async def login(body: LoginInput, request: Request, response: Response, identity=Depends(csrf_guard)):
     normalized = normalize_email(body.email)
     await enforce_limit(request, "login", normalized)
+    ip_hash, device_hash = extract_client_signals(request, request.app.state.settings)
     async with request.app.state.resources.sessions() as db:
         user = await db.scalar(select(User).where(User.email_normalized == normalized))
         encoded = user.password_hash if user else None
@@ -172,7 +229,19 @@ async def login(body: LoginInput, request: Request, response: Response, identity
     async with request.app.state.resources.sessions() as db, db.begin():
         user = await db.scalar(select(User).where(User.email_normalized == normalized).with_for_update())
         if not matched or user is None or user.status != "active" or user.password_hash != encoded:
+            if user is not None:
+                await record_security_event(
+                    db, user_id=user.id, event_type="login_failed",
+                    ip_hash=ip_hash, device_hash=device_hash, risk_delta=5,
+                )
             raise invalid_credentials()
+        user.last_ip_hash = ip_hash or user.last_ip_hash
+        user.last_device_hash = device_hash or user.last_device_hash
+        user.last_seen_at = utcnow()
+        await record_security_event(
+            db, user_id=user.id, event_type="login_success",
+            ip_hash=ip_hash, device_hash=device_hash, risk_delta=0,
+        )
         return await new_session(db, request.app.state.settings, response, user=user, old_id=identity.session_id)
 
 

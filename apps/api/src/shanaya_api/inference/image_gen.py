@@ -296,6 +296,7 @@ async def generate_chat_image(
     settings: Any,
     conversation_id: UUID,
     aspect_ratio: str = "3:4",
+    channel: str = "chat",
 ) -> dict[str, str] | None:
     """Generate an image according to SHANAYA_IMAGE_PROVIDER_MODE and persist it locally."""
     mode = getattr(settings, "image_provider_mode", "disabled")
@@ -326,11 +327,13 @@ async def generate_chat_image(
             if ref_image and not ref_image.startswith(("http://", "https://")) and not Path(ref_image).is_file():
                 ref_image = None
             safe_prompt = _normalize_prompt_for_pixverse(prompt)
-            final_prompt = (
-                f"Preserve ONLY the exact face, facial features, skin tone, and hair of the woman in the reference photo. "
-                f"Do NOT copy her clothing, saree, or dupatta from the reference photo; dress her strictly in the new outfit and setting requested: {safe_prompt}"
-                if ref_image
-                else safe_prompt
+            from shanaya_api.inference.image_prompts import compile_pixverse_prompt
+            safe_channel = channel if channel in ("chat", "discover", "moments") else "chat"
+            final_prompt = compile_pixverse_prompt(
+                safe_channel,  # type: ignore[arg-type]
+                safe_prompt,
+                has_reference_image=bool(ref_image),
+                aspect_ratio=aspect_ratio,
             )
             is_glamour = bool(_INTIMATE_OR_SWIMWEAR_RE.search(prompt))
             candidate_pool = _PIXVERSE_GLAMOUR_MODELS if is_glamour else _PIXVERSE_FALLBACK_MODELS
@@ -351,9 +354,11 @@ async def generate_chat_image(
                         last_err = exc
                         logger.warning("pixverse_model_failed", extra={"model": model, "error": str(exc)})
                         if _MODERATION_ERR_RE.search(str(exc)):
-                            soft_prompt = (
-                                f"{_SHANAYA_VISUAL_DNA}, luxury resort-wear editorial portrait, "
-                                f"warm golden hour studio lighting, confident playful smile, photorealistic"
+                            soft_prompt = compile_pixverse_prompt(
+                                safe_channel,  # type: ignore[arg-type]
+                                "luxury resort-wear editorial portrait on an upscale evening veranda, calm confident closed-lip smile",
+                                has_reference_image=bool(ref_image),
+                                aspect_ratio=aspect_ratio,
                             )
                             try:
                                 remote_url = await _run_pixverse_cli(

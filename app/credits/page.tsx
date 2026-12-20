@@ -21,6 +21,7 @@ import dynamic from 'next/dynamic';
 import { useAuth } from '../../lib/auth-context';
 import type { CreditPack, CreditSummary, CreditTransaction } from '../../lib/api/credits-client';
 import { reconcileReturnedOrderFromUrl } from '../../lib/payments-checkout';
+import { GrowthHub } from '../components/growth/GrowthHub';
 
 const PurchaseReviewModal = dynamic(
   () => import('../components/PurchaseReviewModal').then((m) => m.PurchaseReviewModal),
@@ -496,6 +497,9 @@ export default function CreditsPage() {
             </section>
           )}
         </div>
+
+        {/* Growth, Referrals, Festival Codes, Daily Check-In & Leaderboard */}
+        <GrowthHub isSignedIn={Boolean(user)} onBalanceUpdated={() => void loadAll()} />
 
         {/* Billing & Support Info Below Plans */}
         <section className="grid grid-cols-1 gap-3.5 md:grid-cols-2">

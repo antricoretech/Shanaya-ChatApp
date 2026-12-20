@@ -27,6 +27,7 @@ class RegisterInput(Schema):
     privacy_version: str = Field(max_length=40)
     ai_disclosure_version: str = Field(max_length=40)
     adult_attested: Literal[True]
+    referral_code: str | None = Field(default=None, max_length=24)
 
 
 class VerificationInput(Schema):
@@ -37,6 +38,7 @@ class VerificationInput(Schema):
     privacy_version: str = Field(max_length=40)
     ai_disclosure_version: str = Field(max_length=40)
     adult_attested: Literal[True]
+    referral_code: str | None = Field(default=None, max_length=24)
 
 
 class ResetInput(Schema):

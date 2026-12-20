@@ -11,6 +11,21 @@ export class ApiFailure extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
 }
 
+function getClientDeviceId(): string | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const key = 'shanaya_device_id';
+    let id = window.localStorage.getItem(key);
+    if (!id) {
+      id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      window.localStorage.setItem(key, id);
+    }
+    return id;
+  } catch {
+    return null;
+  }
+}
+
 /** Cookie credentials are never read by JS. CSRF and account data live in memory.
  * Epoch cancellation prevents stale responses crossing an account boundary. */
 export class AccountTransport {
@@ -35,8 +50,9 @@ export class AccountTransport {
     const controller = new AbortController();
     this.pending.add(controller);
     try {
+      const deviceId = getClientDeviceId();
       const response = await fetch(`/api/v1${path}`, { method, credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', ...(method !== 'GET' ? { 'X-CSRF-Token': this.csrf } : {}) },
+        headers: { 'Content-Type': 'application/json', ...(method !== 'GET' ? { 'X-CSRF-Token': this.csrf } : {}), ...(deviceId ? { 'X-Device-ID': deviceId } : {}) },
         body: options.body === undefined ? undefined : JSON.stringify(options.body) });
       if (generation !== this.epoch) throw new DOMException('Account changed', 'AbortError');
       if (!response.ok) {

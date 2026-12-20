@@ -201,13 +201,66 @@ class OpenAICompatibleAdapter:
 
         watcher = asyncio.create_task(interrupt())
         try:
-            async for event in self._stream(request, cancellation, timings):
-                yield event
+            if self.client is not None:
+                async for event in self._stream(request, cancellation, timings):
+                    yield event
+                return
+
+            from shanaya_api.inference.key_pool import (
+                clear_account_cooldown,
+                get_ordered_llm_candidates,
+                mark_account_cooldown,
+            )
+
+            candidates = get_ordered_llm_candidates(self.settings)
+            if not candidates:
+                async for event in self._stream(request, cancellation, timings):
+                    yield event
+                return
+
+            last_err: Exception | None = None
+            for idx, cand in enumerate(candidates):
+                emitted = False
+                try:
+                    async for event in self._stream(
+                        request,
+                        cancellation,
+                        timings,
+                        api_key_override=cand.api_key,
+                        base_url_override=cand.base_url,
+                    ):
+                        if isinstance(event, TextDelta):
+                            emitted = True
+                        yield event
+                    clear_account_cooldown(cand.id)
+                    return
+                except ProviderError as err:
+                    last_err = err
+                    if (
+                        not emitted
+                        and idx < len(candidates) - 1
+                        and err.code in (ProviderErrorCode.UNAVAILABLE, ProviderErrorCode.TIMEOUT)
+                    ):
+                        diag = str(getattr(err, "diagnostic", "") or err.code.value)
+                        cooldown_s = 900 if diag in ("http_401", "http_403") else 60
+                        mark_account_cooldown(cand.id, diag, cooldown_s)
+                        continue
+                    raise
+            if last_err is not None:
+                raise last_err
         finally:
             watcher.cancel()
             await asyncio.gather(watcher, return_exceptions=True)
 
-    async def _stream(self, request, cancellation: Cancellation, timings=None):
+    async def _stream(
+        self,
+        request,
+        cancellation: Cancellation,
+        timings=None,
+        *,
+        api_key_override: str | None = None,
+        base_url_override: str | None = None,
+    ):
         timings = timings if timings is not None else {}
         admission_started = time.monotonic()
         cancellation.check()
@@ -227,9 +280,16 @@ class OpenAICompatibleAdapter:
                 asyncio.timeout(request.timeouts.total_seconds) as total_deadline,
                 asyncio.timeout(request.timeouts.first_token_seconds) as first_deadline,
             ):
+                target_url = (
+                    f"{base_url_override.rstrip('/')}/chat/completions"
+                    if base_url_override
+                    else "chat/completions"
+                )
+                req_headers = {"Authorization": f"Bearer {api_key_override}"} if api_key_override else None
                 async with self.http().stream(
                     "POST",
-                    "chat/completions",
+                    target_url,
+                    headers=req_headers,
                     json=self.payload(request),
                     timeout=httpx.Timeout(
                         request.timeouts.read_seconds,

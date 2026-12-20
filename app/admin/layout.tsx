@@ -10,6 +10,7 @@ import {
   CreditCard,
   Image as ImageIcon,
   Sparkles,
+  Gift,
   BookOpen,
   Activity,
   History,
@@ -48,8 +49,8 @@ const NAV_GROUPS = [
     title: 'Monetization & Billing',
     items: [
       { href: '/admin/credits', label: 'Credits & Plans', icon: Coins },
+      { href: '/admin/growth', label: 'Referrals & Promos', icon: Gift },
       { href: '/admin/payments', label: 'Payment Providers', icon: Wallet },
-      { href: '/admin/membership', label: 'Membership', icon: CreditCard },
     ],
   },
   {

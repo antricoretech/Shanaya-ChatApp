@@ -22,14 +22,37 @@ class User(Base):
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     email: Mapped[str] = mapped_column(String(320))
     email_normalized: Mapped[str] = mapped_column(String(320), unique=True)
+    canonical_email: Mapped[str | None] = mapped_column(String(320), index=True)
     display_name: Mapped[str] = mapped_column(String(30), default="Friend")
     password_hash: Mapped[str | None] = mapped_column(Text)
     credential_version: Mapped[int] = mapped_column(Integer, default=1)
     status: Mapped[str] = mapped_column(String(25), default="pending_verification", index=True)
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    signup_ip_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    signup_device_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    last_ip_hash: Mapped[str | None] = mapped_column(String(64))
+    last_device_hash: Mapped[str | None] = mapped_column(String(64))
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    risk_score: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    bonus_frozen: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    abuse_notes: Mapped[str | None] = mapped_column(String(500))
+    referral_code: Mapped[str | None] = mapped_column(String(24), unique=True)
+    referred_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UserSecurityEvent(Base):
+    __tablename__ = "user_security_events"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    event_type: Mapped[str] = mapped_column(String(48), index=True)
+    ip_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    device_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    risk_delta: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    details_json: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
 
 class MembershipSubscription(Base):
@@ -779,6 +802,61 @@ class MomentCollectionItem(Base):
     media_id: Mapped[UUID] = mapped_column(ForeignKey("catalog_media.id", ondelete="CASCADE"), index=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Referral(Base):
+    __tablename__ = "referrals"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    referrer_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    referred_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    referral_code: Mapped[str] = mapped_column(String(24))
+    status: Mapped[str] = mapped_column(String(32), default="pending_verification", server_default="pending_verification", index=True)
+    inviter_credits: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    invitee_credits: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    milestone_bonus_credits: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    hold_reason: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rewarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class PromoCampaign(Base):
+    __tablename__ = "promo_campaigns"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    code: Mapped[str] = mapped_column(String(40), unique=True)
+    title: Mapped[str] = mapped_column(String(120))
+    festival_tag: Mapped[str | None] = mapped_column(String(40))
+    campaign_type: Mapped[str] = mapped_column(String(24), default="claim_credits", server_default="claim_credits")
+    bonus_credits: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    bonus_percent: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    audience: Mapped[str] = mapped_column(String(24), default="all", server_default="all")
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    max_redemptions: Mapped[int | None] = mapped_column(Integer)
+    redemptions_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    per_user_limit: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PromoRedemption(Base):
+    __tablename__ = "promo_redemptions"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    campaign_id: Mapped[UUID] = mapped_column(ForeignKey("promo_campaigns.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    credits_granted: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    redeemed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class DailyCheckin(Base):
+    __tablename__ = "daily_checkins"
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    current_streak: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    longest_streak: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    last_checkin_ist_date: Mapped[str | None] = mapped_column(String(10))
+    grace_used_month: Mapped[str | None] = mapped_column(String(7))
+    total_checkins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 APP_TABLES = set(Base.metadata.tables)

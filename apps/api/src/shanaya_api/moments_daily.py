@@ -485,7 +485,7 @@ async def generate_and_publish_moment_drop(
         "Natural skin texture, warm editorial lighting, shallow depth of field, luxury lifestyle photography, no text or watermarks."
     )
     ratio = aspect_ratio or str(getattr(effective, "ai_gen_default_aspect_ratio", "3:4") or "3:4")
-    raw_bytes, ext, provider_used = await generate_pixverse_image_bytes(prompt, effective, aspect_ratio=ratio)
+    raw_bytes, ext, provider_used = await generate_pixverse_image_bytes(prompt, effective, aspect_ratio=ratio, channel="moments")
 
     media_root = Path(effective.media_storage_dir).resolve()
     asset_key = f"moments/{uuid4().hex}{ext}"

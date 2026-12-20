@@ -311,12 +311,13 @@ async def generate_pixverse_image_bytes(
     settings: Settings,
     *,
     aspect_ratio: str = "3:4",
+    channel: str = "discover",
 ) -> tuple[bytes, str, str]:
     """Generate a face-consistent image via PixVerse and return (bytes, ext, model_used)."""
     media_root = settings.media_storage_dir.resolve()
     conv_id = uuid4()
     try:
-        pix_res = await generate_chat_image(prompt, settings, conv_id, aspect_ratio=aspect_ratio)
+        pix_res = await generate_chat_image(prompt, settings, conv_id, aspect_ratio=aspect_ratio, channel=channel)
         if pix_res and pix_res.get("filename"):
             gen_file = media_root / "generated" / str(conv_id) / pix_res["filename"]
             if gen_file.is_file():

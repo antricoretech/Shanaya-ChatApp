@@ -55,7 +55,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
   upstream.pathname = `/v1/${path.map(encodeURIComponent).join('/')}`;
   upstream.search = request.nextUrl.search;
   const forwarded = new Headers();
-  for (const name of ['content-type', 'cookie', 'x-csrf-token', 'x-admin-csrf-token', 'x-request-id', 'accept', 'authorization']) {
+  for (const name of ['content-type', 'cookie', 'x-csrf-token', 'x-admin-csrf-token', 'x-request-id', 'x-device-id', 'accept', 'authorization']) {
     const value = request.headers.get(name);
     if (value) forwarded.set(name, value);
   }

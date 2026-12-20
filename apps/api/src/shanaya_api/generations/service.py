@@ -247,6 +247,11 @@ async def reserve(resources, settings, identity, conversation_id, body, config):
             generation_id=gen_id,
             is_image_request=is_image_req,
         )
+        from shanaya_api.db.models import User as _User
+        from shanaya_api.growth.service import process_referral_on_first_chat
+        _chat_user = await db.scalar(select(_User).where(_User.id == identity.user_id))
+        if _chat_user is not None:
+            await process_referral_on_first_chat(db, _chat_user)
         row = Generation(
             id=gen_id,
             owner_id=identity.user_id,
