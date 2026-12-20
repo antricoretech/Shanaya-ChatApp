@@ -582,7 +582,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                     required
                     className="mt-0.5 accent-[#C77D96]"
                   />
-                  <span>I accept the terms, privacy notice, and companion disclosure.</span>
+                  <span>I accept the terms, privacy notice, and space guidelines.</span>
                 </label>
               </div>
             )}

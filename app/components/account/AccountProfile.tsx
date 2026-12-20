@@ -435,7 +435,7 @@ export function AccountProfile() {
               Legal &amp; Support
             </h3>
             <p className="text-xs leading-relaxed text-muted">
-              Shanaya is a private digital entertainment and companion experience offering personalized conversations and curated visual Moments. Review our policies and support channels below.
+              Shanaya is a private digital entertainment experience offering personalized conversations and curated visual Moments. Review our policies and support channels below.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-xs">

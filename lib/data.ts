@@ -19,9 +19,9 @@ export const releases: Release[] = [
 
 // Subscription amounts and quotas are prototype values and intentionally unchanged.
 export const tiers: Subscription[] = [
-  {name:'Free',price:0,photos:3,videos:1,features:['AI chat preview','3 photo previews per month','1 video preview per month','Release calendar']},
-  {name:'Premium',price:399,photos:20,videos:5,features:['Extended AI chat','20 photo unlocks per month','5 video unlocks per month','Premium collections']},
-  {name:'Premium Plus',price:799,photos:60,videos:15,features:['Extended AI chat','60 photo unlocks per month','15 video unlocks per month','All eligible collections']},
+  {name:'Free',price:0,photos:3,videos:1,features:['Private chat preview','3 photo previews per month','1 video preview per month','Release calendar']},
+  {name:'Premium',price:399,photos:20,videos:5,features:['Extended private chat','20 photo unlocks per month','5 video unlocks per month','Premium collections']},
+  {name:'Premium Plus',price:799,photos:60,videos:15,features:['Extended private chat','60 photo unlocks per month','15 video unlocks per month','All eligible collections']},
 ];
 
 export const planNames: Plan[] = ['Free', 'Premium', 'Premium Plus'];

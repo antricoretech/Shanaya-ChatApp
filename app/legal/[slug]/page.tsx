@@ -118,7 +118,7 @@ export default async function LegalPolicyPage({ params }: { params: Promise<{ sl
         <footer className="flex items-center gap-2 border-t border-[var(--border)] pt-4 text-[11px] text-[var(--muted)]">
           <ShieldCheck size={14} className="shrink-0 text-[var(--accent)]" />
           <span>
-            Shanaya is a private digital entertainment and companion experience. See <Link href="/legal/about" className="text-[var(--accent)] underline">About Shanaya</Link> and{' '}
+            Shanaya is a private digital entertainment experience. See <Link href="/legal/about" className="text-[var(--accent)] underline">About Shanaya</Link> and{' '}
             <Link href="/legal/support" className="text-[var(--accent)] underline">Contact &amp; Grievance Support</Link>.
           </span>
         </footer>

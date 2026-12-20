@@ -31,7 +31,7 @@ export const LEGAL_POLICIES: LegalPolicyDoc[] = [
       {
         heading: '1. Nature of the Service',
         paragraphs: [
-          'Shanaya is a private digital entertainment and companion platform. Conversations, replies, moods, and visual Moments are interactive digital experiences provided within the platform rather than personal real-world services.',
+          'Shanaya is a private digital entertainment platform. Conversations, replies, moods, and visual Moments are interactive digital experiences provided within the platform rather than personal real-world services.',
           'You must be at least 18 years old to register or use age-gated features on Shanaya App.',
         ],
       },
@@ -227,7 +227,7 @@ export const LEGAL_POLICIES: LegalPolicyDoc[] = [
   {
     slug: 'about',
     title: 'About Shanaya',
-    subtitle: 'The Modern Romantic Noir private companion experience.',
+    subtitle: 'The Modern Romantic Noir private experience.',
     effectiveDate: POLICY_EFFECTIVE_DATE,
     version: POLICY_VERSION,
     operator: POLICY_OPERATOR,
