@@ -56,7 +56,7 @@ export function ChatInterface() {
         <button
           title="Clear conversation"
           aria-label="Clear conversation"
-          onClick={() => { if (window.confirm('Clear the demo conversation?')) update({ messages: [{ id: 'welcome', who: 'shanaya', text: personaProfile.opening_line }] }); }}
+          onClick={() => { if (window.confirm('Clear this conversation?')) update({ messages: [{ id: 'welcome', who: 'shanaya', text: personaProfile.opening_line }] }); }}
           className="rounded-xl border border-white/10 bg-white/5 p-2 text-lavender hover:text-ivory transition"
         >
           <RotateCcw size={16}/>

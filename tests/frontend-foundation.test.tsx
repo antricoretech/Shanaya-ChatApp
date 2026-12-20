@@ -59,7 +59,7 @@ describe('frontend foundation', () => {
     const user = userEvent.setup();
     render(<TestApp><MembershipCard subscription={tiers[1]}/><StateProbe/></TestApp>);
     await user.click(screen.getByRole('button', { name: 'Select Premium' }));
-    await user.click(screen.getByRole('button', { name: 'Confirm demo switch' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm preview switch' }));
     expect(screen.getByLabelText('plan')).toHaveTextContent('Premium');
   });
 

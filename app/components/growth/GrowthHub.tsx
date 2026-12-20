@@ -135,10 +135,10 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
   };
 
   const statusPill = (status: string) => {
-    if (status === 'rewarded') return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
-    if (status === 'verified_awaiting_chat') return 'bg-champagne/20 text-champagne border-champagne/30';
-    if (status === 'held_for_review') return 'bg-amber-500/20 text-amber-300 border-amber-500/30';
-    return 'bg-white/5 text-lavender border-white/10';
+    if (status === 'rewarded') return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
+    if (status === 'verified_awaiting_chat') return 'bg-amber-500/15 text-amber-700 dark:text-[#D5AE78] border-amber-500/30';
+    if (status === 'held_for_review') return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
+    return 'bg-[var(--raised)] text-[var(--muted)] border-[var(--border)]';
   };
 
   const statusLabel = (status: string) => {
@@ -152,34 +152,34 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
   return (
     <section className="space-y-4">
       {feedback && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200">
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-700 dark:text-emerald-200">
           {feedback}
         </div>
       )}
       {error && (
-        <div className="rounded-xl border border-rose/30 bg-rose/10 px-4 py-2.5 text-xs text-rose">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-700 dark:text-rose">
           {error}
         </div>
       )}
 
       {/* Active Festival Campaign Banner */}
       {promos.length > 0 && (
-        <div className="rounded-2xl border border-[#D5AE78]/40 bg-gradient-to-r from-[#35253F]/90 to-[#17131E] p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-[20px] border border-[var(--accent)]/35 bg-[var(--surface)] p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-[#D5AE78]/15 p-2.5 text-[#D5AE78]">
+            <div className="rounded-xl bg-[var(--accent)]/15 p-2.5 text-[var(--accent)]">
               <Gift size={18} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-[#F2EDE9]">{promos[0].title}</span>
+                <span className="text-xs font-semibold text-[var(--text)]">{promos[0].title}</span>
                 {promos[0].festival_tag && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#D5AE78]/20 text-[#D5AE78] text-[10px] font-mono">
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] text-[10px] font-mono font-semibold">
                     {promos[0].festival_tag}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[#F2EDE9]/70 mt-0.5">
-                Code <span className="font-mono font-bold text-[#D5AE78]">{promos[0].code}</span> ·{' '}
+              <p className="text-[11px] text-[var(--muted)] mt-0.5">
+                Code <span className="font-mono font-bold text-[var(--accent)]">{promos[0].code}</span> ·{' '}
                 {promos[0].campaign_type === 'claim_credits'
                   ? `+${promos[0].bonus_credits} Free Credits`
                   : `+${promos[0].bonus_percent}% Top-Up Bonus`}
@@ -190,7 +190,7 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
             type="button"
             disabled={busy}
             onClick={() => handleRedeemCode(promos[0].code)}
-            className="px-4 py-2 rounded-xl bg-[#D5AE78] text-[#17131E] text-xs font-semibold hover:brightness-110 disabled:opacity-50"
+            className="px-4 py-2 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-semibold hover:opacity-95 disabled:opacity-50 transition"
           >
             1-Click Claim
           </button>
@@ -201,13 +201,13 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
         {/* Daily Check-In Streak + Promo Code Box */}
         <div className="space-y-4">
           {isSignedIn && checkin && (
-            <div className="rounded-2xl border border-white/10 bg-[#1d1527] p-5 space-y-3">
+            <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Flame size={18} className="text-[#D5AE78]" />
-                  <h3 className="font-serif text-base text-[#F2EDE9]">Daily Check-In Streak</h3>
+                  <Flame size={18} className="text-[var(--accent)]" />
+                  <h3 className="font-serif text-base font-semibold text-[var(--text)]">Daily Check-In Streak</h3>
                 </div>
-                <span className="text-xs font-mono text-[#D5AE78]">
+                <span className="text-xs font-mono font-semibold text-[var(--accent)]">
                   Day {checkin.current_streak} · Best {checkin.longest_streak}
                 </span>
               </div>
@@ -221,8 +221,8 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
                       key={d}
                       className={`rounded-lg py-1.5 text-center text-[10px] font-mono border ${
                         filled
-                          ? 'bg-[#C77D96]/25 border-[#C77D96] text-[#F2EDE9]'
-                          : 'bg-[#130f1a] border-white/10 text-lavender/60'
+                          ? 'bg-[var(--accent)]/20 border-[var(--accent)] text-[var(--text)] font-semibold'
+                          : 'bg-[var(--raised)] border-[var(--border)] text-[var(--muted)]'
                       }`}
                     >
                       D{d}
@@ -232,7 +232,7 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
                 })}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] text-lavender">
+                <span className="text-[11px] text-[var(--muted)]">
                   {checkin.grace_available_this_month
                     ? '✓ 1 Monthly Streak Grace Day available'
                     : 'Monthly Grace Day used'}
@@ -241,7 +241,7 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
                   type="button"
                   disabled={busy || checkin.checked_in_today}
                   onClick={handleCheckin}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#C77D96] text-[#17131E] text-xs font-semibold disabled:opacity-50"
+                  className="px-4 py-1.5 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-semibold disabled:opacity-50 transition"
                 >
                   {checkin.checked_in_today
                     ? 'Checked In Today ✓'
@@ -252,23 +252,23 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
           )}
 
           {/* Promo / Festival Code Box */}
-          <div className="rounded-2xl border border-white/10 bg-[#1d1527] p-5 space-y-3">
+          <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm space-y-3">
             <div className="flex items-center gap-2">
-              <Sparkles size={16} className="text-[#C77D96]" />
-              <h3 className="font-serif text-base text-[#F2EDE9]">Have a Festival or Offer Code?</h3>
+              <Sparkles size={16} className="text-[var(--accent)]" />
+              <h3 className="font-serif text-base font-semibold text-[var(--text)]">Have a Festival or Offer Code?</h3>
             </div>
             <div className="flex gap-2">
               <input
                 value={promoInput}
                 onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                 placeholder="Enter code (e.g. DIWALI2026)"
-                className="flex-1 rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-[#F2EDE9] font-mono"
+                className="flex-1 rounded-xl bg-[var(--raised)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--text)] placeholder:text-[var(--muted)] font-mono focus:outline-none focus:border-[var(--accent)]"
               />
               <button
                 type="button"
                 disabled={busy || !promoInput.trim()}
                 onClick={() => handleRedeemCode(promoInput)}
-                className="px-4 py-2 rounded-xl bg-[#C77D96] text-[#17131E] text-xs font-semibold disabled:opacity-50"
+                className="px-4 py-2 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-semibold disabled:opacity-50 transition"
               >
                 Apply
               </button>
@@ -277,34 +277,34 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
 
           {/* Invite Friends & Earn */}
           {isSignedIn && referrals && (
-            <div className="rounded-2xl border border-white/10 bg-[#1d1527] p-5 space-y-4">
+            <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Users size={18} className="text-[#C77D96]" />
-                  <h3 className="font-serif text-base text-[#F2EDE9]">Invite Friends &amp; Earn</h3>
+                  <Users size={18} className="text-[var(--accent)]" />
+                  <h3 className="font-serif text-base font-semibold text-[var(--text)]">Invite Friends &amp; Earn</h3>
                 </div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#D5AE78]/15 text-[#D5AE78] text-[11px] font-mono">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] text-[11px] font-mono font-semibold">
                   <Award size={12} /> {referrals.ambassador_tier.label}
                 </span>
               </div>
-              <p className="text-xs text-lavender">
-                Give friends <strong className="text-[#F2EDE9]">+{referrals.config.invitee_credits} credits</strong> when they verify their email, and earn{' '}
-                <strong className="text-[#D5AE78]">+{referrals.config.inviter_credits} credits</strong> after their 1st chat!
+              <p className="text-xs text-[var(--muted)]">
+                Give friends <strong className="text-[var(--text)]">+{referrals.config.invitee_credits} credits</strong> when they verify their email, and earn{' '}
+                <strong className="text-[var(--accent)]">+{referrals.config.inviter_credits} credits</strong> after their 1st chat!
               </p>
 
               {/* Milestone Progress */}
-              <div className="rounded-xl bg-[#130f1a] border border-white/10 p-3 space-y-1.5">
-                <div className="flex justify-between text-[11px] text-lavender">
+              <div className="rounded-xl bg-[var(--raised)] border border-[var(--border)] p-3 space-y-1.5">
+                <div className="flex justify-between text-[11px] text-[var(--muted)]">
                   <span>
                     Milestone Bonus ({referrals.stats.milestone_progress}/{referrals.stats.milestone_target} to +{referrals.config.milestone_bonus_credits})
                   </span>
-                  <span className="font-mono text-[#D5AE78]">
+                  <span className="font-mono font-semibold text-[var(--accent)]">
                     {referrals.stats.total_credits_earned} earned total
                   </span>
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-white/5 overflow-hidden">
+                <div className="h-1.5 w-full rounded-full bg-[var(--border)] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#D5AE78]"
+                    className="h-full rounded-full bg-[var(--accent)]"
                     style={{
                       width: `${Math.max(
                         6,
@@ -317,21 +317,21 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
 
               {/* Share Kit */}
               <div className="flex flex-wrap items-center gap-2">
-                <code className="flex-1 rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-[11px] text-[#F2EDE9] truncate">
+                <code className="flex-1 rounded-xl bg-[var(--raised)] border border-[var(--border)] px-3 py-2 text-[11px] text-[var(--text)] truncate">
                   {shareUrl}
                 </code>
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-[#F2EDE9] inline-flex items-center gap-1"
+                  className="px-3 py-2 rounded-xl bg-[var(--raised)] border border-[var(--border)] hover:border-[var(--accent)] text-xs text-[var(--text)] inline-flex items-center gap-1"
                 >
-                  {copied ? <Check size={13} className="text-emerald-300" /> : <Copy size={13} />}
+                  {copied ? <Check size={13} className="text-emerald-600 dark:text-emerald-300" /> : <Copy size={13} />}
                   {copied ? 'Copied' : 'Copy'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowQr(!showQr)}
-                  className="p-2 rounded-xl bg-white/10 hover:bg-white/15 text-[#F2EDE9]"
+                  className="p-2 rounded-xl bg-[var(--raised)] border border-[var(--border)] hover:border-[var(--accent)] text-[var(--text)]"
                   title="Show QR Code"
                 >
                   <QrCode size={14} />
@@ -340,18 +340,18 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-lavender">Message:</span>
+                  <span className="text-[var(--muted)]">Message:</span>
                   <button
                     type="button"
                     onClick={() => setShareLang('hinglish')}
-                    className={`px-2 py-0.5 rounded ${shareLang === 'hinglish' ? 'bg-[#C77D96] text-[#17131E] font-semibold' : 'bg-white/5 text-lavender'}`}
+                    className={`px-2.5 py-0.5 rounded-full transition ${shareLang === 'hinglish' ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'bg-[var(--raised)] text-[var(--muted)] border border-[var(--border)]'}`}
                   >
                     Hinglish
                   </button>
                   <button
                     type="button"
                     onClick={() => setShareLang('en')}
-                    className={`px-2 py-0.5 rounded ${shareLang === 'en' ? 'bg-[#C77D96] text-[#17131E] font-semibold' : 'bg-white/5 text-lavender'}`}
+                    className={`px-2.5 py-0.5 rounded-full transition ${shareLang === 'en' ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'bg-[var(--raised)] text-[var(--muted)] border border-[var(--border)]'}`}
                   >
                     English
                   </button>
@@ -361,7 +361,7 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
                     href={`https://wa.me/?text=${encodeURIComponent(shareMessage)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 inline-flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 inline-flex items-center gap-1 font-medium"
                   >
                     <Share2 size={11} /> WhatsApp
                   </a>
@@ -369,7 +369,7 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
                     href={`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareMessage)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 inline-flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/25 inline-flex items-center gap-1 font-medium"
                   >
                     <Send size={11} /> Telegram
                   </a>
@@ -377,7 +377,7 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
               </div>
 
               {showQr && shareUrl && (
-                <div className="rounded-xl bg-white p-3 w-fit mx-auto text-center">
+                <div className="rounded-xl bg-white border border-[var(--border)] p-3 w-fit mx-auto text-center shadow-sm">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={`https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(shareUrl)}`}
@@ -390,12 +390,12 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
               )}
 
               {referrals.friends.length > 0 && (
-                <div className="space-y-1.5 pt-2 border-t border-white/10">
-                  <p className="text-[11px] font-semibold text-lavender uppercase">Invited Friends</p>
+                <div className="space-y-1.5 pt-2 border-t border-[var(--border)]">
+                  <p className="text-[11px] font-semibold text-[var(--muted)] uppercase">Invited Friends</p>
                   <div className="space-y-1.5 max-h-36 overflow-y-auto">
                     {referrals.friends.map((f) => (
-                      <div key={f.id} className="flex items-center justify-between text-xs bg-[#130f1a] rounded-lg px-3 py-1.5">
-                        <span className="text-[#F2EDE9]">{f.display_name}</span>
+                      <div key={f.id} className="flex items-center justify-between text-xs bg-[var(--raised)] border border-[var(--border)] rounded-lg px-3 py-1.5">
+                        <span className="text-[var(--text)]">{f.display_name}</span>
                         <span className={`px-2 py-0.5 rounded-full border text-[10px] font-mono ${statusPill(f.status)}`}>
                           {statusLabel(f.status)}
                         </span>
@@ -409,24 +409,24 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
         </div>
 
         {/* Weekly / Monthly Top Earners Leaderboard */}
-        <div className="rounded-2xl border border-white/10 bg-[#1d1527] p-5 space-y-4">
+        <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Trophy size={18} className="text-[#D5AE78]" />
-              <h3 className="font-serif text-base text-[#F2EDE9]">Top Earners Leaderboard</h3>
+              <Trophy size={18} className="text-[var(--accent)]" />
+              <h3 className="font-serif text-base font-semibold text-[var(--text)]">Top Earners Leaderboard</h3>
             </div>
-            <div className="inline-flex rounded-xl bg-[#130f1a] p-0.5 border border-white/10 text-[11px]">
+            <div className="inline-flex rounded-full bg-[var(--raised)] p-0.5 border border-[var(--border)] text-[11px]">
               <button
                 type="button"
                 onClick={() => setLbPeriod('week')}
-                className={`px-2.5 py-1 rounded-lg ${lbPeriod === 'week' ? 'bg-[#C77D96] text-[#17131E] font-semibold' : 'text-lavender'}`}
+                className={`px-3 py-1 rounded-full transition ${lbPeriod === 'week' ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}
               >
                 This Week
               </button>
               <button
                 type="button"
                 onClick={() => setLbPeriod('month')}
-                className={`px-2.5 py-1 rounded-lg ${lbPeriod === 'month' ? 'bg-[#C77D96] text-[#17131E] font-semibold' : 'text-lavender'}`}
+                className={`px-3 py-1 rounded-full transition ${lbPeriod === 'month' ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}
               >
                 This Month
               </button>
@@ -435,19 +435,19 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
 
           {leaderboard && (
             <>
-              <div className="flex items-center justify-between rounded-xl bg-[#130f1a] border border-white/10 px-3.5 py-2.5 text-xs">
-                <span className="text-lavender">
+              <div className="flex items-center justify-between rounded-xl bg-[var(--raised)] border border-[var(--border)] px-3.5 py-2.5 text-xs">
+                <span className="text-[var(--muted)]">
                   {leaderboard.my_rank
                     ? `Your Rank: #${leaderboard.my_rank} (${leaderboard.my_referrals} referrals)`
                     : 'Invite your first friend to enter the leaderboard'}
                 </span>
-                <span className="font-mono text-[#D5AE78]">
+                <span className="font-mono font-semibold text-[var(--accent)]">
                   {leaderboard.period_label} · IST
                 </span>
               </div>
 
               {leaderboard.entries.length === 0 ? (
-                <div className="rounded-xl bg-[#130f1a] border border-white/5 p-6 text-center text-xs text-lavender">
+                <div className="rounded-xl bg-[var(--raised)] border border-[var(--border)] p-6 text-center text-xs text-[var(--muted)]">
                   Be the first on this {lbPeriod === 'week' ? 'week’s' : 'month’s'} leaderboard!
                 </div>
               ) : (
@@ -457,22 +457,22 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
                       key={`${entry.rank}-${entry.display_name}`}
                       className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs border ${
                         entry.is_me
-                          ? 'bg-[#C77D96]/15 border-[#C77D96]/40'
-                          : 'bg-[#130f1a] border-white/5'
+                          ? 'bg-[var(--accent)]/12 border-[var(--accent)]/40'
+                          : 'bg-[var(--raised)] border-[var(--border)]'
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <span className="w-6 text-center font-mono font-bold text-[#D5AE78]">
+                        <span className="w-6 text-center font-mono font-bold text-[var(--accent)]">
                           #{entry.rank}
                         </span>
                         <div>
-                          <div className="font-medium text-[#F2EDE9]">{entry.display_name}</div>
-                          <div className="text-[10px] text-lavender">
+                          <div className="font-medium text-[var(--text)]">{entry.display_name}</div>
+                          <div className="text-[10px] text-[var(--muted)]">
                             {entry.tier.label} · {entry.referrals_count} qualified
                           </div>
                         </div>
                       </div>
-                      <span className="font-mono font-semibold text-emerald-300">
+                      <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300">
                         +{entry.credits_earned} cr
                       </span>
                     </div>

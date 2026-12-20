@@ -61,14 +61,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const toggleReminder = useCallback((id: string) => {
     const removing = state.reminders.includes(id);
     setState(current => ({ ...current, reminders: removing ? current.reminders.filter(item => item !== id) : [...current.reminders, id] }));
-    setToast({ id: Date.now(), message: removing ? 'Reminder removed.' : 'Reminder saved in this browser (demo only).' });
+    setToast({ id: Date.now(), message: removing ? 'Reminder removed.' : 'Reminder saved in this browser. Sign in to sync reminders.' });
   }, [state.reminders]);
   const unlockMedia = useCallback((item: Media) => {
     const decision = canUnlock(item, state);
     if (!decision.allowed) {
       if (decision.reason === 'already-unlocked') showToast('Already unlocked — enjoy your Moment.');
       else if (decision.reason === 'plan') showToast(`${item.tier} membership required.`);
-      else showToast('Your demo quota is used up.');
+      else showToast('Guest preview limit reached. Sign in to continue.');
       return false;
     }
     setState(current => ({ ...current, unlocked: [...current.unlocked, item.id] }));

@@ -56,7 +56,7 @@ export default function MembershipPage() {
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-xs font-medium text-champagne">Shanaya Membership</p>
         <h2 className="mt-2 font-serif text-5xl sm:text-6xl">Make more moments yours.</h2>
-        <p className="muted mt-4">Choose the experience that suits you. All prices and quotas below are prototype examples.</p>
+        <p className="muted mt-4">Choose the plan that fits your experience with Shanaya.</p>
       </div>
       <div className="grid gap-5 lg:grid-cols-3">
         {tiers.map(subscription => <MembershipCard key={subscription.name} subscription={subscription}/>)}
@@ -83,7 +83,7 @@ export default function MembershipPage() {
         </div>
       </section>
       <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-5 text-xs text-[var(--muted)] shadow-sm">
-        <ShieldCheck className="mb-2 text-[var(--accent)]"/>Guest demo switches only change this browser. No payment is processed.
+        <ShieldCheck className="mb-2 text-[var(--accent)]"/>Sign in to subscribe and unlock full monthly photo and video access across all your devices.
       </div>
     </div>
   );

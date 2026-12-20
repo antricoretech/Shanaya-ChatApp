@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuth } from '../../lib/auth-context';
-import { Bell, Coins, Crown } from 'lucide-react';
+import { Bell, Coins, Crown, LogIn } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { Page } from '../../lib/types';
@@ -12,7 +12,7 @@ const titles: Record<Page, string> = { home: 'Your world', chat: 'Conversation',
 
 export function Header({ active, onNotifications }: { active: Page; onMenu?: () => void; onNotifications: () => void }) {
   const { state } = useShanaya();
-  const { user, transport } = useAuth();
+  const { user, loading, transport } = useAuth();
   const [balance, setBalance] = useState<number | null>(null);
   useEffect(() => {
     if (!user) { setBalance(null); return; }
@@ -67,6 +67,15 @@ export function Header({ active, onNotifications }: { active: Page; onMenu?: () 
             <Coins size={13} />
             <span>{balance}</span>
             <span className="hidden sm:inline">credits</span>
+          </Link>
+        )}
+        {!loading && !user && active !== 'chat' && active !== 'profile' && (
+          <Link
+            href="/sign-in"
+            className="btn btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold sm:px-4"
+          >
+            <LogIn size={14} />
+            <span>Sign in</span>
           </Link>
         )}
         {!user && (
