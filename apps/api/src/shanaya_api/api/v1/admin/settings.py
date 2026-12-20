@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends, File, Request, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 
@@ -237,6 +238,49 @@ async def upload_face_reference(
         await apply_runtime_settings_to_app(request.app, session)
 
     return {"persona_face_ref": str(dest_path), "bytes": len(data)}
+
+
+@router.get("/settings/face-ref/preview")
+async def preview_face_reference(
+    request: Request,
+    admin: AdminIdentity = Depends(require_admin("dashboard:read")),
+):
+    settings: Settings = request.app.state.settings
+    default_asset = Path(__file__).resolve().parents[3] / "persona" / "assets" / "shanaya_face_ref.png"
+    configured = getattr(settings, "persona_face_ref", None)
+    path = Path(configured) if configured else default_asset
+    if not path.is_file():
+        path = default_asset
+    if not path.is_file():
+        raise ApiError(404, "face_ref_not_found", "No face reference image found.")
+    ext = path.suffix.lower()
+    media_type = "image/png" if ext == ".png" else "image/webp" if ext == ".webp" else "image/jpeg"
+    return Response(
+        content=path.read_bytes(),
+        media_type=media_type,
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.delete("/settings/face-ref")
+async def reset_face_reference(
+    request: Request,
+    admin: AdminIdentity = Depends(require_admin("super_admin")),
+):
+    async with request.app.state.resources.sessions() as session:
+        async with session.begin():
+            await session.execute(delete(AppRuntimeSetting).where(AppRuntimeSetting.key == "persona_face_ref"))
+            await log_admin_action(
+                session,
+                admin=admin,
+                action="runtime_settings.face_ref_reset",
+                resource_type="app_runtime_settings",
+                resource_id="persona_face_ref",
+                details={},
+                request=request,
+            )
+        await apply_runtime_settings_to_app(request.app, session)
+    return {"reset": True}
 
 
 @router.post("/settings/test-llm")

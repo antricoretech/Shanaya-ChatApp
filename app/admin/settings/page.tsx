@@ -83,6 +83,8 @@ export default function AdminSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [uploadingFace, setUploadingFace] = useState(false);
+  const [faceRefVersion, setFaceRefVersion] = useState<number>(1);
+  const [showFaceModal, setShowFaceModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -431,12 +433,30 @@ export default function AdminSettingsPage() {
         body: form,
       });
       setSuccess(`Uploaded new face reference (${Math.round(res.bytes / 1024)} KB).`);
+      setFaceRefVersion((v) => v + 1);
       await loadSettings();
     } catch (err: any) {
       setError(err?.message || 'Failed to upload face reference.');
     } finally {
       setUploadingFace(false);
       e.target.value = '';
+    }
+  };
+
+  const handleResetFaceRef = async () => {
+    if (!window.confirm('Reset face reference portrait back to the built-in default?')) return;
+    setUploadingFace(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      await adminFetch('/settings/face-ref', { method: 'DELETE' });
+      setFaceRefVersion((v) => v + 1);
+      setSuccess('Face reference reset to built-in default portrait.');
+      await loadSettings();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to reset face reference.');
+    } finally {
+      setUploadingFace(false);
     }
   };
 
@@ -877,24 +897,56 @@ export default function AdminSettingsPage() {
             </div>
           )}
           {activeCat === 'image' && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#130f1a] p-4">
-              <div>
-                <p className="text-xs font-semibold text-ivory">Upload Shanaya Face Reference Portrait</p>
-                <p className="text-[11px] text-lavender mt-0.5">
-                  Updates the reference image used for consistent in-chat photo generation.
-                </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#130f1a] p-4">
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => setShowFaceModal(true)}
+                  title="Click to enlarge active reference portrait"
+                  className="relative h-24 w-18 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#1a1523] hover:border-[#D5AE78] transition"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/api/v1/admin/settings/face-ref/preview?v=${faceRefVersion}`}
+                    alt="Active Shanaya Reference Portrait"
+                    className="h-24 w-18 object-cover"
+                  />
+                </button>
+                <div>
+                  <p className="text-xs font-semibold text-ivory">Shanaya Face Reference Portrait</p>
+                  <p className="text-[11px] text-lavender mt-0.5">
+                    Used by PixVerse across Chat, Discover, and Moments. Click thumbnail to inspect full image.
+                  </p>
+                  <p className="text-[11px] font-mono text-champagne mt-1">
+                    {items.find((i) => i.key === 'persona_face_ref')?.overridden
+                      ? 'Active: Custom Uploaded Portrait'
+                      : 'Active: Built-in Default Portrait'}
+                  </p>
+                </div>
               </div>
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-rose/40 bg-rose/15 px-3.5 py-2 text-xs font-medium text-ivory hover:bg-rose/25">
-                <Upload size={14} />
-                <span>{uploadingFace ? 'Uploading…' : 'Upload Portrait'}</span>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handleFaceRefUpload}
-                  disabled={uploadingFace}
-                  className="hidden"
-                />
-              </label>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-rose/40 bg-rose/15 px-3.5 py-2 text-xs font-medium text-ivory hover:bg-rose/25">
+                  <Upload size={14} />
+                  <span>{uploadingFace ? 'Uploading…' : 'Replace / Update'}</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleFaceRefUpload}
+                    disabled={uploadingFace}
+                    className="hidden"
+                  />
+                </label>
+                {items.find((i) => i.key === 'persona_face_ref')?.overridden && (
+                  <button
+                    type="button"
+                    disabled={uploadingFace}
+                    onClick={handleResetFaceRef}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-lavender hover:text-ivory"
+                  >
+                    <RotateCcw size={13} /> Reset Default
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -997,6 +1049,33 @@ export default function AdminSettingsPage() {
             </button>
           </div>
         </form>
+      )}
+
+      {showFaceModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setShowFaceModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-md rounded-2xl border border-white/15 bg-[#1d1527] p-4 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-serif text-base text-ivory">Active Reference Portrait</h3>
+              <button type="button" onClick={() => setShowFaceModal(false)} className="text-lavender hover:text-ivory">
+                <X size={18} />
+              </button>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/api/v1/admin/settings/face-ref/preview?v=${faceRefVersion}`}
+              alt="Active Shanaya Reference Portrait"
+              className="max-h-[70vh] w-auto rounded-xl object-contain mx-auto"
+            />
+          </div>
+        </div>
       )}
     </div>
   );
