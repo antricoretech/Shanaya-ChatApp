@@ -83,6 +83,10 @@ export default async function DiscoverPostPage({
     contentUrl: imageUrl,
     thumbnailUrl: imageUrl,
     uploadDate: post.created_at || undefined,
+    creditText: 'Shanaya Mehra',
+    copyrightNotice: `© ${new Date().getFullYear()} Shanaya. All rights reserved.`,
+    license: `${siteUrl}/legal/terms`,
+    acquireLicensePage: `${siteUrl}/legal/terms`,
     creator: {
       '@type': 'Person',
       name: 'Shanaya Mehra',
