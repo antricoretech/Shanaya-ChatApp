@@ -155,13 +155,37 @@ export default function AdminLegalPoliciesPage() {
     }
   };
 
+  const handleSyncDefaults = async () => {
+    if (!confirm('Sync all 9 legal policies to the latest production templates? Any custom edits to default slugs will be overwritten.')) return;
+    setBusy(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      await adminFetch('/legal-policies/sync-defaults', { method: 'POST' });
+      setSuccess('All 9 legal policies synced to production templates.');
+      loadPolicies();
+    } catch (err: any) {
+      setError(err.message || 'Failed to sync default templates.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Legal & Policies"
         subtitle="Add, edit, delete, and toggle active status or footer visibility for all legal and support pages"
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSyncDefaults}
+              disabled={busy || loading}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4DBD1] bg-white px-3 py-2 text-xs font-medium text-[#5E4F61] hover:text-[#221A24] disabled:opacity-50"
+            >
+              <span>Sync Templates</span>
+            </button>
             <button
               type="button"
               onClick={loadPolicies}

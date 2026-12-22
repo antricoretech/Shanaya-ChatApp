@@ -2,7 +2,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { PersonaPreview } from './PersonaPreview';
-import { ArrowDown, ArrowUp, Camera, CheckCheck, Lock, Sparkles, Trash2, Square, Images, X, Archive, ArchiveRestore } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Camera, CheckCheck, Download, Lock, MoreHorizontal, Sparkles, Trash2, Square, Images, X, Archive, ArchiveRestore } from 'lucide-react';
 import { useAuth } from '../../../lib/auth-context';
 import type { ApiModels, Conversation, ConversationMode, SavedMessage } from '../../../lib/api/account-client';
 import type { CreditSummary } from '../../../lib/api/credits-client';
@@ -123,6 +123,7 @@ export function AccountChat() {
   const [readingPhase, setReadingPhase] = useState(false);
   const [pacingHold, setPacingHold] = useState(false);
   const [showJumpToBottom, setShowJumpToBottom] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [creditSummary, setCreditSummary] = useState<CreditSummary | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   useEffect(() => {
@@ -644,18 +645,25 @@ export function AccountChat() {
       </div>
     </div>
   );
-  return <div className="mx-auto grid h-[calc(100dvh-11.5rem)] md:h-[calc(100dvh-10.5rem)] min-h-[440px] max-w-6xl gap-4 xl:grid-cols-[1fr_280px]">
-    <section className="relative flex min-h-0 flex-col overflow-hidden rounded-[28px] border border-border bg-surface shadow-glow">
-      <header className="relative flex flex-nowrap items-center justify-between gap-2 border-b border-border bg-surface/90 px-3 py-2.5 backdrop-blur-xl sm:px-4 sm:py-3">
+  return <div className="-mx-4 -mt-4 grid h-[calc(100dvh-6.25rem)] min-h-[420px] max-w-6xl gap-4 sm:mx-auto sm:mt-0 md:h-[calc(100dvh-10.5rem)] xl:grid-cols-[1fr_280px]">
+    <section className="relative flex min-h-0 flex-col overflow-hidden rounded-none border-b border-border bg-surface shadow-glow sm:rounded-[28px] sm:border">
+      <header className="relative z-20 flex flex-nowrap items-center justify-between gap-2 border-b border-border bg-surface/90 px-3 py-2.5 backdrop-blur-xl sm:px-5 sm:py-3">
         <div className="pointer-events-none absolute -left-8 -top-8 h-24 w-44 rounded-full bg-[#C77D96]/15 blur-2xl" />
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+          <Link
+            href="/home"
+            aria-label="Back to home"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border bg-[var(--color-surface-elevated)] text-[var(--color-text)] md:hidden"
+          >
+            <ArrowLeft size={15} />
+          </Link>
           <div className="relative shrink-0">
             <img src="/shanaya-portrait.jpg" alt="Shanaya" className="h-9 w-9 rounded-full object-cover ring-2 ring-[#C77D96]/50 sm:h-10 sm:w-10"/>
             <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[var(--surface)] bg-emerald-400"/>
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <p className="truncate text-sm font-semibold text-[var(--color-text)]">{personaProfile.display_name}</p>
+            <div className="flex items-center gap-2">
+              <p className="truncate font-serif text-sm font-semibold text-[var(--color-text)] sm:text-base">{personaProfile.display_name}</p>
               <button
                 type="button"
                 title="Tap to ask about this"
@@ -670,39 +678,69 @@ export function AccountChat() {
                 ? expectingPhoto
                   ? 'sending photo…'
                   : 'typing…'
-                : 'Available'}
+                : 'Online · South Delhi'}
             </p>
             <div className="sr-only">{current && <PersonaPreview conversation={current}/>}</div>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          {current && (
+        <div className="relative flex shrink-0 items-center gap-1.5">
+          {creditSummary && (
+            <Link
+              href="/credits"
+              className="inline-flex items-center gap-1 rounded-full border border-[#D5AE78]/45 bg-[#D5AE78]/10 px-2.5 py-1 text-[11px] font-semibold text-[#D5AE78] transition hover:bg-[#D5AE78]/20"
+            >
+              <span>{creditSummary.balance} cr</span>
+            </Link>
+          )}
+          <button
+            type="button"
+            aria-label="Conversation options"
+            aria-expanded={showMoreMenu}
+            onClick={() => setShowMoreMenu((prev) => !prev)}
+            className="grid h-9 w-9 place-items-center rounded-full border border-border bg-[var(--color-surface-elevated)] text-[var(--color-text-muted)] transition hover:border-rose/40 hover:text-[var(--color-text)]"
+          >
+            <MoreHorizontal size={17} />
+          </button>
+
+          {showMoreMenu && (
             <>
-              <button
-                type="button"
-                title={current.archived_at ? 'Restore' : 'Archive'}
-                aria-label={current.archived_at ? 'Restore conversation' : 'Archive conversation'}
-                disabled={historyLoading || (busy && !activeAttempt)}
-                onClick={() => void change({ archived: !current.archived_at })}
-                className="grid h-8 w-8 sm:h-10 sm:w-10 place-items-center rounded-lg border border-border bg-[var(--color-surface-elevated)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
-              >
-                {current.archived_at ? <ArchiveRestore size={14}/> : <Archive size={14}/>}
-              </button>
-              <button
-                type="button"
-                title="Delete conversation"
-                aria-label="Delete conversation"
-                disabled={busy}
-                onClick={() => void erase()}
-                className="grid h-8 w-8 sm:h-10 sm:w-10 place-items-center rounded-lg border border-border bg-[var(--color-surface-elevated)] text-danger hover:bg-rose/10"
-              >
-                <Trash2 size={14}/>
-              </button>
+              <div className="fixed inset-0 z-30" onClick={() => setShowMoreMenu(false)} aria-hidden="true" />
+              <div className="absolute right-0 top-11 z-40 w-48 overflow-hidden rounded-2xl border border-border bg-surface p-1.5 text-xs shadow-2xl">
+                <button
+                  type="button"
+                  onClick={() => { setShowMoreMenu(false); setShowProfileRail(true); }}
+                  className="xl:hidden flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[var(--color-text)] transition hover:bg-raised"
+                >
+                  <Images size={14} className="text-[var(--color-accent)]" />
+                  <span>Gallery {conversationImages.length > 0 ? `(${conversationImages.length})` : ''}</span>
+                </button>
+                {current && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label={current.archived_at ? 'Restore conversation' : 'Archive conversation'}
+                      disabled={historyLoading || (busy && !activeAttempt)}
+                      onClick={() => { setShowMoreMenu(false); void change({ archived: !current.archived_at }); }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[var(--color-text)] transition hover:bg-raised disabled:opacity-50"
+                    >
+                      {current.archived_at ? <ArchiveRestore size={14} /> : <Archive size={14} />}
+                      <span>{current.archived_at ? 'Restore chat' : 'Archive chat'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Delete conversation"
+                      disabled={busy}
+                      onClick={() => { setShowMoreMenu(false); void erase(); }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-danger transition hover:bg-rose/10 disabled:opacity-50"
+                    >
+                      <Trash2 size={14} />
+                      <span>Clear chat</span>
+                    </button>
+                  </>
+                )}
+              </div>
             </>
           )}
-          <button type="button" onClick={() => setShowProfileRail(true)} aria-label="Open profile and gallery" className="xl:hidden inline-flex h-8 sm:h-10 items-center gap-1 rounded-lg border border-border bg-[var(--color-surface-elevated)] px-2.5 sm:px-3 text-xs text-[var(--color-accent)]">
-            <Images size={13}/><span className="hidden sm:inline">Gallery</span>{conversationImages.length > 0 && <span>({conversationImages.length})</span>}
-          </button>
         </div>
       </header>
 
@@ -719,13 +757,59 @@ export function AccountChat() {
         className="scrollbar relative min-h-0 flex-1 overflow-y-auto px-3.5 py-4 sm:px-6"
         aria-live="polite"
       >
-        <div className="mx-auto mb-4 flex w-fit items-center gap-1.5 rounded-full border border-border bg-white/[0.04] px-3 py-1 text-[11px] text-lavender/90 backdrop-blur-sm">
-          <Lock size={11} className="text-champagne" />
-          <span>Private conversation with {personaProfile.display_name}</span>
-        </div>
-        {!current && <p className="muted text-center text-sm">Loading your private conversation with Shanaya…</p>}
-        {historyLoading && <p role="status" className="muted text-center text-sm">Loading messages…</p>}
-        {before !== null && <button className="mx-auto mb-3 block text-xs text-blush hover:underline" disabled={historyLoading} onClick={() => void older()}>Load earlier messages</button>}
+        <div className="mx-auto w-full max-w-3xl">
+          {messages.length > 0 && (
+            <div className="mx-auto mb-4 flex w-fit items-center gap-1.5 rounded-full border border-border bg-white/[0.04] px-3 py-1 text-[11px] text-lavender/90 backdrop-blur-sm">
+              <Lock size={11} className="text-champagne" />
+              <span>Private conversation with {personaProfile.display_name}</span>
+            </div>
+          )}
+          {!current && <p className="muted text-center text-sm">Loading your private conversation with Shanaya…</p>}
+          {historyLoading && <p role="status" className="muted text-center text-sm">Loading messages…</p>}
+          {before !== null && <button className="mx-auto mb-3 block text-xs text-blush hover:underline" disabled={historyLoading} onClick={() => void older()}>Load earlier messages</button>}
+
+          {/* Centered Welcome Card + 3 One-Tap Starters (Empty State) */}
+          {current && !historyLoading && messages.length === 0 && !activeAttempt && (
+            <div className="mx-auto my-6 flex max-w-sm flex-col items-center text-center space-y-4">
+              <div className="relative">
+                <img
+                  src="/shanaya-portrait.jpg"
+                  alt={personaProfile.display_name}
+                  className="h-20 w-20 rounded-full object-cover ring-2 ring-[#C77D96]/60 shadow-lg"
+                />
+                <span className="absolute bottom-1 right-1 h-3 w-3 rounded-full border-2 border-[var(--surface)] bg-emerald-400" />
+              </div>
+              <div className="space-y-1">
+                <h2 className="font-serif text-xl font-semibold text-[var(--color-text)]">{personaProfile.display_name}</h2>
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  Private conversation
+                  {creditSummary && creditSummary.free_messages_remaining > 0
+                    ? ` · ${creditSummary.free_messages_remaining} free messages`
+                    : ''}
+                </p>
+              </div>
+              <div className="flex w-full flex-col gap-2 pt-1">
+                {[
+                  "How's your evening going?",
+                  'What are you wearing today?',
+                  'Send me a candid selfie',
+                ].map((promptText) => (
+                  <button
+                    key={promptText}
+                    type="button"
+                    disabled={!!current.archived_at || busy}
+                    onClick={() => {
+                      setDraft(promptText);
+                      composerRef.current?.focus();
+                    }}
+                    className="w-full rounded-full border border-border bg-raised/70 px-4 py-2.5 text-xs font-medium text-[var(--color-text)] transition hover:border-[#C77D96]/60 hover:bg-raised disabled:opacity-50"
+                  >
+                    {promptText}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         {messages.map((message, index) => {
           const isAssistant = message.role === 'assistant';
           const prev = messages[index - 1];
@@ -791,21 +875,32 @@ export function AccountChat() {
                         {badge}
                       </div>
                     ) : (
-                      <div key={`${idx}:${seg.src}`} className="relative" onDoubleClick={isAssistant ? () => void toggleReaction(message.id, '❤️') : undefined}>
-                        <button
-                          type="button"
-                          onClick={() => setLightboxImage({ src: seg.src, alt: seg.alt })}
-                          className="group/img relative block overflow-hidden rounded-[22px] rounded-tl-md border border-border bg-surface p-1.5 text-left shadow-lg transition hover:border-rose/50 focus:outline-none"
-                        >
-                          <img
-                            src={seg.src}
-                            alt={seg.alt}
-                            className="block max-h-80 w-auto rounded-[16px] object-cover transition group-hover/img:brightness-105"
-                          />
+                      <div key={`${idx}:${seg.src}`} className="group/img relative" onDoubleClick={isAssistant ? () => void toggleReaction(message.id, '❤️') : undefined}>
+                        <div className="relative overflow-hidden rounded-[22px] rounded-tl-md border border-border bg-surface p-1.5 shadow-lg transition hover:border-rose/50">
+                          <button
+                            type="button"
+                            onClick={() => setLightboxImage({ src: seg.src, alt: seg.alt })}
+                            className="block text-left focus:outline-none"
+                          >
+                            <img
+                              src={seg.src}
+                              alt={seg.alt}
+                              className="block aspect-[3/4] max-h-80 w-auto rounded-[16px] object-cover transition group-hover/img:brightness-105"
+                            />
+                          </button>
+                          <a
+                            href={seg.src}
+                            download={`shanaya-${message.id}.jpg`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md transition hover:bg-black/75"
+                          >
+                            <Download size={11} />
+                            <span>Save</span>
+                          </a>
                           {ts && isLastSeg && (
                             <span className="mt-1 block px-1.5 pb-0.5 text-[10px] text-lavender/65">{ts}</span>
                           )}
-                        </button>
+                        </div>
                         {badge}
                       </div>
                     );
@@ -880,6 +975,7 @@ export function AccountChat() {
             )}
           </div>
         )}
+        </div>
       </div>
 
       {showJumpToBottom && (
@@ -905,14 +1001,54 @@ export function AccountChat() {
         </div>
       )}
 
-      <form onSubmit={send} className="relative px-3.5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
-        <div className="flex items-end gap-1.5 rounded-[26px] border border-border bg-[var(--surface)] p-1.5 pl-4 shadow-sm transition focus-within:border-[var(--accent)]/60 focus-within:shadow-[0_0_24px_rgba(199,125,150,0.2)]">
+      <form onSubmit={send} className="relative mx-auto w-full max-w-3xl px-3.5 py-2 sm:px-5 sm:py-2.5">
+        {/* Quick-Reply Suggestion Chips (Active Thread) */}
+        {current && messages.length > 0 && !activeAttempt && !busy && !current.archived_at && (
+          <div className="mb-2 flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+            {[
+              { label: 'Tell me more', prompt: 'Tell me more about that' },
+              { label: 'Request photo', prompt: 'Send me a candid photo of yourself right now' },
+            ].map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                onClick={() => {
+                  setDraft(chip.prompt);
+                  composerRef.current?.focus();
+                }}
+                className="shrink-0 rounded-full border border-border bg-raised/70 px-3 py-1 text-[11px] font-medium text-[var(--color-text)] transition hover:border-[#C77D96]/60 hover:bg-raised"
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-end gap-1.5 rounded-[26px] border border-border bg-[var(--surface)]/95 p-1.5 shadow-sm backdrop-blur-md transition focus-within:border-[var(--accent)]/60 focus-within:shadow-[0_0_24px_rgba(199,125,150,0.2)]">
+          <button
+            type="button"
+            title={`Request photo (${creditSummary?.image_request_cost ?? 5} credits)`}
+            aria-label="Request photo"
+            disabled={!current || !!current.archived_at || historyLoading}
+            onClick={() => {
+              if (!draft.trim()) {
+                setDraft('Send me a candid photo of yourself right now');
+              }
+              composerRef.current?.focus();
+            }}
+            className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#C77D96]/45 bg-[#C77D96]/10 text-[#C77D96] transition hover:bg-[#C77D96]/20 disabled:opacity-40"
+          >
+            <Camera size={17} />
+            <span className="absolute -bottom-1 rounded-full bg-[#17131E] px-1 text-[8px] font-bold text-[#D5AE78] ring-1 ring-[#D5AE78]/40">
+              {creditSummary?.image_request_cost ?? 5}cr
+            </span>
+          </button>
           <textarea
             ref={composerRef}
             rows={1}
             aria-label="Message Shanaya"
             placeholder={current?.archived_at ? 'Restore this conversation to write' : 'Message Shanaya…'}
-            className="scrollbar max-h-[120px] min-h-[40px] min-w-0 flex-1 resize-none bg-transparent py-2 text-base sm:text-[15px] leading-snug text-[var(--text)] outline-none focus:outline-none focus-visible:!outline-none placeholder:text-[var(--muted)]"
+            className="scrollbar max-h-[120px] min-h-[40px] min-w-0 flex-1 resize-none bg-transparent px-1.5 py-2 text-base sm:text-[15px] leading-snug text-[var(--text)] outline-none focus:outline-none focus-visible:!outline-none placeholder:text-[var(--muted)]"
             maxLength={8000}
             value={draft}
             onChange={e => setDraft(e.target.value)}
@@ -927,42 +1063,23 @@ export function AccountChat() {
             disabled={!current || !!current.archived_at || historyLoading}
           />
           {activeAttempt ? (
-            <button type="button" title="Stop generation" aria-label="Stop generation" onClick={() => void stop()} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-rose/40 bg-rose/15 text-blush transition hover:bg-rose/25"><Square size={15}/></button>
+            <button type="button" title="Stop generation" aria-label="Stop generation" onClick={() => void stop()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-rose/40 bg-rose/15 text-blush transition hover:bg-rose/25"><Square size={15}/></button>
           ) : (
-            <button aria-label="Send message" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#C77D96] to-[#a95f7a] text-[#17131E] shadow-md transition hover:brightness-110 disabled:opacity-40" disabled={!current || !!current.archived_at || !draft.trim() || busy || activeAttempt || historyLoading}><ArrowUp size={19}/></button>
+            <button aria-label="Send message" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#C77D96] to-[#a95f7a] text-[#17131E] shadow-md transition hover:brightness-110 disabled:opacity-40" disabled={!current || !!current.archived_at || !draft.trim() || busy || activeAttempt || historyLoading}><ArrowUp size={18}/></button>
           )}
         </div>
-        <div className="mt-1.5 flex flex-nowrap items-center justify-between gap-2 px-2 text-xs text-[var(--muted)] sm:px-3">
-          {creditSummary ? (
-            <>
-              <span className="truncate">
-                <span className="sm:hidden">
-                  {creditSummary.subscription.chat_remaining > 0
-                    ? `${creditSummary.subscription.chat_remaining} chat left`
-                    : creditSummary.free_messages_remaining > 0
-                    ? `${creditSummary.free_messages_remaining}/${creditSummary.free_messages_limit} free`
-                    : `${creditSummary.chat_message_cost} cr/msg`}
-                  {' · '}
-                  <span className="font-medium text-[var(--text)]">Img: {creditSummary.image_request_cost} cr</span>
-                </span>
-                <span className="hidden sm:inline">
-                  {creditSummary.subscription.chat_remaining > 0
-                    ? `${creditSummary.subscription.chat_remaining} subscription chat messages left`
-                    : creditSummary.free_messages_remaining > 0
-                    ? `${creditSummary.free_messages_remaining} of ${creditSummary.free_messages_limit} free messages remaining`
-                    : `${creditSummary.chat_message_cost} credit per message`}
-                  {' · '}
-                  <span className="font-medium text-[var(--text)]">Image Request: {creditSummary.image_request_cost} credits</span>
-                </span>
-              </span>
-              <Link href="/credits" className="shrink-0 whitespace-nowrap font-medium text-[var(--accent)] hover:underline">
-                {creditSummary.balance} credits · Buy packs →
-              </Link>
-            </>
-          ) : (
-            <span className="mx-auto opacity-60 sm:mx-0">Loading message rates…</span>
-          )}
-        </div>
+        {creditSummary && (creditSummary.balance <= 10 || creditSummary.free_messages_remaining <= 3) && (
+          <div className="mt-1.5 flex items-center justify-between gap-2 px-2 text-[11px] text-[var(--muted)]">
+            <span>
+              {creditSummary.free_messages_remaining > 0
+                ? `${creditSummary.free_messages_remaining} free messages left`
+                : `${creditSummary.balance} credits remaining`}
+            </span>
+            <Link href="/credits" className="font-medium text-[var(--accent)] hover:underline">
+              Buy credits →
+            </Link>
+          </div>
+        )}
       </form>
       {showOptInModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">

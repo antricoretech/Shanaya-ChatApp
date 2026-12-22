@@ -14,39 +14,52 @@ export interface LegalPolicyDoc {
   sections: LegalPolicySection[];
 }
 
-export const POLICY_OPERATOR = 'Antricore (Shanaya App Operator — Pending Final Legal Entity & Address Sign-Off)';
-export const POLICY_EFFECTIVE_DATE = '2026-12-18';
-export const POLICY_VERSION = 'v1.0';
+export const POLICY_OPERATOR = 'Antricore Tech Ventures';
+export const POLICY_EFFECTIVE_DATE = '2026-12-22';
+export const POLICY_VERSION = 'v2.0';
 
 export const LEGAL_POLICIES: LegalPolicyDoc[] = [
   {
     slug: 'terms',
     title: 'Terms and Conditions',
-    subtitle: 'Governing access to Shanaya App, digital credits, memberships, and interactive content.',
+    subtitle: 'Governing access to Shanaya, digital credits, memberships, and interactive digital experiences.',
     effectiveDate: POLICY_EFFECTIVE_DATE,
     version: POLICY_VERSION,
     operator: POLICY_OPERATOR,
-    ownerApprovalNotice: 'Pending final registered legal entity name, jurisdiction, and grievance contact details from owner before live launch.',
     sections: [
       {
-        heading: '1. Nature of the Service',
+        heading: '1. Acceptance & Eligibility',
         paragraphs: [
-          'Shanaya is a private digital entertainment platform. Conversations, replies, moods, and visual Moments are interactive digital experiences provided within the platform rather than personal real-world services.',
-          'You must be at least 18 years old to register or use age-gated features on Shanaya App.',
+          'By registering for or accessing Shanaya ("the Platform"), provided by Antricore Tech Ventures ("we", "us", or "Company"), you agree to be bound by these Terms and Conditions and all referenced policies.',
+          'You must be at least 18 years of age (or the age of legal majority in your jurisdiction, if higher) to create an account or access age-gated features. By continuing, you represent and warrant that you meet this requirement.',
         ],
       },
       {
-        heading: '2. Accounts and Acceptable Use',
+        heading: '2. Nature of the Service',
         paragraphs: [
-          'Your conversations, saved Moments, and private memories are isolated to your authenticated account. You are responsible for maintaining the confidentiality of your credentials.',
-          'You agree not to attempt unauthorized access, bypass entitlement checks, or misuse platform generation and messaging features.',
+          'Shanaya is a private digital entertainment and interactive lifestyle platform featuring curated Moments, stories, and one-on-one conversations with Shanaya Mehra.',
+          'All experiences, replies, and media on the Platform are provided solely for private personal entertainment and carry no real-world advisory, medical, legal, or financial authority.',
         ],
       },
       {
-        heading: '3. Credits, Memberships & Modifications',
+        heading: '3. Accounts, Security & Acceptable Use',
         paragraphs: [
-          'Purchased credits do not expire and remain attached to your account. Subscription allowances and access follow the active plan terms configured at purchase.',
-          'Updated terms apply prospectively and never retroactively mark existing users as having accepted revised versions.',
+          'You are responsible for safeguarding your login credentials and all activity under your account. Your conversations, saved Moments, and private memories are strictly isolated to your authenticated account.',
+          'You agree not to reverse-engineer, scrape, automate, bypass entitlement or rate-limit controls, share account access, or use the Platform for any unlawful, abusive, or non-consensual purpose.',
+        ],
+      },
+      {
+        heading: '4. Digital Credits, Memberships & Intellectual Property',
+        paragraphs: [
+          'Purchased credits are prepaid digital usage units with no cash or monetary value outside the Platform and never expire while your account remains active. Subscription allowances renew or expire in accordance with your selected billing cycle.',
+          'All platform software, visual assets, editorial copy, and exclusive Moments remain the exclusive intellectual property of Antricore Tech Ventures and may not be redistributed, resold, or republished without prior written consent.',
+        ],
+      },
+      {
+        heading: '5. Limitation of Liability & Governing Law',
+        paragraphs: [
+          'To the maximum extent permitted by applicable law, Antricore Tech Ventures shall not be liable for indirect, incidental, or consequential damages arising from your use of the Platform. Our aggregate liability for any claim relating to a paid transaction shall not exceed the amount paid by you for that transaction.',
+          'These Terms are governed by the laws of India, without regard to conflict-of-law principles. Updates apply prospectively upon publication.',
         ],
       },
     ],
@@ -54,29 +67,35 @@ export const LEGAL_POLICIES: LegalPolicyDoc[] = [
   {
     slug: 'privacy',
     title: 'Privacy Policy',
-    subtitle: 'How Shanaya App handles account identity, private conversations, and optional memory.',
+    subtitle: 'How Shanaya collects, isolates, protects, and lets you control your account data and private memories.',
     effectiveDate: POLICY_EFFECTIVE_DATE,
     version: POLICY_VERSION,
     operator: POLICY_OPERATOR,
-    ownerApprovalNotice: 'Pending final Data Protection / Grievance Officer contact email and retention schedule sign-off.',
     sections: [
       {
-        heading: '1. Account & Conversation Isolation',
+        heading: '1. Information We Collect',
         paragraphs: [
-          'We store your account email, display name, hashed password, preferences, and conversation history in isolated per-user records.',
-          'Private conversations and user-generated chat photos are never shared with other users or published to public Discover or Moments collections.',
+          'We collect account registration details (such as your email address, display name, and securely hashed password), session telemetry required for fraud prevention and security, and your in-app preferences.',
+          'Conversations, Image Requests, and saved Moments are stored in strictly isolated per-user records and are never shared with other users or published to public feeds.',
         ],
       },
       {
-        heading: '2. Optional Private Memory',
+        heading: '2. Optional Private Memory & Consent',
         paragraphs: [
-          'Personalized memory features require your explicit consent. You can inspect, disable, or delete saved memories at any time from your Profile settings.',
+          'Personalized memory features are optional and require your explicit consent. You may inspect, edit, disable, or permanently delete your saved memories at any time from your Profile settings.',
         ],
       },
       {
-        heading: '3. Payment Information',
+        heading: '3. Payment & Financial Privacy',
         paragraphs: [
-          'Card, UPI, or wallet credentials are processed directly by authorized third-party payment providers (such as Razorpay, Cashfree, or PayPal when enabled). Shanaya App does not store raw card numbers or provider secrets in client browsers.',
+          'Payments are processed exclusively by authorized third-party payment gateways (such as Cashfree, Razorpay, or PayPal when enabled). Shanaya does not collect, process, or store raw card numbers, UPI PINs, or banking credentials on its servers.',
+          'We retain only non-sensitive transaction metadata (order reference, gateway transaction ID, amount, currency, and settlement status) for receipts, entitlement fulfillment, and audit compliance.',
+        ],
+      },
+      {
+        heading: '4. Data Retention, Security & Your Rights',
+        paragraphs: [
+          'We apply industry-standard encryption in transit (TLS), encrypted memory storage, HTTP-only session cookies, and CSRF protections. You may request account export, correction, or deletion by contacting our support team.',
         ],
       },
     ],
@@ -84,29 +103,28 @@ export const LEGAL_POLICIES: LegalPolicyDoc[] = [
   {
     slug: 'refund-policy',
     title: 'Refund and Cancellation Policy',
-    subtitle: 'Rules for digital credit packs, content unlocks, membership cancellations, and failed payments.',
+    subtitle: 'Clear rules for digital credit purchases, Moment unlocks, membership cancellations, and failed payments.',
     effectiveDate: POLICY_EFFECTIVE_DATE,
     version: POLICY_VERSION,
     operator: POLICY_OPERATOR,
-    ownerApprovalNotice: 'Pending owner-approved statutory refund window and payment-provider settlement SLA before enabling live payments.',
     sections: [
       {
         heading: '1. Digital Credits & Content Unlocks',
         paragraphs: [
-          'Purchased credit packs and permanently unlocked Moments are digital goods delivered immediately upon verified payment or credit debit and are generally non-refundable once delivered, except where required by applicable law.',
-          'Reopening an already-unlocked Moment never incurs a duplicate credit charge.',
+          'Purchased credit packs, content bundles, and unlocked Moments are 100% digital goods fulfilled immediately upon verified payment settlement or credit debit. Once delivered to your account, digital purchases are final and non-refundable except where required by applicable consumer law.',
+          'Reopening any previously unlocked Moment or content bundle never incurs a duplicate credit deduction.',
         ],
       },
       {
         heading: '2. Membership Cancellations',
         paragraphs: [
-          'You may schedule cancellation of an active membership before the end of your current billing period. Your existing period benefits remain active until the period end date.',
+          'You may cancel an active membership at any time from Membership → Billing before the end of your current billing period. Cancellation takes effect at the end of the current period, and your remaining plan benefits stay active until that date.',
         ],
       },
       {
-        heading: '3. Failed, Duplicate, or Disputed Transactions',
+        heading: '3. Failed, Duplicate, or Disputed Charges',
         paragraphs: [
-          'If a payment fails or is cancelled before provider confirmation, no credits are granted. Duplicate or erroneous charges are investigated and reconciled through auditable ledger adjustments.',
+          'If a payment is declined, cancelled, or fails prior to gateway settlement, no credits or plan changes are applied. In the rare event of a verified duplicate debit or unfulfilled settlement, please contact Billing Support with your Transaction ID for prompt reconciliation or gateway-level refund.',
         ],
       },
     ],
@@ -114,22 +132,22 @@ export const LEGAL_POLICIES: LegalPolicyDoc[] = [
   {
     slug: 'digital-delivery',
     title: 'Digital Delivery Policy',
-    subtitle: 'How digital credits, memberships, and media unlocks are fulfilled.',
+    subtitle: 'How digital credits, membership entitlements, and media unlocks are fulfilled electronically.',
     effectiveDate: POLICY_EFFECTIVE_DATE,
     version: POLICY_VERSION,
     operator: POLICY_OPERATOR,
     sections: [
       {
-        heading: '1. Instant Server-Verified Fulfillment',
+        heading: '1. Electronic Fulfillment Only',
         paragraphs: [
-          'All products on Shanaya App are 100% digital. No physical goods are shipped.',
-          'Credits and membership entitlements are credited to your account only after server-side verification of a confirmed payment provider webhook or order settlement.',
+          'All offerings on Shanaya are 100% digital. No physical merchandise is shipped, and no shipping charges apply.',
+          'Credits, membership entitlements, and content unlocks are provisioned directly to your authenticated account immediately upon server-side verification of payment settlement.',
         ],
       },
       {
-        heading: '2. Delayed Confirmations',
+        heading: '2. Settlement Verification & Delays',
         paragraphs: [
-          'If a payment provider confirmation is delayed, your order remains in pending state until verified. Once confirmed, credits or membership benefits appear automatically in your Wallet and Membership pages.',
+          'If your bank or payment gateway takes additional time to confirm settlement, your order remains in a pending state until confirmation is received. Upon confirmation, entitlements appear automatically in your Credits & Wallet and Membership pages.',
         ],
       },
     ],
@@ -137,22 +155,22 @@ export const LEGAL_POLICIES: LegalPolicyDoc[] = [
   {
     slug: 'billing-policy',
     title: 'Billing and Subscription Policy',
-    subtitle: 'Transparent pricing, allowances, free message limits, and billing cycle rules.',
+    subtitle: 'Transparent pricing, free allowances, credit rates, and subscription billing cycles.',
     effectiveDate: POLICY_EFFECTIVE_DATE,
     version: POLICY_VERSION,
     operator: POLICY_OPERATOR,
     sections: [
       {
-        heading: '1. Free Allowance & Credit Rates',
+        heading: '1. Transparent Pricing & Allowances',
         paragraphs: [
-          'New accounts receive 15 free completed chat messages once per account. Subsequent messages, Image Requests, and paid Moments use active subscription allowances or purchased credits at the rates displayed before submission.',
-          'Failed turns that do not produce a completed reply do not consume your free allowance or credits.',
+          'All prices, currencies, applicable taxes, and included allowances are presented clearly on the Purchase Review screen prior to checkout.',
+          'New accounts receive a complimentary starter message allowance once per account. Subsequent interactions, Image Requests, and paid Moments use active membership allowances or your non-expiring credit balance.',
         ],
       },
       {
-        heading: '2. Subscription Periods',
+        heading: '2. Non-Completion Protection & Receipts',
         paragraphs: [
-          'Configured subscription plans specify their price, currency, billing period, and included allowances on the Purchase Review screen prior to checkout.',
+          'Failed turns that do not produce a completed response do not consume your free allowance or credits. Every settled transaction generates an auditable receipt with your gateway Transaction ID in Credits & Wallet → Activity → Payments.',
         ],
       },
     ],
@@ -160,21 +178,21 @@ export const LEGAL_POLICIES: LegalPolicyDoc[] = [
   {
     slug: 'community-guidelines',
     title: 'Community and Safety Guidelines',
-    subtitle: 'Respectful use, 18+ consent boundaries, and content safety standards.',
+    subtitle: 'Standards for respectful participation, 18+ eligibility, and platform safety.',
     effectiveDate: POLICY_EFFECTIVE_DATE,
     version: POLICY_VERSION,
     operator: POLICY_OPERATOR,
     sections: [
       {
-        heading: '1. Age & Consent Requirements',
+        heading: '1. Adult Eligibility & Consent',
         paragraphs: [
-          'Shanaya App is intended strictly for adults (18+). Optional Adult Intimacy mode requires explicit opt-in consent and can be withdrawn at any time in Profile.',
+          'Shanaya is strictly limited to adults aged 18 and older. Optional mature preferences require explicit user opt-in and can be modified or withdrawn at any time in Profile.',
         ],
       },
       {
-        heading: '2. Safety Boundaries',
+        heading: '2. Prohibited Conduct',
         paragraphs: [
-          'We enforce content safety boundaries across conversations and media. Attempts to generate illegal, non-consensual, or abusive content are blocked.',
+          'We enforce strict safety boundaries across all conversations and media. Any attempt to request illegal, non-consensual, abusive, harassing, or harmful content—or to abuse referral/promo systems—will result in immediate restriction or termination of access.',
         ],
       },
     ],
@@ -182,7 +200,7 @@ export const LEGAL_POLICIES: LegalPolicyDoc[] = [
   {
     slug: 'cookie-policy',
     title: 'Cookie Policy',
-    subtitle: 'Essential session, security, and preference cookies used by Shanaya App.',
+    subtitle: 'Essential authentication, security, and preference storage used by Shanaya.',
     effectiveDate: POLICY_EFFECTIVE_DATE,
     version: POLICY_VERSION,
     operator: POLICY_OPERATOR,
@@ -190,13 +208,13 @@ export const LEGAL_POLICIES: LegalPolicyDoc[] = [
       {
         heading: '1. Essential Session & Security Cookies',
         paragraphs: [
-          'Shanaya App uses HTTP-only session cookies and CSRF tokens strictly to authenticate your account and protect state-changing actions.',
+          'Shanaya uses strictly necessary HTTP-only session cookies and anti-CSRF tokens to maintain your authenticated session and protect account actions.',
         ],
       },
       {
-        heading: '2. Appearance & Functional Storage',
+        heading: '2. Preference & Interface Storage',
         paragraphs: [
-          'Theme preference (Atelier or Rose Midnight) and UI scroll position may be stored locally in your browser and synced to your account when signed in.',
+          'Display theme preferences (Noir or Ivory) and interface state may be stored locally in your browser and synchronized with your account preferences when signed in.',
         ],
       },
     ],
@@ -204,22 +222,21 @@ export const LEGAL_POLICIES: LegalPolicyDoc[] = [
   {
     slug: 'support',
     title: 'Contact and Grievance Support',
-    subtitle: 'How to reach the Shanaya App team for account, billing, or safety assistance.',
+    subtitle: 'Official channels for billing inquiries, account assistance, and grievance redressal.',
     effectiveDate: POLICY_EFFECTIVE_DATE,
     version: POLICY_VERSION,
     operator: POLICY_OPERATOR,
-    ownerApprovalNotice: 'Official support email, registered business address, and Grievance Officer contact details must be finalized by the owner before production launch.',
     sections: [
       {
-        heading: '1. Account & Billing Assistance',
+        heading: '1. Billing & Account Support',
         paragraphs: [
-          'If you experience a pending payment, missing credit grant, or unexpected charge, please keep your Order ID from Wallet -> Payments ready when contacting support.',
+          'For assistance with pending orders, payment receipts, credit reconciliations, or account access, please keep your gateway Transaction ID (available in Credits & Wallet → Activity → Payments) ready and reach out via our official support portal at https://antricore.in.',
         ],
       },
       {
         heading: '2. Grievance Redressal',
         paragraphs: [
-          'Grievance Officer contact channel and response SLA are pending final owner configuration prior to live payment activation.',
+          'Formal privacy, content, or billing grievances are reviewed by Antricore Tech Ventures’ designated Grievance Officer in accordance with applicable Indian IT and consumer protection regulations, with initial acknowledgment provided promptly.',
         ],
       },
     ],
@@ -227,16 +244,16 @@ export const LEGAL_POLICIES: LegalPolicyDoc[] = [
   {
     slug: 'about',
     title: 'About Shanaya',
-    subtitle: 'The Modern Romantic Noir private experience.',
+    subtitle: 'A private Modern Romantic Noir world of fashion, Moments, and personal conversations.',
     effectiveDate: POLICY_EFFECTIVE_DATE,
     version: POLICY_VERSION,
     operator: POLICY_OPERATOR,
     sections: [
       {
-        heading: '1. Meet Shanaya Mehra',
+        heading: '1. The Experience',
         paragraphs: [
-          'Shanaya Mehra is the central character of Shanaya’s private digital world — a South Delhi swimwear and resort-wear creative with a modern romantic noir aesthetic.',
-          'All conversations, stories, and visual Moments are interactive digital entertainment experiences curated for your private space.',
+          'Shanaya is a private digital entertainment and lifestyle platform brought to you by Antricore Tech Ventures, built around Shanaya Mehra—a South Delhi resort-wear and fashion creative.',
+          'Every Moment, Discover story, and conversation is designed for privacy, warmth, and an elevated mobile-first experience.',
         ],
       },
     ],

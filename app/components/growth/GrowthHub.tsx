@@ -197,12 +197,12 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         {/* Daily Check-In Streak + Promo Code Box */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {isSignedIn && checkin && (
-            <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between">
+            <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Flame size={18} className="text-[var(--accent)]" />
                   <h3 className="font-serif text-base font-semibold text-[var(--text)]">Daily Check-In Streak</h3>
@@ -211,7 +211,7 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
                   Day {checkin.current_streak} · Best {checkin.longest_streak}
                 </span>
               </div>
-              <div className="grid grid-cols-7 gap-1.5">
+              <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
                 {[1, 2, 3, 4, 5, 6, 7].map((d) => {
                   const mod = checkin.current_streak % 7;
                   const filled =
@@ -219,7 +219,7 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
                   return (
                     <div
                       key={d}
-                      className={`rounded-lg py-1.5 text-center text-[10px] font-mono border ${
+                      className={`min-w-0 rounded-lg py-1.5 text-center text-xs font-mono border ${
                         filled
                           ? 'bg-[var(--accent)]/20 border-[var(--accent)] text-[var(--text)] font-semibold'
                           : 'bg-[var(--raised)] border-[var(--border)] text-[var(--muted)]'
@@ -232,7 +232,7 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
                 })}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] text-[var(--muted)]">
+                <span className="text-xs text-[var(--muted)]">
                   {checkin.grace_available_this_month
                     ? '✓ 1 Monthly Streak Grace Day available'
                     : 'Monthly Grace Day used'}
@@ -252,23 +252,23 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
           )}
 
           {/* Promo / Festival Code Box */}
-          <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm space-y-3">
+          <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-sm space-y-3">
             <div className="flex items-center gap-2">
               <Sparkles size={16} className="text-[var(--accent)]" />
               <h3 className="font-serif text-base font-semibold text-[var(--text)]">Have a Festival or Offer Code?</h3>
             </div>
-            <div className="flex gap-2">
+            <div className="flex min-w-0 gap-2">
               <input
                 value={promoInput}
                 onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                 placeholder="Enter code (e.g. DIWALI2026)"
-                className="flex-1 rounded-xl bg-[var(--raised)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--text)] placeholder:text-[var(--muted)] font-mono focus:outline-none focus:border-[var(--accent)]"
+                className="min-w-0 flex-1 rounded-xl bg-[var(--raised)] border border-[var(--border)] px-3 py-2 text-xs sm:text-sm text-[var(--text)] placeholder:text-[var(--muted)] font-mono focus:outline-none focus:border-[var(--accent)]"
               />
               <button
                 type="button"
                 disabled={busy || !promoInput.trim()}
                 onClick={() => handleRedeemCode(promoInput)}
-                className="px-4 py-2 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-semibold disabled:opacity-50 transition"
+                className="shrink-0 px-4 py-2 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] text-xs font-semibold disabled:opacity-50 transition"
               >
                 Apply
               </button>
@@ -277,13 +277,13 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
 
           {/* Invite Friends & Earn */}
           {isSignedIn && referrals && (
-            <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
+            <div className="min-w-0 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Users size={18} className="text-[var(--accent)]" />
                   <h3 className="font-serif text-base font-semibold text-[var(--text)]">Invite Friends &amp; Earn</h3>
                 </div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] text-[11px] font-mono font-semibold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] text-xs font-mono font-semibold">
                   <Award size={12} /> {referrals.ambassador_tier.label}
                 </span>
               </div>
@@ -316,8 +316,8 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
               </div>
 
               {/* Share Kit */}
-              <div className="flex flex-wrap items-center gap-2">
-                <code className="flex-1 rounded-xl bg-[var(--raised)] border border-[var(--border)] px-3 py-2 text-[11px] text-[var(--text)] truncate">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <code className="min-w-0 w-full flex-1 rounded-xl bg-[var(--raised)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--text)] truncate">
                   {shareUrl}
                 </code>
                 <button
@@ -361,17 +361,17 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
                     href={`https://wa.me/?text=${encodeURIComponent(shareMessage)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 inline-flex items-center gap-1 font-medium"
+                    className="px-3 py-1.5 rounded-lg bg-[var(--raised)] text-[var(--text)] border border-[var(--border)] hover:border-[var(--accent)] inline-flex items-center gap-1.5 text-xs font-medium"
                   >
-                    <Share2 size={11} /> WhatsApp
+                    <Share2 size={12} className="text-emerald-400" /> WhatsApp
                   </a>
                   <a
                     href={`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareMessage)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/25 inline-flex items-center gap-1 font-medium"
+                    className="px-3 py-1.5 rounded-lg bg-[var(--raised)] text-[var(--text)] border border-[var(--border)] hover:border-[var(--accent)] inline-flex items-center gap-1.5 text-xs font-medium"
                   >
-                    <Send size={11} /> Telegram
+                    <Send size={12} className="text-sky-400" /> Telegram
                   </a>
                 </div>
               </div>
@@ -409,74 +409,110 @@ export function GrowthHub({ isSignedIn, onBalanceUpdated }: GrowthHubProps) {
         </div>
 
         {/* Weekly / Monthly Top Earners Leaderboard */}
-        <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm space-y-4">
+        <div className="rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 shadow-sm space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Trophy size={18} className="text-[var(--accent)]" />
-              <h3 className="font-serif text-base font-semibold text-[var(--text)]">Top Earners Leaderboard</h3>
+            <div className="flex min-w-0 items-center gap-2">
+              <Trophy size={17} className="shrink-0 text-[#D5AE78]" />
+              <h3 className="truncate font-serif text-base font-semibold text-[var(--text)]">Top Earners</h3>
             </div>
-            <div className="inline-flex rounded-full bg-[var(--raised)] p-0.5 border border-[var(--border)] text-[11px]">
+            <div className="inline-flex shrink-0 whitespace-nowrap rounded-full bg-[var(--raised)] p-0.5 border border-[var(--border)] text-xs">
               <button
                 type="button"
                 onClick={() => setLbPeriod('week')}
-                className={`px-3 py-1 rounded-full transition ${lbPeriod === 'week' ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}
+                className={`whitespace-nowrap px-3 py-1 rounded-full transition ${lbPeriod === 'week' ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}
               >
-                This Week
+                Week
               </button>
               <button
                 type="button"
                 onClick={() => setLbPeriod('month')}
-                className={`px-3 py-1 rounded-full transition ${lbPeriod === 'month' ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}
+                className={`whitespace-nowrap px-3 py-1 rounded-full transition ${lbPeriod === 'month' ? 'bg-[var(--accent)] text-[var(--accent-ink)] font-semibold' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}
               >
-                This Month
+                Month
               </button>
             </div>
           </div>
 
           {leaderboard && (
             <>
-              <div className="flex items-center justify-between rounded-xl bg-[var(--raised)] border border-[var(--border)] px-3.5 py-2.5 text-xs">
-                <span className="text-[var(--muted)]">
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--raised)] border border-[var(--border)] px-3.5 py-2.5 text-xs">
+                <span className="min-w-0 truncate text-[var(--text)]">
                   {leaderboard.my_rank
-                    ? `Your Rank: #${leaderboard.my_rank} (${leaderboard.my_referrals} referrals)`
-                    : 'Invite your first friend to enter the leaderboard'}
+                    ? `Your Rank: #${leaderboard.my_rank} (${leaderboard.my_referrals} qualified)`
+                    : 'Your Rank: Unranked'}
                 </span>
-                <span className="font-mono font-semibold text-[var(--accent)]">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--surface)] border border-[var(--border)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#D5AE78]">
                   {leaderboard.period_label} · IST
                 </span>
               </div>
 
               {leaderboard.entries.length === 0 ? (
-                <div className="rounded-xl bg-[var(--raised)] border border-[var(--border)] p-6 text-center text-xs text-[var(--muted)]">
-                  Be the first on this {lbPeriod === 'week' ? 'week’s' : 'month’s'} leaderboard!
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { rank: '#1', label: 'Gold', ring: 'border-[#D5AE78]/60 text-[#D5AE78]', bg: 'bg-[#D5AE78]/10' },
+                      { rank: '#2', label: 'Silver', ring: 'border-slate-300/40 text-slate-300', bg: 'bg-slate-400/10' },
+                      { rank: '#3', label: 'Bronze', ring: 'border-amber-600/45 text-amber-400', bg: 'bg-amber-600/10' },
+                    ].map((slot) => (
+                      <div
+                        key={slot.rank}
+                        className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--raised)]/60 px-2 py-3 text-center"
+                      >
+                        <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full border text-xs font-mono font-bold ${slot.ring} ${slot.bg}`}>
+                          {slot.rank}
+                        </span>
+                        <span className="text-[11px] font-medium text-[var(--text)]">{slot.label} Spot</span>
+                        <span className="text-[10px] text-[var(--muted)]">Open</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-center text-xs text-[var(--muted)]">
+                    Share your invite link above to claim the <strong className="text-[#D5AE78]">#1</strong> spot this {lbPeriod === 'week' ? 'week' : 'month'}.
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {leaderboard.entries.map((entry) => (
-                    <div
-                      key={`${entry.rank}-${entry.display_name}`}
-                      className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs border ${
-                        entry.is_me
-                          ? 'bg-[var(--accent)]/12 border-[var(--accent)]/40'
-                          : 'bg-[var(--raised)] border-[var(--border)]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="w-6 text-center font-mono font-bold text-[var(--accent)]">
-                          #{entry.rank}
-                        </span>
-                        <div>
-                          <div className="font-medium text-[var(--text)]">{entry.display_name}</div>
-                          <div className="text-[10px] text-[var(--muted)]">
-                            {entry.tier.label} · {entry.referrals_count} qualified
+                  {leaderboard.entries.map((entry) => {
+                    const rankBadge =
+                      entry.rank === 1
+                        ? 'bg-[#D5AE78]/20 border-[#D5AE78]/60 text-[#D5AE78]'
+                        : entry.rank === 2
+                          ? 'bg-slate-300/15 border-slate-300/40 text-slate-200'
+                          : entry.rank === 3
+                            ? 'bg-amber-600/20 border-amber-500/45 text-amber-300'
+                            : 'bg-[var(--surface)] border-[var(--border)] text-[var(--muted)]';
+                    const initial = entry.display_name.trim().charAt(0).toUpperCase() || 'S';
+                    return (
+                      <div
+                        key={`${entry.rank}-${entry.display_name}`}
+                        className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-xs border ${
+                          entry.is_me
+                            ? 'bg-[var(--accent)]/12 border-[var(--accent)]/45'
+                            : 'bg-[var(--raised)] border-[var(--border)]'
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] font-bold ${rankBadge}`}>
+                            #{entry.rank}
+                          </span>
+                          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] border border-[var(--border)] font-serif text-xs font-semibold text-[var(--text)]">
+                            {initial}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate font-medium text-[var(--text)]">
+                              {entry.display_name} {entry.is_me ? '(You)' : ''}
+                            </div>
+                            <div className="text-[11px] text-[var(--muted)]">
+                              {entry.tier.label} · {entry.referrals_count} qualified
+                            </div>
                           </div>
                         </div>
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-400">
+                          +{entry.credits_earned} cr
+                        </span>
                       </div>
-                      <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300">
-                        +{entry.credits_earned} cr
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </>

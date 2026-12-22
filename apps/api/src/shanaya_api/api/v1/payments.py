@@ -169,6 +169,8 @@ async def list_my_orders(request: Request, identity=Depends(authenticated)):
                     "amount_minor": o.amount_minor,
                     "currency": o.currency,
                     "status": o.status,
+                    "provider_order_id": o.provider_order_id,
+                    "provider_payment_id": o.provider_payment_id,
                     "created_at": o.created_at.isoformat(),
                 }
                 for o in rows

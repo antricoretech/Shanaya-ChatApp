@@ -279,6 +279,7 @@ export default function AdminPaymentsPage() {
             <thead className="bg-[#171020] text-lavender font-mono border-b border-white/10">
               <tr>
                 <th className="p-4">User</th>
+                <th className="p-4">Transaction ID</th>
                 <th className="p-4">Provider</th>
                 <th className="p-4">Item</th>
                 <th className="p-4">Amount</th>
@@ -288,13 +289,14 @@ export default function AdminPaymentsPage() {
             </thead>
             <tbody className="divide-y divide-white/5">
               {orders.filter((o) => orderStatusFilter === 'all' || o.status === orderStatusFilter).length === 0 ? (
-                <tr><td colSpan={6} className="p-6 text-center text-lavender">No matching payment orders.</td></tr>
+                <tr><td colSpan={7} className="p-6 text-center text-lavender">No matching payment orders.</td></tr>
               ) : (
                 orders
                   .filter((o) => orderStatusFilter === 'all' || o.status === orderStatusFilter)
                   .map((o) => (
                   <tr key={o.id}>
                     <td className="p-4 text-ivory">{o.email}</td>
+                    <td className="p-4 font-mono text-ivory/90">{o.provider_payment_id || o.provider_order_id || o.id.slice(0, 12)}</td>
                     <td className="p-4 text-champagne uppercase font-mono">{o.provider}</td>
                     <td className="p-4 text-lavender">{o.order_kind} · {o.target_id.slice(0, 12)}</td>
                     <td className="p-4 text-ivory">{o.currency} {(o.amount_minor / 100).toFixed(2)}</td>

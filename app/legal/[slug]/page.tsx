@@ -10,7 +10,7 @@ async function loadDynamicPolicy(slug: string): Promise<LegalPolicyDoc | null> {
   const apiBase =
     process.env.SHANAYA_INTERNAL_API_BASE_URL ||
     process.env.NEXT_PUBLIC_API_BASE_URL ||
-    'http://127.0.0.1:8000';
+    'http://127.0.0.1:8010';
   try {
     const res = await fetch(`${apiBase.replace(/\/$/, '')}/v1/legal-policies/${encodeURIComponent(slug)}`, {
       cache: 'no-store',
@@ -89,7 +89,7 @@ export default async function LegalPolicyPage({ params }: { params: Promise<{ sl
           <h1 className="font-serif text-3xl font-semibold text-[var(--text)] sm:text-4xl">{doc.title}</h1>
           <p className="text-xs leading-relaxed text-[var(--muted)] sm:text-sm">{doc.subtitle}</p>
           <p className="pt-1 text-[11px] text-[var(--muted)]">
-            <strong className="text-[var(--text)]">Operator:</strong> {doc.operator}
+            <strong className="text-[var(--text)]">Provided by:</strong> {doc.operator}
           </p>
         </header>
 

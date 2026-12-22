@@ -20,18 +20,19 @@ DEFAULT_LEGAL_POLICIES: list[dict[str, Any]] = [
         "slug": "about",
         "title": "About Shanaya",
         "short_label": "About",
-        "subtitle": "Learn more about Shanaya — your private world for fashion, Moments, and conversations.",
-        "version": "v1.0",
-        "effective_date": "2026-12-18",
+        "subtitle": "A private Modern Romantic Noir world of fashion, Moments, and personal conversations.",
+        "version": "v2.0",
+        "effective_date": "2026-12-22",
         "operator": "Antricore Tech Ventures",
         "is_active": True,
         "show_in_footer": True,
         "sort_order": 1,
         "sections": [
             {
-                "heading": "1. Who We Are",
+                "heading": "1. The Experience",
                 "paragraphs": [
-                    "Shanaya is a private digital entertainment and fashion-forward companion platform operated by Antricore Tech Ventures.",
+                    "Shanaya is a private digital entertainment and lifestyle platform brought to you by Antricore Tech Ventures, built around Shanaya Mehra—a South Delhi resort-wear and fashion creative.",
+                    "Every Moment, Discover story, and conversation is designed for privacy, warmth, and an elevated mobile-first experience.",
                 ],
             }
         ],
@@ -40,120 +41,254 @@ DEFAULT_LEGAL_POLICIES: list[dict[str, Any]] = [
         "slug": "terms",
         "title": "Terms and Conditions",
         "short_label": "Terms",
-        "subtitle": "Governing access to Shanaya App, digital credits, memberships, and interactive content.",
-        "version": "v1.0",
-        "effective_date": "2026-12-18",
+        "subtitle": "Governing access to Shanaya, digital credits, memberships, and interactive digital experiences.",
+        "version": "v2.0",
+        "effective_date": "2026-12-22",
         "operator": "Antricore Tech Ventures",
         "is_active": True,
         "show_in_footer": True,
         "sort_order": 2,
         "sections": [
             {
-                "heading": "1. Nature of the Service",
+                "heading": "1. Acceptance & Eligibility",
                 "paragraphs": [
-                    "Shanaya is a private digital entertainment and companion platform. You must be at least 18 years old to register or use age-gated features.",
+                    "By registering for or accessing Shanaya (\"the Platform\"), provided by Antricore Tech Ventures (\"we\", \"us\", or \"Company\"), you agree to be bound by these Terms and Conditions and all referenced policies.",
+                    "You must be at least 18 years of age (or the age of legal majority in your jurisdiction, if higher) to create an account or access age-gated features.",
                 ],
-            }
+            },
+            {
+                "heading": "2. Nature of the Service",
+                "paragraphs": [
+                    "Shanaya is a private digital entertainment and interactive lifestyle platform featuring curated Moments, stories, and one-on-one conversations with Shanaya Mehra.",
+                    "All experiences, replies, and media on the Platform are provided solely for private personal entertainment and carry no real-world advisory, medical, legal, or financial authority.",
+                ],
+            },
+            {
+                "heading": "3. Accounts, Security & Acceptable Use",
+                "paragraphs": [
+                    "You are responsible for safeguarding your login credentials and all activity under your account. Your conversations, saved Moments, and private memories are strictly isolated to your authenticated account.",
+                    "You agree not to reverse-engineer, scrape, automate, bypass entitlement or rate-limit controls, share account access, or use the Platform for any unlawful, abusive, or non-consensual purpose.",
+                ],
+            },
+            {
+                "heading": "4. Digital Credits, Memberships & Intellectual Property",
+                "paragraphs": [
+                    "Purchased credits are prepaid digital usage units with no cash or monetary value outside the Platform and never expire while your account remains active. Subscription allowances renew or expire in accordance with your selected billing cycle.",
+                    "All platform software, visual assets, editorial copy, and exclusive Moments remain the exclusive intellectual property of Antricore Tech Ventures and may not be redistributed or resold without prior written consent.",
+                ],
+            },
+            {
+                "heading": "5. Limitation of Liability & Governing Law",
+                "paragraphs": [
+                    "To the maximum extent permitted by applicable law, Antricore Tech Ventures shall not be liable for indirect, incidental, or consequential damages arising from your use of the Platform. Aggregate liability for any paid transaction shall not exceed the amount paid for that transaction.",
+                    "These Terms are governed by the laws of India, without regard to conflict-of-law principles.",
+                ],
+            },
         ],
     },
     {
         "slug": "privacy",
         "title": "Privacy Policy",
         "short_label": "Privacy",
-        "subtitle": "How Shanaya App handles account identity, private conversations, and optional memory.",
-        "version": "v1.0",
-        "effective_date": "2026-12-18",
+        "subtitle": "How Shanaya collects, isolates, protects, and lets you control your account data and private memories.",
+        "version": "v2.0",
+        "effective_date": "2026-12-22",
         "operator": "Antricore Tech Ventures",
         "is_active": True,
         "show_in_footer": True,
         "sort_order": 3,
         "sections": [
             {
-                "heading": "1. Private Account Isolation",
+                "heading": "1. Information We Collect",
                 "paragraphs": [
-                    "Your conversations, saved Moments, and private memories are strictly isolated to your authenticated account.",
+                    "We collect account registration details (such as email address, display name, and securely hashed password), session telemetry required for fraud prevention and security, and your in-app preferences.",
+                    "Conversations, Image Requests, and saved Moments are stored in strictly isolated per-user records and are never shared with other users or published to public feeds.",
                 ],
-            }
+            },
+            {
+                "heading": "2. Optional Private Memory & Consent",
+                "paragraphs": [
+                    "Personalized memory features are optional and require your explicit consent. You may inspect, edit, disable, or permanently delete your saved memories at any time from your Profile settings.",
+                ],
+            },
+            {
+                "heading": "3. Payment & Financial Privacy",
+                "paragraphs": [
+                    "Payments are processed exclusively by authorized third-party payment gateways (such as Cashfree, Razorpay, or PayPal when enabled). Shanaya does not collect or store raw card numbers, UPI PINs, or banking credentials.",
+                    "We retain only non-sensitive transaction metadata (order reference, gateway transaction ID, amount, currency, and settlement status) for receipts, entitlement fulfillment, and audit compliance.",
+                ],
+            },
+            {
+                "heading": "4. Data Retention, Security & Your Rights",
+                "paragraphs": [
+                    "We apply encryption in transit (TLS), encrypted memory storage, HTTP-only session cookies, and CSRF protections. You may request account export, correction, or deletion via our support channels.",
+                ],
+            },
         ],
     },
     {
         "slug": "refund-policy",
         "title": "Refund and Cancellation Policy",
         "short_label": "Refunds",
-        "subtitle": "How cancellations, failed charges, and digital refunds are handled.",
-        "version": "v1.0",
-        "effective_date": "2026-12-18",
+        "subtitle": "Clear rules for digital credit purchases, Moment unlocks, membership cancellations, and failed payments.",
+        "version": "v2.0",
+        "effective_date": "2026-12-22",
         "operator": "Antricore Tech Ventures",
         "is_active": True,
         "show_in_footer": True,
         "sort_order": 4,
         "sections": [
             {
-                "heading": "1. Digital Credits & Failed Transactions",
+                "heading": "1. Digital Credits & Content Unlocks",
                 "paragraphs": [
-                    "Purchased credits are non-refundable once granted. Duplicate or failed charges are automatically reconciled or refunded.",
+                    "Purchased credit packs, content bundles, and unlocked Moments are 100% digital goods fulfilled immediately upon verified payment settlement or credit debit. Once delivered, digital purchases are final and non-refundable except where required by applicable consumer law.",
+                    "Reopening any previously unlocked Moment or content bundle never incurs a duplicate credit deduction.",
                 ],
-            }
+            },
+            {
+                "heading": "2. Membership Cancellations",
+                "paragraphs": [
+                    "You may cancel an active membership at any time from Membership -> Billing before the end of your current billing period. Cancellation takes effect at the end of the current period, and remaining plan benefits stay active until that date.",
+                ],
+            },
+            {
+                "heading": "3. Failed, Duplicate, or Disputed Charges",
+                "paragraphs": [
+                    "If a payment is declined, cancelled, or fails prior to gateway settlement, no credits or plan changes are applied. In the event of a verified duplicate debit or unfulfilled settlement, contact Billing Support with your Transaction ID for prompt reconciliation or refund.",
+                ],
+            },
+        ],
+    },
+    {
+        "slug": "digital-delivery",
+        "title": "Digital Delivery Policy",
+        "short_label": "Delivery",
+        "subtitle": "How digital credits, membership entitlements, and media unlocks are fulfilled electronically.",
+        "version": "v2.0",
+        "effective_date": "2026-12-22",
+        "operator": "Antricore Tech Ventures",
+        "is_active": True,
+        "show_in_footer": False,
+        "sort_order": 5,
+        "sections": [
+            {
+                "heading": "1. Electronic Fulfillment Only",
+                "paragraphs": [
+                    "All offerings on Shanaya are 100% digital. No physical merchandise is shipped, and no shipping charges apply.",
+                    "Credits, membership entitlements, and content unlocks are provisioned directly to your authenticated account immediately upon server-side verification of payment settlement.",
+                ],
+            },
+            {
+                "heading": "2. Settlement Verification & Delays",
+                "paragraphs": [
+                    "If your bank or payment gateway takes additional time to confirm settlement, your order remains in a pending state until confirmation is received. Upon confirmation, entitlements appear automatically in your Credits & Wallet and Membership pages.",
+                ],
+            },
         ],
     },
     {
         "slug": "billing-policy",
         "title": "Billing and Subscription Policy",
         "short_label": "Billing",
-        "subtitle": "Clear terms for membership cycles, pricing, and credit usage.",
-        "version": "v1.0",
-        "effective_date": "2026-12-18",
-        "operator": "Antricore Tech Ventures",
-        "is_active": True,
-        "show_in_footer": True,
-        "sort_order": 5,
-        "sections": [
-            {
-                "heading": "1. Transparent Pricing",
-                "paragraphs": [
-                    "All credit pack and membership prices are displayed before payment confirmation via Cashfree, Razorpay, or PayPal when enabled.",
-                ],
-            }
-        ],
-    },
-    {
-        "slug": "community-guidelines",
-        "title": "Community and Safety Guidelines",
-        "short_label": "Safety",
-        "subtitle": "Standards for a safe, respectful, 18+ private space.",
-        "version": "v1.0",
-        "effective_date": "2026-12-18",
+        "subtitle": "Transparent pricing, free allowances, credit rates, and subscription billing cycles.",
+        "version": "v2.0",
+        "effective_date": "2026-12-22",
         "operator": "Antricore Tech Ventures",
         "is_active": True,
         "show_in_footer": True,
         "sort_order": 6,
         "sections": [
             {
-                "heading": "1. Eligibility & Respectful Use",
+                "heading": "1. Transparent Pricing & Allowances",
                 "paragraphs": [
-                    "Access is strictly restricted to adults 18 years and older. Abusive, illegal, or unauthorized behavior is prohibited.",
+                    "All prices, currencies, applicable taxes, and included allowances are presented clearly on the Purchase Review screen prior to checkout.",
+                    "New accounts receive a complimentary starter message allowance once per account. Subsequent interactions, Image Requests, and paid Moments use active membership allowances or your non-expiring credit balance.",
                 ],
-            }
+            },
+            {
+                "heading": "2. Non-Completion Protection & Receipts",
+                "paragraphs": [
+                    "Failed turns that do not produce a completed response do not consume your free allowance or credits. Every settled transaction generates an auditable receipt with your gateway Transaction ID in Credits & Wallet -> Activity -> Payments.",
+                ],
+            },
         ],
     },
     {
-        "slug": "support",
-        "title": "Contact and Grievance Support",
-        "short_label": "Support",
-        "subtitle": "How to reach our team for billing, account, or grievance requests.",
-        "version": "v1.0",
-        "effective_date": "2026-12-18",
+        "slug": "community-guidelines",
+        "title": "Community and Safety Guidelines",
+        "short_label": "Safety",
+        "subtitle": "Standards for respectful participation, 18+ eligibility, and platform safety.",
+        "version": "v2.0",
+        "effective_date": "2026-12-22",
         "operator": "Antricore Tech Ventures",
         "is_active": True,
         "show_in_footer": True,
         "sort_order": 7,
         "sections": [
             {
-                "heading": "1. Reaching Support",
+                "heading": "1. Adult Eligibility & Consent",
                 "paragraphs": [
-                    "For billing, refunds, or account help, reach out via our official support channels at https://antricore.in.",
+                    "Shanaya is strictly limited to adults aged 18 and older. Optional mature preferences require explicit user opt-in and can be modified or withdrawn at any time in Profile.",
                 ],
-            }
+            },
+            {
+                "heading": "2. Prohibited Conduct",
+                "paragraphs": [
+                    "We enforce strict safety boundaries across all conversations and media. Any attempt to request illegal, non-consensual, abusive, harassing, or harmful content—or to abuse referral/promo systems—will result in immediate restriction or termination of access.",
+                ],
+            },
+        ],
+    },
+    {
+        "slug": "cookie-policy",
+        "title": "Cookie Policy",
+        "short_label": "Cookies",
+        "subtitle": "Essential authentication, security, and preference storage used by Shanaya.",
+        "version": "v2.0",
+        "effective_date": "2026-12-22",
+        "operator": "Antricore Tech Ventures",
+        "is_active": True,
+        "show_in_footer": False,
+        "sort_order": 8,
+        "sections": [
+            {
+                "heading": "1. Essential Session & Security Cookies",
+                "paragraphs": [
+                    "Shanaya uses strictly necessary HTTP-only session cookies and anti-CSRF tokens to maintain your authenticated session and protect account actions.",
+                ],
+            },
+            {
+                "heading": "2. Preference & Interface Storage",
+                "paragraphs": [
+                    "Display theme preferences (Noir or Ivory) and interface state may be stored locally in your browser and synchronized with your account preferences when signed in.",
+                ],
+            },
+        ],
+    },
+    {
+        "slug": "support",
+        "title": "Contact and Grievance Support",
+        "short_label": "Support",
+        "subtitle": "Official channels for billing inquiries, account assistance, and grievance redressal.",
+        "version": "v2.0",
+        "effective_date": "2026-12-22",
+        "operator": "Antricore Tech Ventures",
+        "is_active": True,
+        "show_in_footer": True,
+        "sort_order": 9,
+        "sections": [
+            {
+                "heading": "1. Billing & Account Support",
+                "paragraphs": [
+                    "For assistance with pending orders, payment receipts, credit reconciliations, or account access, please keep your gateway Transaction ID (available in Credits & Wallet -> Activity -> Payments) ready and reach out via our official support portal at https://antricore.in.",
+                ],
+            },
+            {
+                "heading": "2. Grievance Redressal",
+                "paragraphs": [
+                    "Formal privacy, content, or billing grievances are reviewed by Antricore Tech Ventures' designated Grievance Officer in accordance with applicable Indian IT and consumer protection regulations, with initial acknowledgment provided promptly.",
+                ],
+            },
         ],
     },
 ]
@@ -291,6 +426,19 @@ async def update_legal_policy(
             request,
         )
     return updated_doc
+
+
+@router.post("/sync-defaults")
+async def sync_default_legal_policies(
+    request: Request,
+    admin: AdminIdentity = Depends(require_admin("seo:write")),
+):
+    """Replace or initialize legal policies with the latest production templates."""
+    items = [dict(item) for item in DEFAULT_LEGAL_POLICIES]
+    async with request.app.state.resources.sessions() as db, db.begin():
+        await _save_policies(db, items)
+        await log_admin_action(db, admin, "legal_policies_synced", "legal_policy", "all", {"count": len(items)}, request)
+    return {"items": items}
 
 
 @router.delete("/{slug}")

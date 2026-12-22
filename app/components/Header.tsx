@@ -82,7 +82,11 @@ export function Header({ active, onNotifications }: { active: Page; onMenu?: () 
   const name = user?.display_name ?? state.user.name;
   const pageTitle = subMeta.title ?? (active === 'home' ? `Hello, ${name}` : titles[active]);
   return (
-    <header className="sticky top-0 z-20 flex h-[60px] items-center justify-between gap-2 border-b border-border/70 bg-[var(--header-bg)] px-3 backdrop-blur-2xl sm:grid sm:h-[70px] sm:grid-cols-[1fr_auto_1fr] sm:px-6 md:ml-[80px] min-[1100px]:ml-[248px] min-[1100px]:flex min-[1100px]:h-[82px] min-[1100px]:justify-between min-[1100px]:px-10">
+    <header
+      className={`sticky top-0 z-20 ${
+        active === 'chat' && user ? 'hidden md:grid' : 'flex sm:grid'
+      } h-[60px] items-center justify-between gap-2 border-b border-border/70 bg-[var(--header-bg)] px-3 backdrop-blur-2xl sm:h-[70px] sm:grid-cols-[1fr_auto_1fr] sm:px-6 md:ml-[80px] min-[1100px]:ml-[248px] min-[1100px]:flex min-[1100px]:h-[82px] min-[1100px]:justify-between min-[1100px]:px-10`}
+    >
       {/* Left: Back button on pushed sub-pages, or Monogram on root tabs (Mobile/Tablet) */}
       <div className="flex shrink-0 items-center gap-3 min-[1100px]:hidden">
         {subMeta.isSubPage ? (
