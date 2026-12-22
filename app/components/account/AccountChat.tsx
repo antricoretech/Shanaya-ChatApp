@@ -323,7 +323,7 @@ export function AccountChat() {
     setPacingHold(true);
     const readTimer = window.setTimeout(() => {
       if (alive.current) setReadingPhase(false);
-    }, 600);
+    }, 1500);
     setAttempt(value); setApprovedText('');
     const controller = new AbortController(); stream.current = controller;
     try {
@@ -348,7 +348,7 @@ export function AccountChat() {
         const saved = await transport.request<ApiModels['GenerationOutput']>(`/conversations/${conversation.id}/generations/${value.id}`);
         if (saved.status === 'completed' && saved.assistant_message) {
           const replyLen = saved.assistant_message.content.length;
-          const targetMs = Math.min(6000, 2800 + replyLen * 18);
+          const targetMs = Math.min(8500, 3800 + replyLen * 24);
           const remaining = targetMs - (performance.now() - startedAt);
           if (remaining > 0) {
             if (alive.current) setReadingPhase(false);

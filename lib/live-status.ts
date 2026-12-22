@@ -216,5 +216,5 @@ export function getDynamicLiveStatus(options: {
 
 export function isLikelyPhotoRequest(text: string): boolean {
   const lower = (text || '').toLowerCase();
-  return /(?:\b|bikini|swimsuit|lingerie|hot|cute|sexy|mirror)(selfie|pic|picture|photo|photu|tasveer|snap|image)\b|\b(send me a|show me you|looking like|outfit|bikini|lingerie|swimsuit)\b/.test(lower);
+  return /(?:\b|bikini|bikni|swimsuit|lingerie|hot|cute|sexy|mirror)(selfie|selfies|pic|pics|picture|photo|photos|photu|tasveer|snap|snaps|image|images)\b|\b(send|show)\s+(me\s+)?(a\s+|some\s+|your\s+)?(pic|pics|photo|photos|selfie|selfies|image|images|snap|snaps)\b|\b(pic|pics|photo|photos|selfie|selfies|tasveer|photu)\s+(bhejo|bhej|dikhao|dikha)\b/.test(lower);
 }
