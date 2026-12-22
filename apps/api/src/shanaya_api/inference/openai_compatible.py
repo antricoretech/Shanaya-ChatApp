@@ -91,7 +91,8 @@ class OpenAICompatibleAdapter:
             await self.client.aclose()
 
     async def probe(self, *, force=False):
-        if self._status and not force and time.monotonic() - self._checked < 3:
+        cache_ttl = 300 if (self.is_cloud and self._status and self._status.get("status") == "ready") else 3
+        if self._status and not force and time.monotonic() - self._checked < cache_ttl:
             return self._status
         self._checked = time.monotonic()
         if not self.profile:
