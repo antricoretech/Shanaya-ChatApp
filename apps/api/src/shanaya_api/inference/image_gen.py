@@ -157,12 +157,19 @@ async def extract_image_intent(
         return True, heuristic_prompt, fallback_ratio
 
     base_url = getattr(settings, "llm_base_url", None)
-    api_key = getattr(settings, "llm_api_key", None)
-    model = getattr(settings, "llm_model", None)
-    if not (getattr(settings, "llm_enabled", False) and base_url and api_key and model):
-        return True, heuristic_prompt, fallback_ratio
+    from shanaya_api.inference.key_pool import get_ordered_llm_candidates
 
-    secret = api_key.get_secret_value() if hasattr(api_key, "get_secret_value") else str(api_key)
+    cands = get_ordered_llm_candidates(settings)
+    if cands:
+        base_url = cands[0].base_url
+        model = cands[0].model
+        secret = cands[0].api_key
+    else:
+        api_key = getattr(settings, "llm_api_key", None)
+        if not (getattr(settings, "llm_enabled", False) and base_url and api_key and model):
+            return True, heuristic_prompt, fallback_ratio
+        secret = api_key.get_secret_value() if hasattr(api_key, "get_secret_value") else str(api_key)
+
     recent_ctx = "\n".join(f"{m['role']}: {m['content']}" for m in recent_messages[-4:])
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
@@ -171,8 +178,8 @@ async def extract_image_intent(
                 headers={"Authorization": f"Bearer {secret}", "Content-Type": "application/json"},
                 json={
                     "model": model,
-                    "temperature": 0.1,
-                    "max_tokens": 180,
+                    "temperature": 0.35,
+                    "max_tokens": 200,
                     "messages": [
                         {
                             "role": "system",
@@ -180,8 +187,10 @@ async def extract_image_intent(
                                 "You detect whether the user is asking for a photo/selfie/image of Shanaya "
                                 "(in English, Hinglish, or any language, including follow-ups like 'pic bhejo na') "
                                 "and extract a clean ENGLISH visual description from the conversation context.\n"
+                                "Always specify a concrete outfit, distinct pose/expression, and a fresh South Delhi, Indian heritage, studio, or luxury resort setting. "
+                                "If the user did not specify an outfit or location (e.g. 'candid photo right now'), invent a fresh stylish look (such as an olive linen resort shirt, silk slip dress, embroidered kurti, or poolside swimwear) and a new setting—NEVER describe a New York rooftop cafe, cream knit cardigan, or black tank top unless the user explicitly asked for it.\n"
                                 "Respond ONLY with valid JSON:\n"
-                                '{"wantsImage": boolean, "scenePrompt": "concise English visual description of outfit, pose, setting, lighting", '
+                                '{"wantsImage": boolean, "scenePrompt": "concise English visual description of outfit, pose, expression, setting, lighting", '
                                 '"aspectRatio": "3:4" | "9:16" | "16:9" | "1:1"}'
                             ),
                         },

@@ -830,8 +830,8 @@ async def private_generate(
     if image_task is not None:
         import re as _photo_refusal_re
         _PHOTO_REFUSAL_RE = _photo_refusal_re.compile(
-            r"\b(?:can'?t send|cannot send|unable to send|not able to send|can'?t share|cannot share|"
-            r"explicit images|nudity|nahi bhej sakti|nahi bhejungi|nahi bhej rahi|intimate photo nahi|"
+            r"\b(?:can['\u2019]?t send|cannot send|unable to send|not able to send|won['\u2019]?t send|can['\u2019]?t share|cannot share|"
+            r"explicit (?:images?|photos?|pics?|selfies?|content)|nudity|nahi bhej sakti|nahi bhejungi|nahi bhej rahi|intimate photo nahi|"
             r"koi bhi intimate photo|koi aur pic nahi|sirf wohi|saree nahi|bikini nahi|"
             r"thoda patience|patience rakho|kuch nahi dikhta)\b",
             _photo_refusal_re.I,
@@ -866,7 +866,7 @@ async def private_generate(
                                 reason="Image Request failed; credits refunded automatically",
                             )
                 import re as _re
-                if _re.search(r"\b(here(?:'s| is)|yeh lo|attached|sending you|abhi.*bhej rahi|bhej rahi hoon?|bhejti hoon?|snapping that)\b|\b(can'?t|cannot|unable to)\s+send\b.*\b(explicit|images?|photos?|pics?|selfies?)\b", approved, _re.I):
+                if _re.search(r"\b(here(?:'s|’s| is)|yeh lo|attached|sending you|abhi.*bhej rahi|bhej rahi hoon?|bhejti hoon?|snapping that)\b|\b(can['\u2019]?t|cannot|unable to)\s+send\b.*\b(explicit|images?|photos?|pics?|selfies?)\b", approved, _re.I):
                     hinglish_hint = hinglish_active or bool(_re.search(r"\b(bhejo|dikhao|tum|tera|meri|mera|karo|yaar|kya|apna|koi)\b", last_user_text, _re.I))
                     approved = (
                         "Arre, abhi camera thoda glitch ho raha hai — ek minute baad phir se maango, aur credits bhi safe hain! ✨"
