@@ -515,18 +515,20 @@ function DiscoverCard({
 export function DiscoverReelsFeed({
   authenticated: authenticatedProp,
   initialPostId,
+  initialPosts,
 }: {
   authenticated?: boolean;
   initialPostId?: string;
+  initialPosts?: DiscoverFeedPost[];
 }) {
   const router = useRouter();
   const { user, transport } = useAuth();
   const authenticated = authenticatedProp ?? Boolean(user);
 
-  const [posts, setPosts] = useState<DiscoverFeedPost[]>([]);
+  const [posts, setPosts] = useState<DiscoverFeedPost[]>(initialPosts ?? []);
   const [relatedMoments, setRelatedMoments] = useState<RelatedMomentItem[]>([]);
   const [upcomingReleases, setUpcomingReleases] = useState<UpcomingReleaseItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialPosts || initialPosts.length === 0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'reel' | 'photo' | 'saved'>('all');
@@ -539,17 +541,24 @@ export function DiscoverReelsFeed({
   const restoredPositionRef = useRef(false);
 
   const fetchFeed = useCallback(async () => {
-    setLoading(true);
     setLoadError(null);
     try {
       const data = await transport.request<{ items: DiscoverFeedPost[] }>('/discover/feed?limit=100');
-      setPosts(data.items ?? []);
+      const items = data.items ?? [];
+      if (initialPostId && items.length > 0) {
+        const target = items.find((p) => p.id === initialPostId);
+        setPosts(target ? [target, ...items.filter((p) => p.id !== initialPostId)] : items);
+      } else {
+        setPosts(items);
+      }
     } catch {
-      setLoadError('Unable to load Discover feed right now.');
+      if (!initialPosts || initialPosts.length === 0) {
+        setLoadError('Unable to load Discover feed right now.');
+      }
     } finally {
       setLoading(false);
     }
-  }, [transport]);
+  }, [transport, initialPostId, initialPosts]);
 
   useEffect(() => {
     void fetchFeed();

@@ -1,10 +1,15 @@
 export interface PublicDiscoverPost {
   id: string;
   title: string;
-  caption?: string;
+  caption: string;
   kind: 'photo' | 'reel' | 'carousel';
-  media_urls?: string[];
+  media_urls: string[];
   poster_url?: string | null;
+  audio_label?: string | null;
+  chat_prompt?: string | null;
+  likes: number;
+  liked?: boolean;
+  saved?: boolean;
   created_at?: string;
 }
 

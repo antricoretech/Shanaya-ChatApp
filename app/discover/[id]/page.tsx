@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { DiscoverReelsFeed } from '../../components/DiscoverReelsFeed';
-import { fetchPublicDiscoverPost } from '../../../lib/discover-seo';
+import { fetchPublicDiscoverPost, fetchPublicDiscoverPosts } from '../../../lib/discover-seo';
 import { getSiteUrl } from '../../../lib/seo';
 
 export const dynamic = 'force-dynamic';
@@ -60,10 +60,12 @@ export default async function DiscoverPostPage({
 }) {
   const { id } = await params;
   const decodedId = decodeURIComponent(id);
-  const post = await fetchPublicDiscoverPost(decodedId);
+  const allPosts = await fetchPublicDiscoverPosts(100);
+  const post = allPosts.find((item) => item.id === decodedId) ?? null;
   if (!post) {
     notFound();
   }
+  const orderedPosts = [post, ...allPosts.filter((item) => item.id !== post.id)];
 
   const siteUrl = getSiteUrl();
   const canonicalUrl = `${siteUrl}/discover/${encodeURIComponent(post.id)}`;
@@ -95,7 +97,7 @@ export default async function DiscoverPostPage({
           __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
         }}
       />
-      <DiscoverReelsFeed initialPostId={post.id} />
+      <DiscoverReelsFeed initialPostId={post.id} initialPosts={orderedPosts} />
     </>
   );
 }
