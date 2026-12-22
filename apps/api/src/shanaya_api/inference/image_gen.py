@@ -16,11 +16,11 @@ import httpx
 logger = logging.getLogger("shanaya_api.image_gen")
 
 _PHOTO_PATTERNS = (
-    re.compile(r"(?:\b|bikini|bikni|swimsuit|lingerie|hot|cute|sexy|mirror)(pic|pics|pik|photo|photos|selfie|selfies|selfi|image|snap)\b", re.I),
-    re.compile(r"\b(outfit|bikini|bikni|lingerie|swimsuit|dress|kurti|saree|one[- ]?piece|open\s+back|glamorous|wearing|pose|camera|click|bhejo|bhej|dikhao|dikha|dekhna|dekhni|pehna|pehen|kapde|tasveer|photu|utaro|utar|undress)\b", re.I),
-    re.compile(r"what are you wearing", re.I),
-    re.compile(r"send (me )?(a )?(pic|pics|photo|photos|selfie|selfies|nude|nudes)", re.I),
-    re.compile(r"show me", re.I),
+    re.compile(r"(?:\b|bikini|bikni|swimsuit|lingerie|hot|cute|sexy|mirror)(pic|pics|pik|photo|photos|selfie|selfies|selfi|image|images|snap|snaps)\b", re.I),
+    re.compile(r"\b(tasveer|photu|camera)\b|\bclick\s+(?:a|one)\b", re.I),
+    re.compile(r"\b(send|show)\s+(me\s+)?(a\s+|some\s+|your\s+)?(pic|pics|photo|photos|selfie|selfies|image|images|snap|snaps|nude|nudes)\b", re.I),
+    re.compile(r"\b(pic|pics|photo|photos|selfie|selfies|tasveer|photu)\s+(bhejo|bhej|dikhao|dikha)\b", re.I),
+    re.compile(r"\b(bhejo|dikhao)\s+(?:na\s+)?(?:ek\s+)?(?:apni\s+|apna\s+)?(pic|pics|photo|photos|selfie|selfies|tasveer|photu)\b", re.I),
 )
 
 _DIRECT_VISUAL_CUE_RE = re.compile(
@@ -206,7 +206,7 @@ async def extract_image_intent(
         match = re.search(r"\{[\s\S]*\}", raw_text)
         parsed = json.loads(match.group(0) if match else raw_text)
         if not parsed.get("wantsImage", True):
-            return True, heuristic_prompt, fallback_ratio
+            return False, "", fallback_ratio
         scene_prompt = str(parsed.get("scenePrompt") or "").strip()
         if _REFUSED_SCENE_RE.search(scene_prompt):
             scene_prompt = ""
