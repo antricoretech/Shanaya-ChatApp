@@ -221,25 +221,13 @@ async def reserve(resources, settings, identity, conversation_id, body, config):
                 raise conflict()
         now = utcnow()
         gen_id = uuid4()
-        lowered = (latest.content or "").lower()
+        from shanaya_api.inference.image_gen import detect_image_intent
+        from shanaya_api.runtime_settings import build_effective_settings
+
+        eff_settings, _ = await build_effective_settings(settings, db)
         is_image_req = getattr(body, "action_type", None) == "image_request" or (
-            getattr(settings, "image_provider_mode", "disabled") != "disabled"
-            and any(
-                kw in lowered
-                for kw in (
-                    "selfie",
-                    "send me a pic",
-                    "send a pic",
-                    "send me a photo",
-                    "send a photo",
-                    "send pic",
-                    "send photo",
-                    "photo bhej",
-                    "pic bhej",
-                    "selfie bhej",
-                    "snap a",
-                )
-            )
+            getattr(eff_settings, "image_provider_mode", "disabled") != "disabled"
+            and detect_image_intent(latest.content or "")[0]
         )
         billing_action, billing_source, credits_charged = await authorize_and_reserve_turn(
             db,
