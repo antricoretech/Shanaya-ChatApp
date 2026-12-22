@@ -13,12 +13,12 @@ const cspDirectives = [
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob: https:",
-  "connect-src 'self' https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com https://www.google-analytics.com https://analytics.google.com",
-  "frame-src 'self' https://sdk.cashfree.com https://payments.cashfree.com https://sandbox.cashfree.com",
+  "connect-src 'self' https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com https://*.cashfree.com https://www.google-analytics.com https://analytics.google.com",
+  "frame-src 'self' https://sdk.cashfree.com https://payments.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com https://*.cashfree.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://payments.cashfree.com https://sandbox.cashfree.com",
+  "form-action 'self' https://payments.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com https://*.cashfree.com",
 ].join('; ');
 
 const nextConfig: NextConfig = {
