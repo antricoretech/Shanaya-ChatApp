@@ -291,20 +291,33 @@ export function MomentsLanding() {
                         Latest highlights
                       </p>
                       <div className="grid grid-cols-3 gap-2">
-                        {latest.slice(0, 3).map((preview, idx) => (
-                          <button
-                            key={preview.id}
-                            type="button"
-                            onClick={() => setViewerIndex(idx)}
-                            className="group/thumb relative aspect-[4/3] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--raised)]"
-                          >
-                            <img
-                              src={preview.image_url}
-                              alt={preview.title}
-                              className="h-full w-full object-cover object-[50%_18%] transition duration-300 group-hover/thumb:scale-105"
-                            />
-                          </button>
-                        ))}
+                        {latest.slice(0, 3).map((preview, idx) => {
+                          const previewFree = preview.required_plan === 'Free' && (preview.credit_price ?? 0) === 0;
+                          const previewUnlocked = Boolean(preview.is_unlocked || previewFree);
+                          return (
+                            <button
+                              key={preview.id}
+                              type="button"
+                              onClick={() => setViewerIndex(idx)}
+                              className="group/thumb relative aspect-[4/3] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--raised)]"
+                            >
+                              <img
+                                src={preview.image_url}
+                                alt={preview.title}
+                                className={`h-full w-full object-cover object-[50%_18%] transition duration-300 group-hover/thumb:scale-105 ${
+                                  !previewUnlocked ? 'blur-md scale-110 brightness-75' : ''
+                                }`}
+                              />
+                              {!previewUnlocked && (
+                                <span className="pointer-events-none absolute inset-0 grid place-items-center bg-black/20">
+                                  <span className="grid h-7 w-7 place-items-center rounded-full bg-black/60 text-amber-200 backdrop-blur">
+                                    <Lock size={12} />
+                                  </span>
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -439,10 +452,18 @@ export function MomentsLanding() {
                           alt={item.title}
                           loading="lazy"
                           className={`h-full w-full object-cover object-top transition duration-300 group-hover:scale-105 ${
-                            !unlocked ? 'brightness-90' : ''
+                            !unlocked ? 'blur-lg scale-110 brightness-75' : ''
                           }`}
                         />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/25" />
+
+                        {!unlocked && (
+                          <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                            <span className="grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-black/55 text-amber-200 backdrop-blur">
+                              {(item.credit_price ?? 0) > 0 ? <Coins size={16} /> : <Lock size={16} />}
+                            </span>
+                          </span>
+                        )}
 
                         <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-medium uppercase tracking-wider text-white backdrop-blur">
                           {item.kind === 'video' ? <Film size={11} /> : <ImageIcon size={11} />}

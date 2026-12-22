@@ -185,8 +185,8 @@ function DiscoverCard({
 
   const shareUrl =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/discover?post=${encodeURIComponent(post.id)}`
-      : `/discover?post=${encodeURIComponent(post.id)}`;
+      ? `${window.location.origin}/discover/${encodeURIComponent(post.id)}`
+      : `/discover/${encodeURIComponent(post.id)}`;
   const shareText = `${post.title} — Shanaya ✨`;
 
   const handleCopyShareLink = async () => {
@@ -512,7 +512,13 @@ function DiscoverCard({
   );
 }
 
-export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authenticated?: boolean }) {
+export function DiscoverReelsFeed({
+  authenticated: authenticatedProp,
+  initialPostId,
+}: {
+  authenticated?: boolean;
+  initialPostId?: string;
+}) {
   const router = useRouter();
   const { user, transport } = useAuth();
   const authenticated = authenticatedProp ?? Boolean(user);
@@ -575,7 +581,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
     if (typeof window === 'undefined' || posts.length === 0 || restoredPositionRef.current) return;
     const queryPostId = new URLSearchParams(window.location.search).get('post');
     const savedPostId = window.sessionStorage.getItem(SESSION_POST_KEY);
-    const targetId = queryPostId || savedPostId;
+    const targetId = initialPostId || queryPostId || savedPostId;
     restoredPositionRef.current = true;
     if (!targetId) return;
     const idx = posts.findIndex((p) => p.id === targetId);
@@ -589,7 +595,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
         });
       }
     }
-  }, [posts]);
+  }, [posts, initialPostId]);
 
   const filtered = useMemo(() => {
     if (filter === 'all') return posts;

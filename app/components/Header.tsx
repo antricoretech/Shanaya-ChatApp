@@ -23,6 +23,7 @@ function resolveSubPageMeta(pathname: string | null): { isSubPage: boolean; titl
   if (pathname.startsWith('/moments/library')) return { isSubPage: true, title: 'Saved Library', fallbackHref: '/moments' };
   if (pathname.startsWith('/moments/search')) return { isSubPage: true, title: 'Search Moments', fallbackHref: '/moments' };
   if (pathname.startsWith('/moments/collections/')) return { isSubPage: true, title: 'Collection', fallbackHref: '/moments' };
+  if (pathname.startsWith('/discover/')) return { isSubPage: true, title: 'Discover', fallbackHref: '/discover' };
   if (pathname.startsWith('/membership')) return { isSubPage: true, title: 'Membership', fallbackHref: '/profile' };
   if (pathname.startsWith('/credits')) return { isSubPage: true, title: 'Credits & Wallet', fallbackHref: '/profile' };
   if (pathname.startsWith('/sign-in')) return { isSubPage: true, title: 'Sign in', fallbackHref: '/home' };

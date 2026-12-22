@@ -167,9 +167,18 @@ export default function CollectionDetailPage({ params }: { params: Promise<{ slu
                         src={item.image_url}
                         alt={item.title}
                         loading="lazy"
-                        className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-105"
+                        className={`h-full w-full object-cover object-top transition duration-300 group-hover:scale-105 ${
+                          !unlocked ? 'blur-lg scale-110 brightness-75' : ''
+                        }`}
                       />
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/25" />
+                      {!unlocked && (
+                        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                          <span className="grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-black/55 text-amber-200 backdrop-blur">
+                            {(item.credit_price ?? 0) > 0 ? <Coins size={16} /> : <Lock size={16} />}
+                          </span>
+                        </span>
+                      )}
                       <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-white backdrop-blur">
                         {item.kind === 'video' ? <Film size={10} /> : <ImageIcon size={10} />}
                         <span>{item.kind === 'video' ? item.duration || 'Video' : 'Photo'}</span>
