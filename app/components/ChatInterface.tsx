@@ -95,7 +95,7 @@ export function ChatInterface() {
               type="button"
               onClick={() => send(item.prompt)}
               disabled={typing}
-              className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] text-blush transition hover:border-rose/40 hover:bg-white/10"
+              className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-blush transition hover:border-rose/40 hover:bg-white/10"
             >
               {item.label}
             </button>
@@ -107,22 +107,22 @@ export function ChatInterface() {
             title="Ask for a photo"
             aria-label="Ask for a photo"
             onClick={() => setDraft('Can you send me a cute candid selfie?')}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-lavender hover:bg-white/10 hover:text-blush transition"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-lavender hover:bg-white/10 hover:text-blush transition"
           >
-            <Camera size={17}/>
+            <Camera size={18}/>
           </button>
           <input
             value={draft}
             onChange={event => setDraft(event.target.value)}
             placeholder="Message Shanaya…"
             aria-label="Message Shanaya"
-            className="min-w-0 flex-1 bg-transparent py-2 text-sm text-ivory outline-none placeholder:text-lavender/50"
+            className="min-w-0 flex-1 bg-transparent py-2 text-base sm:text-sm text-ivory outline-none placeholder:text-lavender/50"
           />
           <button
             type="submit"
             disabled={!draft.trim() || typing}
             aria-label="Send message"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#C77D96] to-[#a95f7a] text-[#17131E] shadow-md transition hover:brightness-110 disabled:opacity-40"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#C77D96] to-[#a95f7a] text-[#17131E] shadow-md transition hover:brightness-110 disabled:opacity-40"
           >
             <ArrowUp size={18}/>
           </button>

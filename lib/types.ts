@@ -9,7 +9,7 @@ export type Media = {
 };
 export type Release = {
   id: string; title: string; type: string; date: string; tier: Plan;
-  image: string; description: string;
+  image: string; description: string; status?: string;
 };
 export type Subscription = { name: Plan; photos: number; videos: number; price: number; features: string[] };
 export type Preferences = { memory: boolean; notifications: boolean };

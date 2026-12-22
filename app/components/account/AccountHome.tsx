@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowRight, CalendarDays, Crown, MessageCircle } from 'lucide-react';
+import { ArrowRight, Bell, CalendarDays, Crown, MessageCircle } from 'lucide-react';
 import { AutoScrollRow } from '../AutoScrollRow';
 import { HomeHeroShowcase } from '../HomeHeroShowcase';
 import { HomeMoodSection, type MoodTile } from '../HomeMoodSection';
@@ -27,6 +27,8 @@ export function AccountHome() {
   const [data, setData] = useState<Dashboard | null>(null);
   const [membership, setMembership] = useState<Membership | null>(null);
   const [error, setError] = useState('');
+  const [reminderBusy, setReminderBusy] = useState(false);
+  const [reminderNotice, setReminderNotice] = useState('');
   useEffect(() => {
     let active = true;
     void Promise.all([transport.request<Dashboard>('/dashboard'), transport.request<Membership>('/membership/me')])
@@ -80,21 +82,21 @@ export function AccountHome() {
             <Link href="/membership" className="panel flex items-center gap-3 p-3.5 transition hover:border-accent">
               <div className="rounded-xl bg-raised p-2 text-accent"><Crown size={16}/></div>
               <div className="min-w-0">
-                <p className="text-[10px] tracking-[.12em] text-muted">MEMBERSHIP</p>
+                <p className="text-xs tracking-[.1em] text-muted">MEMBERSHIP</p>
                 <p className="truncate text-sm font-semibold text-text">{membership.plan.name}</p>
               </div>
             </Link>
             <Link href="/chat" className="panel flex items-center gap-3 p-3.5 transition hover:border-accent">
               <div className="rounded-xl bg-raised p-2 text-accent"><MessageCircle size={16}/></div>
               <div className="min-w-0">
-                <p className="text-[10px] tracking-[.12em] text-muted">CONVERSATIONS</p>
+                <p className="text-xs tracking-[.1em] text-muted">CONVERSATIONS</p>
                 <p className="truncate text-sm font-semibold text-text">{data.recent_conversations.length} active</p>
               </div>
             </Link>
             <Link href="/discover" className="panel flex items-center gap-3 p-3.5 transition hover:border-accent">
               <div className="rounded-xl bg-raised p-2 text-accent"><CalendarDays size={16}/></div>
               <div className="min-w-0">
-                <p className="text-[10px] tracking-[.12em] text-muted">UPCOMING</p>
+                <p className="text-xs tracking-[.1em] text-muted">UPCOMING</p>
                 <p className="truncate text-sm font-semibold text-text">{data.upcoming_releases.length} scheduled</p>
               </div>
             </Link>
@@ -104,39 +106,39 @@ export function AccountHome() {
         <section>
           <div className="flex items-end justify-between">
             <div>
-              <p className="text-[10px] sm:text-xs tracking-[.18em] text-accent">YOUR HISTORY</p>
-              <h2 className="mt-0.5 font-serif text-xl sm:text-2xl text-text">Recent conversations</h2>
+              <p className="text-xs tracking-[.16em] text-accent">YOUR HISTORY</p>
+              <h2 className="mt-0.5 font-serif text-2xl sm:text-3xl text-text">Recent conversations</h2>
             </div>
-            <Link href="/chat" className="text-xs sm:text-sm font-medium text-accent">Open Chat →</Link>
+            <Link href="/chat" className="text-sm font-medium text-accent">Open Chat →</Link>
           </div>
           {data.recent_conversations.length ? (
             <div className="mt-3 sm:mt-4 grid gap-2.5 sm:gap-3 sm:grid-cols-2">
               {data.recent_conversations.map(item => (
-                <Link key={item.id} href={`/chat?conversation=${item.id}`} className="panel p-3.5 sm:p-4 transition active:scale-[0.99] hover:border-accent">
-                  <p className="text-sm sm:text-base font-medium text-text">{item.title}</p>
-                  <p className="muted mt-1 sm:mt-2 text-[11px] sm:text-xs">Updated {new Date(item.updated_at).toLocaleString()}</p>
+                <Link key={item.id} href={`/chat?conversation=${item.id}`} className="panel p-4 transition active:scale-[0.99] hover:border-accent">
+                  <p className="text-base font-medium text-text">{item.title}</p>
+                  <p className="muted mt-1.5 text-xs">Updated {new Date(item.updated_at).toLocaleString()}</p>
                 </Link>
               ))}
             </div>
           ) : (
-            <p className="panel muted mt-3 sm:mt-4 p-4 sm:p-5 text-xs sm:text-sm">Your conversations will appear here. Start with a hello.</p>
+            <p className="panel muted mt-3 sm:mt-4 p-4 sm:p-5 text-sm">Your conversations will appear here. Start with a hello.</p>
           )}
         </section>
         <section>
           <div className="flex items-end justify-between">
             <div>
-              <p className="text-[10px] sm:text-xs tracking-[.18em] text-accent">JUST FOR YOU</p>
-              <h2 className="mt-0.5 font-serif text-xl sm:text-2xl text-text">Featured Moments</h2>
+              <p className="text-xs tracking-[.16em] text-accent">JUST FOR YOU</p>
+              <h2 className="mt-0.5 font-serif text-2xl sm:text-3xl text-text">Featured Moments</h2>
             </div>
-            <Link href="/moments" className="text-xs sm:text-sm font-medium text-accent">View all →</Link>
+            <Link href="/moments" className="text-sm font-medium text-accent">View all →</Link>
           </div>
           <AutoScrollRow className="mt-2.5 sm:mt-3">
             {data.featured_media.map(item => (
-              <Link key={item.id} href={`/moments?media=${encodeURIComponent(item.id)}`} className="group w-[160px] shrink-0 overflow-hidden rounded-[18px] border border-border bg-surface transition hover:border-accent sm:w-[215px] lg:w-[225px]">
+              <Link key={item.id} href={`/moments?media=${encodeURIComponent(item.id)}`} className="group w-[165px] shrink-0 overflow-hidden rounded-[18px] border border-border bg-surface transition hover:border-accent sm:w-[215px] lg:w-[225px]">
                 <img src={item.image_url} alt={item.title} loading="eager" decoding="async" className="aspect-[4/4.2] w-full object-cover object-top" />
-                <div className="p-2.5 sm:p-3">
+                <div className="p-3">
                   <h3 className="truncate font-serif text-base sm:text-lg text-text">{item.title}</h3>
-                  <p className="muted mt-0.5 truncate text-[11px]">{item.collection} · {item.required_plan}</p>
+                  <p className="muted mt-0.5 truncate text-xs">{item.collection} · {item.required_plan}</p>
                 </div>
               </Link>
             ))}
@@ -146,21 +148,73 @@ export function AccountHome() {
           <div className="flex items-center gap-3 min-w-0">
             <img src="/shanaya-discover-1.jpg" alt="Shanaya Discover Lookbook" className="h-12 w-12 shrink-0 rounded-xl object-cover object-top ring-1 ring-border" />
             <div className="min-w-0">
-              <p className="text-[10px] font-medium tracking-[.16em] text-champagne">DAILY LOOKBOOK</p>
-              <p className="truncate font-serif text-lg text-text">Fresh drops on Discover</p>
-              <p className="truncate text-[11px] text-muted">Swipe reels, outfits &amp; reply to Shanaya</p>
+              <p className="text-xs font-medium tracking-[.14em] text-champagne">DAILY LOOKBOOK</p>
+              <p className="truncate font-serif text-lg sm:text-xl text-text">Fresh drops on Discover</p>
+              <p className="truncate text-xs sm:text-sm text-muted">Swipe reels, outfits &amp; reply to Shanaya</p>
             </div>
           </div>
           <span className="shrink-0 rounded-full bg-selected px-3 py-1.5 text-[11px] font-semibold text-accent">Open →</span>
         </Link>
-        <div className="panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-6">
-          <div>
-            <p className="text-[10px] sm:text-xs tracking-widest text-champagne">COMING SOON</p>
-            <h3 className="mt-1 sm:mt-2 font-serif text-2xl sm:text-3xl text-text">{data.upcoming_releases[0]?.title ?? 'New stories ahead'}</h3>
-            <p className="muted mt-0.5 sm:mt-1 text-xs sm:text-sm">Explore upcoming releases and set an email reminder.</p>
-          </div>
-          <Link href="/discover" className="btn btn-outline flex min-h-[42px] items-center justify-center gap-2 text-xs sm:text-sm"><CalendarDays size={16}/> Explore releases</Link>
-        </div>
+        {(() => {
+          const nextRelease = data.upcoming_releases[0];
+          const toggleReminder = async () => {
+            if (!nextRelease || reminderBusy) return;
+            const nextReminded = !Boolean(nextRelease.reminded);
+            setReminderBusy(true);
+            setData(prev => prev ? {
+              ...prev,
+              upcoming_releases: prev.upcoming_releases.map((item, idx) => idx === 0 ? { ...item, reminded: nextReminded } : item),
+            } : prev);
+            try {
+              await transport.request(`/releases/${nextRelease.id}/reminder`, {
+                method: nextReminded ? 'POST' : 'DELETE',
+              });
+              setReminderNotice(nextReminded ? 'Reminder saved — we will email you when this Moment rolls out.' : 'Reminder removed.');
+            } catch {
+              setData(prev => prev ? {
+                ...prev,
+                upcoming_releases: prev.upcoming_releases.map((item, idx) => idx === 0 ? { ...item, reminded: nextRelease.reminded } : item),
+              } : prev);
+              setReminderNotice('Could not update reminder right now.');
+            } finally {
+              setReminderBusy(false);
+            }
+          };
+          return (
+            <div className="panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-6">
+              <div>
+                <p className="text-[10px] sm:text-xs tracking-widest text-champagne">COMING SOON</p>
+                <h3 className="mt-1 sm:mt-2 font-serif text-2xl sm:text-3xl text-text">{nextRelease?.title ?? 'New stories ahead'}</h3>
+                <p className="muted mt-0.5 sm:mt-1 text-xs sm:text-sm">
+                  {nextRelease
+                    ? `${new Date(nextRelease.release_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })} · ${nextRelease.kind}`
+                    : 'Explore upcoming releases and set an email reminder.'}
+                </p>
+                {reminderNotice && <p className="mt-1.5 text-xs text-accent">{reminderNotice}</p>}
+              </div>
+              <div className="flex items-center gap-2">
+                {nextRelease && (
+                  <button
+                    type="button"
+                    disabled={reminderBusy}
+                    aria-label={nextRelease.reminded ? `Remove reminder for ${nextRelease.title}` : `Remind me when ${nextRelease.title} rolls out`}
+                    aria-pressed={Boolean(nextRelease.reminded)}
+                    title={nextRelease.reminded ? 'Reminder saved — click to remove' : 'Notify me when this Moment rolls out'}
+                    onClick={() => void toggleReminder()}
+                    className={`grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full border transition ${
+                      nextRelease.reminded
+                        ? 'border-accent bg-accent text-on-accent'
+                        : 'border-border bg-raised text-accent hover:border-accent'
+                    }`}
+                  >
+                    <Bell size={16} fill={nextRelease.reminded ? 'currentColor' : 'none'} />
+                  </button>
+                )}
+                <Link href="/moments" className="btn btn-outline flex min-h-[42px] items-center justify-center gap-2 text-xs sm:text-sm"><CalendarDays size={16}/> Explore releases</Link>
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Desktop Right-Hand Contextual Panel */}

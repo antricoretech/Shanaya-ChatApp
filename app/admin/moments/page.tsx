@@ -507,7 +507,7 @@ export default function AdminMomentsPage() {
                 Daily Moments Schedule ({dailyStatus.schedule_time_ist} IST · Every {dailyStatus.interval_days}d)
               </h2>
               <p className="text-xs text-lavender">
-                Auto-generates unique PixVerse Moment drops &amp; keeps 3 upcoming Coming Soon slots ready.
+                Auto-generates unique PixVerse Moment drops &amp; keeps a 15-day rolling Coming Soon schedule ready.
                 {dailyStatus.last_run_ist ? ` Last drop: ${dailyStatus.last_run_ist}` : ''}
               </p>
             </div>

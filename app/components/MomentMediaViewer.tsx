@@ -199,29 +199,29 @@ export function MomentMediaViewer({
         {/* Details & Actions Panel */}
         <div className="flex w-full flex-col justify-between gap-4 border-t border-[var(--border)] p-5 md:w-80 md:border-l md:border-t-0">
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--muted)]">
               <span>{item.collection}</span>
               <span>·</span>
               <span>{item.kind === 'video' ? `Video${item.duration ? ` · ${item.duration}` : ''}` : 'Photo'}</span>
             </div>
             <h2 className="font-serif text-2xl font-semibold leading-snug text-[var(--text)]">{item.title}</h2>
-            <p className="text-xs leading-relaxed text-[var(--muted)]">{item.description}</p>
+            <p className="text-sm leading-relaxed text-[var(--muted)]">{item.description}</p>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {canViewFull ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-300">
-                  <CheckCircle2 size={12} />
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-300">
+                  <CheckCircle2 size={13} />
                   <span>{item.is_unlocked ? 'Unlocked on your account' : 'Free Moment'}</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--raised)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent)]">
-                  <Crown size={12} />
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--raised)] px-3 py-1 text-xs font-medium text-[var(--accent)]">
+                  <Crown size={13} />
                   <span>{item.required_plan}</span>
                 </span>
               )}
               {(item.credit_price ?? 0) > 0 && !item.is_unlocked && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--raised)] px-2.5 py-1 text-[11px] font-medium text-[var(--text)]">
-                  <Coins size={12} />
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--raised)] px-3 py-1 text-xs font-medium text-[var(--text)]">
+                  <Coins size={13} />
                   <span>{item.credit_price} credits</span>
                 </span>
               )}

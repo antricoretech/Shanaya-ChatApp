@@ -4,9 +4,12 @@ import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronRight,
+  Coins,
   Crown,
   Eye,
   EyeOff,
+  FileText,
   Heart,
   Image as ImageIcon,
   KeyRound,
@@ -37,6 +40,7 @@ export function AccountProfile() {
 
   const [password, setPassword] = useState('');
   const [confirmDisableMode, setConfirmDisableMode] = useState<'deactivate' | 'delete' | null>(null);
+  const [activeSheet, setActiveSheet] = useState<'details' | 'security' | 'privacy' | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -137,102 +141,117 @@ export function AccountProfile() {
 
   return (
     <div className="w-full space-y-4 sm:space-y-5">
-      {/* Profile Hero Card */}
-      <section className="relative overflow-hidden rounded-[24px] border border-border bg-gradient-to-br from-raised via-surface to-bg p-4 shadow-glow sm:p-5">
-        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-accent/15 blur-3xl" />
+      {/* Option 2: Editorial VIP Member Pass */}
+      <section className="relative overflow-hidden rounded-[26px] border border-[#5A2442]/40 bg-gradient-to-br from-[#2B1826] via-[#462038] to-[#5A2442] p-5 text-[#FCF2F0] shadow-glow sm:p-6">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#D5AE78]/15 blur-3xl" />
+        <div className="relative z-10 flex items-center justify-between gap-2 pb-4">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#D5AE78]">
+            <Crown size={14} />
+            {summary?.membership_tier ?? 'Shanaya'} Member
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-medium text-[#FCF2F0]">
+            <CheckCircle2 size={12} className="text-emerald-300" />
+            18+ Verified
+          </span>
+        </div>
+
         <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3.5">
-            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-accent font-serif text-2xl font-bold text-on-accent shadow-lg">
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-white/25 bg-white/15 font-serif text-2xl font-bold text-white shadow-lg">
               {initial}
             </div>
             <div className="min-w-0 space-y-0.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate font-serif text-2xl text-ivory sm:text-3xl">
-                  {user.display_name}
-                </h2>
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
-                  <CheckCircle2 size={12} />
-                  Verified
-                </span>
-              </div>
-              <p className="truncate text-xs text-lavender">
+              <h2 className="truncate font-serif text-2xl font-semibold text-white sm:text-3xl">
+                {user.display_name}
+              </h2>
+              <p className="truncate text-xs text-white/75">
                 {user.email}
-                {memberSince ? ` · Member since ${memberSince}` : ''}
+                {memberSince ? ` · Since ${memberSince}` : ''}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-champagne/35 bg-champagne/10 px-3.5 py-1.5 text-xs font-semibold text-champagne">
-              <Crown size={14} />
-              <span>{summary?.membership_tier ?? 'Member'}</span>
-            </span>
-            <Link
-              href="/membership"
-              className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-text transition hover:border-accent hover:bg-raised/60"
-            >
-              Manage plan →
-            </Link>
-          </div>
+          <Link
+            href="/membership"
+            className="w-fit rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20"
+          >
+            Manage plan →
+          </Link>
         </div>
 
         {/* Activity Stats Strip */}
-        <div className="relative z-10 mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl border border-border bg-surface/80 p-3 backdrop-blur-sm">
-            <div className="flex items-center gap-1.5 text-[11px] text-lavender">
-              <MessageSquare size={13} className="text-blush" />
-              <span>Conversations</span>
+        <div className="relative z-10 mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="rounded-2xl border border-white/15 bg-black/20 p-3 backdrop-blur-sm">
+            <div className="flex items-center gap-1.5 text-xs text-white/75">
+              <MessageSquare size={13} className="text-[#EDABC2]" />
+              <span>Chats</span>
             </div>
-            <p className="mt-0.5 font-serif text-xl text-ivory">{summary?.conversation_count ?? '—'}</p>
+            <p className="mt-0.5 font-serif text-xl font-semibold text-white">{summary?.conversation_count ?? '—'}</p>
           </div>
-          <div className="rounded-2xl border border-border bg-surface/80 p-3 backdrop-blur-sm">
-            <div className="flex items-center gap-1.5 text-[11px] text-lavender">
-              <ImageIcon size={13} className="text-champagne" />
-              <span>Photos Unlocked</span>
+          <div className="rounded-2xl border border-white/15 bg-black/20 p-3 backdrop-blur-sm">
+            <div className="flex items-center gap-1.5 text-xs text-white/75">
+              <ImageIcon size={13} className="text-[#D5AE78]" />
+              <span>Photos</span>
             </div>
-            <p className="mt-0.5 font-serif text-xl text-ivory">
+            <p className="mt-0.5 font-serif text-xl font-semibold text-white">
               {summary ? `${summary.photos_used}/${summary.photos_limit}` : '—'}
             </p>
           </div>
-          <div className="rounded-2xl border border-border bg-surface/80 p-3 backdrop-blur-sm">
-            <div className="flex items-center gap-1.5 text-[11px] text-lavender">
+          <div className="rounded-2xl border border-white/15 bg-black/20 p-3 backdrop-blur-sm">
+            <div className="flex items-center gap-1.5 text-xs text-white/75">
               <Video size={13} className="text-emerald-300" />
-              <span>Videos Unlocked</span>
+              <span>Videos</span>
             </div>
-            <p className="mt-0.5 font-serif text-xl text-ivory">
+            <p className="mt-0.5 font-serif text-xl font-semibold text-white">
               {summary ? `${summary.videos_used}/${summary.videos_limit}` : '—'}
             </p>
           </div>
-          <div className="rounded-2xl border border-border bg-surface/80 p-3 backdrop-blur-sm">
-            <div className="flex items-center gap-1.5 text-[11px] text-lavender">
-              <Heart size={13} className="text-rose" />
-              <span>Favorites</span>
+          <div className="rounded-2xl border border-white/15 bg-black/20 p-3 backdrop-blur-sm">
+            <div className="flex items-center gap-1.5 text-xs text-white/75">
+              <Heart size={13} className="text-rose-300" />
+              <span>Saved</span>
             </div>
-            <p className="mt-0.5 font-serif text-xl text-ivory">{summary?.favorite_count ?? '—'}</p>
+            <p className="mt-0.5 font-serif text-xl font-semibold text-white">{summary?.favorite_count ?? '—'}</p>
           </div>
         </div>
+      </section>
 
-        {/* Quick Section Jump Bar */}
-        <nav className="relative z-10 mt-4 flex flex-wrap gap-2 border-t border-border pt-3 text-xs">
-          <Link href="/profile/appearance" className="rounded-full border border-accent/40 bg-selected/60 px-3 py-1.5 font-medium text-accent hover:border-accent">
-            <span className="inline-flex items-center gap-1.5"><Palette size={13} /> Appearance</span>
-          </Link>
-          <a href="#profile-details" className="rounded-full border border-border bg-surface px-3 py-1.5 text-text hover:border-accent">
-            Personal Details
-          </a>
-          <a href="#profile-security" className="rounded-full border border-border bg-surface px-3 py-1.5 text-text hover:border-accent">
-            Password &amp; Sessions
-          </a>
-          <a href="#profile-privacy" className="rounded-full border border-border bg-surface px-3 py-1.5 text-text hover:border-accent">
-            Privacy &amp; Account Controls
-          </a>
-        </nav>
+      {/* Option 2: 2x2 Quick Action Tiles (Tap to Open) */}
+      <section aria-label="Quick profile shortcuts" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <button type="button" onClick={() => setActiveSheet('details')} className="panel flex flex-col justify-between gap-2 p-4 text-left transition hover:border-accent active:scale-[0.99]">
+          <div className="grid h-9 w-9 place-items-center rounded-xl bg-raised text-accent"><UserIcon size={18} /></div>
+          <div>
+            <p className="text-sm font-semibold text-text">Personal Details</p>
+            <p className="text-xs text-muted">Edit display name</p>
+          </div>
+        </button>
+        <Link href="/profile/appearance" className="panel flex flex-col justify-between gap-2 p-4 transition hover:border-accent active:scale-[0.99]">
+          <div className="grid h-9 w-9 place-items-center rounded-xl bg-raised text-accent"><Palette size={18} /></div>
+          <div>
+            <p className="text-sm font-semibold text-text">Theme</p>
+            <p className="text-xs text-muted">Atelier or Midnight</p>
+          </div>
+        </Link>
+        <button type="button" onClick={() => setActiveSheet('security')} className="panel flex flex-col justify-between gap-2 p-4 text-left transition hover:border-accent active:scale-[0.99]">
+          <div className="grid h-9 w-9 place-items-center rounded-xl bg-raised text-accent"><KeyRound size={18} /></div>
+          <div>
+            <p className="text-sm font-semibold text-text">Security</p>
+            <p className="text-xs text-muted">Password &amp; sessions</p>
+          </div>
+        </button>
+        <button type="button" onClick={() => setActiveSheet('privacy')} className="panel flex flex-col justify-between gap-2 p-4 text-left transition hover:border-accent active:scale-[0.99]">
+          <div className="grid h-9 w-9 place-items-center rounded-xl bg-raised text-accent"><ShieldCheck size={18} /></div>
+          <div>
+            <p className="text-sm font-semibold text-text">Privacy</p>
+            <p className="text-xs text-muted">Account controls</p>
+          </div>
+        </button>
       </section>
 
       {message && (
         <p
           role="status"
-          className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200 animate-chat-in"
+          className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-200 animate-chat-in"
         >
           {message}
         </p>
@@ -240,48 +259,108 @@ export function AccountProfile() {
       {error && (
         <p
           role="alert"
-          className="rounded-2xl border border-rose/35 bg-rose/10 px-4 py-3 text-sm text-danger animate-chat-in"
+          className="rounded-2xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-sm text-danger animate-chat-in"
         >
           {error}
         </p>
       )}
 
-      <div className="grid gap-3.5 sm:gap-4 md:grid-cols-2">
-        {/* Personal Details */}
-        <form id="profile-details" onSubmit={save} className="panel flex flex-col justify-between gap-4 p-4 sm:p-5">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2.5">
-              <UserIcon size={18} className="text-blush" />
-              <h3 className="font-serif text-xl sm:text-2xl text-ivory">Personal details</h3>
-            </div>
-            <label className="block text-sm text-text">
-              Display name
-              <input
-                className="input mt-1.5"
-                maxLength={30}
-                required
-                value={name}
-                onChange={e => setName(e.target.value)}
-              />
-            </label>
-            <div className="rounded-xl border border-border bg-bg/60 px-3.5 py-2.5 text-xs text-lavender">
-              Account Email (User ID): <span className="font-mono text-ivory">{user.email}</span>
+      {/* Clean Menu Rows (Tap to Navigate) */}
+      <section className="panel divide-y divide-border overflow-hidden">
+        <Link href="/credits" className="flex items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-raised/40">
+          <div className="flex items-center gap-3">
+            <div className="grid h-9 w-9 place-items-center rounded-xl bg-raised text-champagne"><Coins size={17} /></div>
+            <div>
+              <p className="text-sm font-semibold text-text">Wallet &amp; Invite Friends</p>
+              <p className="text-xs text-muted">Credits, offers &amp; +50 referral bonus</p>
             </div>
           </div>
-          <button className="btn btn-primary w-fit" disabled={busy}>
+          <ChevronRight size={17} className="text-muted" />
+        </Link>
+        <Link href="/membership" className="flex items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-raised/40">
+          <div className="flex items-center gap-3">
+            <div className="grid h-9 w-9 place-items-center rounded-xl bg-raised text-champagne"><Crown size={17} /></div>
+            <div>
+              <p className="text-sm font-semibold text-text">Membership Plan</p>
+              <p className="text-xs text-muted">{summary?.membership_tier ?? 'Manage'} tier &amp; allowances</p>
+            </div>
+          </div>
+          <ChevronRight size={17} className="text-muted" />
+        </Link>
+        <Link href="/legal" className="flex items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-raised/40">
+          <div className="flex items-center gap-3">
+            <div className="grid h-9 w-9 place-items-center rounded-xl bg-raised text-accent"><FileText size={17} /></div>
+            <div>
+              <p className="text-sm font-semibold text-text">Legal &amp; Support</p>
+              <p className="text-xs text-muted">About, Terms, Privacy, Refunds &amp; Safety</p>
+            </div>
+          </div>
+          <ChevronRight size={17} className="text-muted" />
+        </Link>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void perform(() => logout())}
+          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-raised/40 disabled:opacity-50"
+        >
+          <div className="flex items-center gap-3">
+            <div className="grid h-9 w-9 place-items-center rounded-xl bg-rose-500/10 text-danger"><LogOut size={17} /></div>
+            <div>
+              <p className="text-sm font-semibold text-danger">Sign out</p>
+              <p className="text-xs text-muted">Sign out of this device</p>
+            </div>
+          </div>
+          <ChevronRight size={17} className="text-muted" />
+        </button>
+      </section>
+
+      <FollowShanayaCard />
+
+      {/* Personal Details Sheet */}
+      <Modal
+        open={activeSheet === 'details'}
+        title="Personal details"
+        onClose={() => setActiveSheet(null)}
+        className="max-w-md p-6"
+      >
+        <form onSubmit={save} className="space-y-4 pt-2">
+          <div className="flex items-center gap-2.5">
+            <UserIcon size={18} className="text-accent" />
+            <h3 className="font-serif text-2xl text-text">Personal details</h3>
+          </div>
+          <label className="block text-sm text-text">
+            Display name
+            <input
+              className="input mt-1.5"
+              maxLength={30}
+              required
+              value={name}
+              onChange={e => setName(e.target.value)}
+            />
+          </label>
+          <div className="rounded-xl border border-border bg-bg/60 px-3.5 py-2.5 text-xs text-muted">
+            Account Email: <span className="font-mono text-text">{user.email}</span>
+          </div>
+          <button className="btn btn-primary w-full" disabled={busy}>
             Save profile
           </button>
         </form>
+      </Modal>
 
-        {/* Security & Password Change */}
-        <section id="profile-security" className="panel space-y-4 p-4 sm:p-5">
+      {/* Security & Sessions Sheet */}
+      <Modal
+        open={activeSheet === 'security'}
+        title="Security & password"
+        onClose={() => setActiveSheet(null)}
+        className="max-w-lg p-6"
+      >
+        <div className="space-y-5 pt-2">
           <div className="flex items-center gap-2.5">
-            <KeyRound size={18} className="text-rose" />
-            <h3 className="font-serif text-2xl text-ivory">Security &amp; password</h3>
+            <KeyRound size={18} className="text-accent" />
+            <h3 className="font-serif text-2xl text-text">Security &amp; password</h3>
           </div>
-
           <form onSubmit={submitPasswordChange} className="space-y-3 border-b border-border pb-5">
-            <label className="block text-xs text-lavender">
+            <label className="block text-xs text-muted">
               Current password
               <input
                 className="input mt-1.5"
@@ -292,7 +371,7 @@ export function AccountProfile() {
                 autoComplete="current-password"
               />
             </label>
-            <label className="block text-xs text-lavender">
+            <label className="block text-xs text-muted">
               New password (min 8 characters)
               <div className="relative mt-1.5">
                 <input
@@ -309,7 +388,7 @@ export function AccountProfile() {
                   type="button"
                   aria-label={showNewPwd ? 'Hide new password' : 'Show new password'}
                   onClick={() => setShowNewPwd(prev => !prev)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-lavender hover:text-ivory"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted hover:text-text"
                 >
                   {showNewPwd ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
@@ -318,14 +397,14 @@ export function AccountProfile() {
             <button
               type="submit"
               disabled={busy || !currentPwd || newPwd.length < 8}
-              className="btn btn-outline text-xs"
+              className="btn btn-outline w-full text-xs"
             >
               Update password
             </button>
           </form>
 
           <div className="space-y-3">
-            <h4 className="flex items-center gap-2 text-sm font-semibold text-ivory">
+            <h4 className="flex items-center gap-2 text-sm font-semibold text-text">
               <Laptop size={15} className="text-champagne" />
               Active sessions ({sessions.length})
             </h4>
@@ -336,16 +415,16 @@ export function AccountProfile() {
                   className="flex items-center justify-between gap-3 rounded-xl border border-border bg-bg/60 px-3 py-2.5 text-xs"
                 >
                   <p>
-                    <span className="font-medium text-ivory">
+                    <span className="font-medium text-text">
                       {session.is_current ? 'This device (Current)' : 'Other active session'}
                     </span>
-                    <span className="muted block text-[11px]">
+                    <span className="muted block text-xs">
                       Started {new Date(session.created_at).toLocaleString()}
                     </span>
                   </p>
                   {!session.is_current && (
                     <button
-                      className="text-xs font-medium text-blush hover:underline"
+                      className="text-xs font-medium text-accent hover:underline"
                       disabled={busy}
                       onClick={() =>
                         void perform(async () => {
@@ -362,104 +441,71 @@ export function AccountProfile() {
                 </div>
               ))}
             </div>
-            <div className="flex flex-wrap gap-3 pt-1">
-              <button
-                className="btn btn-outline inline-flex items-center gap-1.5 text-xs"
-                disabled={busy}
-                onClick={() => void perform(() => logout())}
-              >
-                <LogOut size={14} />
-                Sign out
-              </button>
-              <button
-                className="text-xs text-blush hover:underline"
-                disabled={busy}
-                onClick={() => void perform(() => logout(true))}
-              >
-                Sign out all sessions
-              </button>
-            </div>
+            <button
+              type="button"
+              className="text-xs text-accent hover:underline"
+              disabled={busy}
+              onClick={() => void perform(() => logout(true))}
+            >
+              Sign out all sessions
+            </button>
           </div>
-        </section>
+        </div>
+      </Modal>
 
-        {/* Privacy & Account Controls */}
-        <section id="profile-privacy" className="panel space-y-3 p-4 sm:p-5 md:col-span-2">
+      {/* Privacy & Account Controls Sheet */}
+      <Modal
+        open={activeSheet === 'privacy'}
+        title="Privacy & account controls"
+        onClose={() => setActiveSheet(null)}
+        className="max-w-lg p-6"
+      >
+        <div className="space-y-4 pt-2">
           <div className="flex items-center gap-2.5">
-            <ShieldCheck size={18} className="text-emerald-300" />
-            <h3 className="font-serif text-xl sm:text-2xl text-ivory">Privacy &amp; account controls</h3>
+            <ShieldCheck size={18} className="text-accent" />
+            <h3 className="font-serif text-2xl text-text">Privacy &amp; account controls</h3>
           </div>
-          <p className="muted text-xs leading-6">
+          <p className="muted text-xs sm:text-sm leading-6">
             Deactivating your account revokes active sessions while retaining your profile for reactivation. Deleting your account permanently removes your primary data and revokes access immediately. Confirm your current password below before continuing.
           </p>
-          <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-            <label className="block text-sm">
-              Confirm current password
-              <input
-                className="input mt-2"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                maxLength={128}
-              />
-            </label>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                disabled={busy || !password}
-                className="rounded-xl border border-border px-4 py-2.5 text-xs font-medium text-accent transition hover:bg-raised/60 disabled:opacity-40"
-                onClick={() => setConfirmDisableMode('deactivate')}
-              >
-                Deactivate account
-              </button>
-              <button
-                disabled={busy || !password}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose/35 bg-rose/10 px-4 py-2.5 text-xs font-medium text-danger transition hover:bg-rose/20 disabled:opacity-40"
-                onClick={() => setConfirmDisableMode('delete')}
-              >
-                <Trash2 size={14} />
-                Delete account
-              </button>
-            </div>
+          <label className="block text-sm text-text">
+            Confirm current password
+            <input
+              className="input mt-2"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              maxLength={128}
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <button
+              type="button"
+              disabled={busy || !password}
+              className="rounded-xl border border-border px-4 py-2.5 text-xs font-medium text-accent transition hover:bg-raised/60 disabled:opacity-40"
+              onClick={() => {
+                setActiveSheet(null);
+                setConfirmDisableMode('deactivate');
+              }}
+            >
+              Deactivate account
+            </button>
+            <button
+              type="button"
+              disabled={busy || !password}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 text-xs font-medium text-danger transition hover:bg-rose-500/20 disabled:opacity-40"
+              onClick={() => {
+                setActiveSheet(null);
+                setConfirmDisableMode('delete');
+              }}
+            >
+              <Trash2 size={14} />
+              Delete account
+            </button>
           </div>
-        </section>
-      </div>
-
-      <div className="grid gap-3.5 sm:gap-4 md:grid-cols-2">
-        <FollowShanayaCard />
-        <section className="panel flex flex-col justify-between gap-3 p-4 sm:p-5">
-          <div className="space-y-1.5">
-            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-accent">
-              Service &amp; Policies
-            </p>
-            <h3 className="font-serif text-xl font-semibold text-text">
-              Legal &amp; Support
-            </h3>
-            <p className="text-xs leading-relaxed text-muted">
-              Shanaya is a private digital entertainment experience offering personalized conversations and curated visual Moments. Review our policies and support channels below.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 text-xs">
-            <Link href="/legal" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
-              Legal Center
-            </Link>
-            <Link href="/legal/terms" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
-              Terms
-            </Link>
-            <Link href="/legal/privacy" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
-              Privacy
-            </Link>
-            <Link href="/legal/refund-policy" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
-              Refund Policy
-            </Link>
-            <Link href="/legal/support" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
-              Support
-            </Link>
-            <Link href="/legal/about" className="rounded-xl border border-border bg-bg px-3 py-2 font-medium text-text hover:border-accent">
-              About Shanaya
-            </Link>
-          </div>
-        </section>
-      </div>
+        </div>
+      </Modal>
 
       <Modal
         open={confirmDisableMode !== null}
@@ -470,7 +516,7 @@ export function AccountProfile() {
         <div className="space-y-4 pt-3">
           <div className="flex items-center gap-2.5 text-rose">
             <Lock size={18} />
-            <h3 className="font-serif text-2xl text-ivory">
+            <h3 className="font-serif text-2xl text-text">
               {confirmDisableMode === 'delete' ? 'Delete account permanently?' : 'Deactivate account?'}
             </h3>
           </div>

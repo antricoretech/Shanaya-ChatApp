@@ -59,7 +59,7 @@ export function Footer() {
   }, []);
 
   return (
-    <footer className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/80 px-4 py-3 backdrop-blur-md sm:px-5">
+    <footer className="hidden md:block mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/80 px-4 py-3 backdrop-blur-md sm:px-5">
       {/* Row 1: Brand + Explore + Social */}
       <div className="flex flex-col items-center justify-between gap-2.5 lg:flex-row lg:gap-4">
         <div className="flex items-center gap-2.5">

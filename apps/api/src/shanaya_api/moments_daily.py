@@ -311,7 +311,7 @@ async def _plan_unique_moment_concept(
 async def ensure_upcoming_moment_releases(
     db: AsyncSession,
     settings: Settings,
-    count: int = 3,
+    count: int = 15,
     ref_utc: datetime | None = None,
 ) -> list[Release]:
     """Maintain `count` upcoming scheduled Release rows spaced by `moment_schedule_interval_days` at 09:00 IST."""
@@ -340,7 +340,7 @@ async def ensure_upcoming_moment_releases(
         (
             await db.scalars(
                 select(Release)
-                .where(Release.status == "scheduled")
+                .where(Release.status == "scheduled", Release.release_at >= now_utc)
                 .order_by(Release.release_at.asc(), Release.id.asc())
             )
         ).all()
@@ -524,7 +524,7 @@ async def generate_and_publish_moment_drop(
         release.hero_asset_key = asset_key
         release.updated_at = now_utc
 
-    upcoming = await ensure_upcoming_moment_releases(db, effective, count=3, ref_utc=now_utc)
+    upcoming = await ensure_upcoming_moment_releases(db, effective, count=15, ref_utc=now_utc)
     now_ist_str = now_utc.astimezone(IST).strftime("%Y-%m-%d %H:%M IST")
     await _set_setting_value(db, "moment_daily_last_run_ist", now_ist_str)
     await _set_setting_value(db, "moment_daily_last_media_id", str(media.id))
@@ -567,7 +567,8 @@ async def maybe_run_daily_moment_job(resources: Any, settings: Settings) -> dict
                     return {"status": "generated", **result}
                 except Exception as exc:
                     logger.warning("moments_daily.generation_failed: %s", exc)
+                    await ensure_upcoming_moment_releases(db, effective, count=15, ref_utc=now_utc)
                     return {"status": "error", "error": str(exc)}
 
-        upcoming = await ensure_upcoming_moment_releases(db, effective, count=3, ref_utc=now_utc)
+        upcoming = await ensure_upcoming_moment_releases(db, effective, count=15, ref_utc=now_utc)
         return {"status": "scheduled", "upcoming_count": len(upcoming)}

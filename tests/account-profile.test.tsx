@@ -51,6 +51,7 @@ describe('account profile controls', () => {
     const user = userEvent.setup();
     render(<AccountProfile />);
 
+    await user.click(await screen.findByRole('button', { name: /Personal Details/i }));
     const nameInput = await screen.findByLabelText('Display name');
     await user.clear(nameInput);
     await user.type(nameInput, 'Updated Name');
@@ -63,6 +64,8 @@ describe('account profile controls', () => {
       })
     );
 
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: /Security/i }));
     await user.type(screen.getByLabelText('Current password'), 'OldPass123!');
     await user.type(screen.getByLabelText('New password (min 8 characters)'), 'NewPass123!');
     await user.click(screen.getByRole('button', { name: 'Update password' }));
@@ -87,6 +90,7 @@ describe('account profile controls', () => {
     const user = userEvent.setup();
     render(<AccountProfile />);
 
+    await user.click(await screen.findByRole('button', { name: /Privacy/i }));
     await screen.findByRole('button', { name: 'Deactivate account' });
     await user.type(screen.getByLabelText('Confirm current password'), 'Current password 452!');
     await user.click(screen.getByRole('button', { name: 'Deactivate account' }));

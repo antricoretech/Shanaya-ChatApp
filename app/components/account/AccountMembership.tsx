@@ -96,9 +96,9 @@ export function AccountMembership() {
   const formatDate = (value: string) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' }).format(new Date(value));
   return <div className="mx-auto max-w-6xl space-y-8 pb-8">
     <div className="mx-auto max-w-2xl text-center">
-      <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--accent)]">The Shanaya Experience</p>
+      <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--accent)]">The Shanaya Experience</p>
       <h1 className="mt-2 font-serif text-4xl font-semibold text-[var(--text)] sm:text-5xl">Make more moments yours.</h1>
-      <p className="mt-3 text-xs text-[var(--muted)] sm:text-sm">Your account plan, period validity, and remaining allowances are tracked securely on the server.</p>
+      <p className="mt-3 text-sm text-[var(--muted)]">Your account plan, period validity, and remaining allowances are tracked securely on the server.</p>
     </div>
     {error && <p role="alert" className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-500 dark:text-rose-200">{error}<button className="ml-3 underline" onClick={() => void load()}>Retry</button></p>}
     {notice && <p role="status" className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-700 dark:text-emerald-200">{notice}</p>}
@@ -145,9 +145,9 @@ export function AccountMembership() {
               <span className="text-3xl font-bold">{plan.currency} {(plan.price_minor / 100).toFixed(0)}</span>
               <span className="text-xs text-[var(--muted)]"> / {plan.billing_period_days} days</span>
             </div>
-            <p className="mt-3 text-xs text-[var(--muted)]">{plan.description}</p>
+            <p className="mt-3 text-sm text-[var(--muted)]">{plan.description}</p>
             <div className="my-5 h-px bg-[var(--border)]"/>
-            <div className="flex-1 space-y-2.5 text-xs text-[var(--text)]">
+            <div className="flex-1 space-y-2.5 text-sm text-[var(--text)]">
               <div className="flex items-start gap-2.5"><Check size={15} className="shrink-0 text-[var(--accent)]"/>{plan.chat_messages_allowance} chat messages / period</div>
               <div className="flex items-start gap-2.5"><Check size={15} className="shrink-0 text-[var(--accent)]"/>{plan.image_requests_allowance} Image Requests / period</div>
               <div className="flex items-start gap-2.5"><Check size={15} className="shrink-0 text-[var(--accent)]"/>{plan.moments_allowance} Moment unlocks / period</div>
@@ -157,7 +157,7 @@ export function AccountMembership() {
             <button
               disabled={busy || (membership.recorded_plan === plan.code && membership.status === 'active' && !membership.cancel_at_period_end)}
               onClick={() => setCheckoutPlan(plan)}
-              className="mt-7 w-full rounded-full bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:opacity-45"
+              className="mt-7 min-h-[44px] w-full rounded-full bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:opacity-45"
             >
               {membership.recorded_plan === plan.code && membership.status === 'active' ? 'Current plan' : `Review & Subscribe`}
             </button>
@@ -173,15 +173,15 @@ export function AccountMembership() {
               {plan.code === 'premium' && <span className="rounded-full border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-3 py-1 text-[10px] font-semibold uppercase text-[var(--accent)]">Popular</span>}
             </div>
             <div className="mt-5 text-[var(--text)]"><span className="text-3xl font-bold">₹{plan.price_inr_example}</span><span className="text-xs text-[var(--muted)]"> / month</span></div>
-            <p className="mt-2 text-[11px] text-[var(--muted)]">Illustrative tier preview · no live payment collected</p>
+            <p className="mt-2 text-xs text-[var(--muted)]">Illustrative tier preview · no live payment collected</p>
             <div className="my-5 h-px bg-[var(--border)]"/>
-            <div className="flex-1 space-y-2.5 text-xs text-[var(--text)]">
+            <div className="flex-1 space-y-2.5 text-sm text-[var(--text)]">
               {plan.features.map(feature => <div key={feature} className="flex items-start gap-2.5"><Check size={15} className="shrink-0 text-[var(--accent)]"/>{feature}</div>)}
             </div>
             <button
               disabled={busy || (membership.recorded_plan === plan.code && membership.status === 'active' && !membership.cancel_at_period_end)}
               onClick={() => setPendingPlan(plan)}
-              className="mt-7 w-full rounded-full bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:opacity-45"
+              className="mt-7 min-h-[44px] w-full rounded-full bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-[var(--accent-ink)] transition hover:brightness-110 disabled:opacity-45"
             >
               {membership.recorded_plan === plan.code && membership.status === 'active' ? 'Current plan' : `Select ${plan.name}`}
             </button>

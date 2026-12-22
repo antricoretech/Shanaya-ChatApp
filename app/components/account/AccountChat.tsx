@@ -912,7 +912,7 @@ export function AccountChat() {
             rows={1}
             aria-label="Message Shanaya"
             placeholder={current?.archived_at ? 'Restore this conversation to write' : 'Message Shanaya…'}
-            className="scrollbar max-h-[120px] min-h-[36px] min-w-0 flex-1 resize-none bg-transparent py-2 text-[15px] leading-snug text-[var(--text)] outline-none focus:outline-none focus-visible:!outline-none placeholder:text-[var(--muted)]"
+            className="scrollbar max-h-[120px] min-h-[40px] min-w-0 flex-1 resize-none bg-transparent py-2 text-base sm:text-[15px] leading-snug text-[var(--text)] outline-none focus:outline-none focus-visible:!outline-none placeholder:text-[var(--muted)]"
             maxLength={8000}
             value={draft}
             onChange={e => setDraft(e.target.value)}
@@ -927,12 +927,12 @@ export function AccountChat() {
             disabled={!current || !!current.archived_at || historyLoading}
           />
           {activeAttempt ? (
-            <button type="button" title="Stop generation" aria-label="Stop generation" onClick={() => void stop()} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-rose/40 bg-rose/15 text-blush transition hover:bg-rose/25"><Square size={14}/></button>
+            <button type="button" title="Stop generation" aria-label="Stop generation" onClick={() => void stop()} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-rose/40 bg-rose/15 text-blush transition hover:bg-rose/25"><Square size={15}/></button>
           ) : (
-            <button aria-label="Send message" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#C77D96] to-[#a95f7a] text-[#17131E] shadow-md transition hover:brightness-110 disabled:opacity-40" disabled={!current || !!current.archived_at || !draft.trim() || busy || activeAttempt || historyLoading}><ArrowUp size={18}/></button>
+            <button aria-label="Send message" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#C77D96] to-[#a95f7a] text-[#17131E] shadow-md transition hover:brightness-110 disabled:opacity-40" disabled={!current || !!current.archived_at || !draft.trim() || busy || activeAttempt || historyLoading}><ArrowUp size={19}/></button>
           )}
         </div>
-        <div className="mt-1.5 flex flex-nowrap items-center justify-between gap-2 px-2 text-[10px] text-[var(--muted)] sm:px-3 sm:text-[11px]">
+        <div className="mt-1.5 flex flex-nowrap items-center justify-between gap-2 px-2 text-xs text-[var(--muted)] sm:px-3">
           {creditSummary ? (
             <>
               <span className="truncate">

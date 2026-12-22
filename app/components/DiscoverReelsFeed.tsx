@@ -7,14 +7,15 @@ import {
   ArrowUpRight,
   Bookmark,
   Calendar,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Copy,
   Heart,
   ImageOff,
   MessageCircle,
-  Music2,
   RefreshCw,
   Send,
   Share2,
@@ -24,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth-context';
 import { trackEvent } from '../../lib/analytics';
+import { Modal } from './Modal';
 
 export interface DiscoverFeedPost {
   id: string;
@@ -61,6 +63,37 @@ interface UpcomingReleaseItem {
 
 const SESSION_POST_KEY = 'shanaya.discover.activePostId';
 
+const DISCOVER_CTA_POOL = [
+  'Compliment me',
+  'Whisper to me',
+  'Flirt with me',
+  'Tease me',
+  'Text me now',
+  'Come say hi',
+  'Reply to me',
+  'Tell me more',
+  'Talk to me',
+  'Make me blush',
+  'Stay with me',
+  'Write to me',
+  'Pull me close',
+  'Chat with me',
+  'Catch my mood',
+  'Tell me yours',
+  'Be mine tonight',
+  'Date me here',
+] as const;
+
+function resolveDailyCtaLabel(postId: string): string {
+  const istDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+  const seed = `${istDay}:${postId}`;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return DISCOVER_CTA_POOL[hash % DISCOVER_CTA_POOL.length];
+}
+
 function DiscoverCard({
   post,
   isActive,
@@ -84,11 +117,14 @@ function DiscoverCard({
 }) {
   const [slide, setSlide] = useState(0);
   const [captionExpanded, setCaptionExpanded] = useState(false);
+  const [captionOverflow, setCaptionOverflow] = useState(false);
   const [heartBurst, setHeartBurst] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [mediaFailed, setMediaFailed] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const captionRef = useRef<HTMLParagraphElement | null>(null);
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
 
@@ -98,6 +134,17 @@ function DiscoverCard({
   useEffect(() => {
     setMediaFailed(false);
   }, [currentUrl]);
+
+  useEffect(() => {
+    const checkOverflow = () => {
+      const el = captionRef.current;
+      if (!el || captionExpanded) return;
+      setCaptionOverflow(el.scrollHeight > el.clientHeight + 1);
+    };
+    checkOverflow();
+    window.addEventListener('resize', checkOverflow);
+    return () => window.removeEventListener('resize', checkOverflow);
+  }, [post.caption, captionExpanded]);
 
   const syncPlayback = useCallback(() => {
     const visible = typeof document === 'undefined' ? true : document.visibilityState === 'visible';
@@ -136,31 +183,40 @@ function DiscoverCard({
     window.setTimeout(() => setHeartBurst(false), 650);
   };
 
-  const handleShare = async () => {
-    const shareUrl =
-      typeof window !== 'undefined'
-        ? `${window.location.origin}/discover?post=${encodeURIComponent(post.id)}`
-        : '';
-    trackEvent('discover_post_shared', { post_id: post.id, kind: post.kind });
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        await navigator.share({
-          title: `${post.title} — Shanaya`,
-          text: post.caption || 'Explore this look on Shanaya.',
-          url: shareUrl,
-        });
-        return;
-      } catch {
-        // Fallback to clipboard
-      }
-    }
+  const shareUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/discover?post=${encodeURIComponent(post.id)}`
+      : `/discover?post=${encodeURIComponent(post.id)}`;
+  const shareText = `${post.title} — Shanaya ✨`;
+
+  const handleCopyShareLink = async () => {
     if (typeof navigator !== 'undefined' && navigator.clipboard && shareUrl) {
       try {
         await navigator.clipboard.writeText(shareUrl);
         setCopied(true);
+        trackEvent('discover_post_shared', { post_id: post.id, kind: post.kind, channel: 'copy' });
         window.setTimeout(() => setCopied(false), 1800);
       } catch {}
     }
+  };
+
+  const handleNativeShare = async () => {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `${post.title} — Shanaya`,
+          text: shareText,
+          url: shareUrl,
+        });
+        trackEvent('discover_post_shared', { post_id: post.id, kind: post.kind, channel: 'native' });
+        setShareOpen(false);
+      } catch {}
+    }
+  };
+
+  const handleShare = () => {
+    trackEvent('discover_post_shared', { post_id: post.id, kind: post.kind, channel: 'open_sheet' });
+    setShareOpen(true);
   };
 
   const handleTouchStart = (e: TouchEvent<HTMLElement>) => {
@@ -191,8 +247,9 @@ function DiscoverCard({
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       aria-label={post.title}
-      className="relative h-full w-full snap-start overflow-hidden rounded-[24px] border border-[var(--border)] bg-black shadow-2xl select-none"
+      className="relative flex h-full w-full snap-start flex-col overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface)] shadow-2xl select-none"
     >
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
       {mediaFailed ? (
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[var(--surface)] p-6 text-center">
           <ImageOff size={28} className="text-[var(--muted)]" />
@@ -243,8 +300,8 @@ function DiscoverCard({
 
       {post.audio_url && isAdjacent && <audio ref={audioRef} src={post.audio_url} loop muted={muted} />}
 
-      {/* Readability gradient */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/30" />
+      {/* Subtle top-only gradient for pill legibility */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/45 to-transparent" />
 
       {/* Top controls: Sound pill + Carousel indicator */}
       <div className="absolute left-3.5 right-3.5 top-3.5 flex items-center justify-between gap-2">
@@ -294,134 +351,163 @@ function DiscoverCard({
             type="button"
             aria-label="Next slide"
             onClick={() => setSlide((slide + 1) % urls.length)}
-            className="absolute right-14 top-1/2 -translate-y-1/2 rounded-full bg-black/55 p-1.5 text-white backdrop-blur transition hover:bg-black/80"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full bg-black/55 p-1.5 text-white backdrop-blur transition hover:bg-black/80"
           >
             <ChevronRight size={18} />
           </button>
         </>
       )}
-
-      {/* Right-Side Action Rail */}
-      <div className="absolute bottom-24 right-3 flex flex-col items-center gap-3.5 text-white">
-        <button
-          type="button"
-          onClick={onLike}
-          disabled={pendingLike}
-          aria-pressed={Boolean(post.liked)}
-          aria-label={post.liked ? 'Unlike post' : 'Like post'}
-          className="flex flex-col items-center gap-1 disabled:opacity-60"
-        >
-          <span
-            className={`grid h-10 w-10 place-items-center rounded-full bg-black/55 backdrop-blur transition ${
-              post.liked ? 'scale-110 text-rose-400' : 'hover:bg-black/75'
-            }`}
-          >
-            <Heart size={20} fill={post.liked ? 'currentColor' : 'none'} />
-          </span>
-          <span className="text-[11px] font-medium drop-shadow">{post.likes}</span>
-        </button>
-
-        <Link href={chatHref} aria-label="Chat about this look" className="flex flex-col items-center gap-1">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-black/55 backdrop-blur transition hover:bg-black/75">
-            <MessageCircle size={20} />
-          </span>
-          <span className="text-[11px] font-medium drop-shadow">Chat</span>
-        </Link>
-
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={pendingSave}
-          aria-pressed={Boolean(post.saved)}
-          aria-label={post.saved ? 'Remove from saved' : 'Save post'}
-          className="flex flex-col items-center gap-1 disabled:opacity-60"
-        >
-          <span
-            className={`grid h-10 w-10 place-items-center rounded-full bg-black/55 backdrop-blur transition ${
-              post.saved ? 'text-amber-300' : 'hover:bg-black/75'
-            }`}
-          >
-            <Bookmark size={20} fill={post.saved ? 'currentColor' : 'none'} />
-          </span>
-          <span className="text-[11px] font-medium drop-shadow">{post.saved ? 'Saved' : 'Save'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => void handleShare()}
-          aria-label="Share post"
-          className="flex flex-col items-center gap-1"
-        >
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-black/55 backdrop-blur transition hover:bg-black/75">
-            <Share2 size={18} />
-          </span>
-          <span className="text-[11px] font-medium drop-shadow">{copied ? 'Copied' : 'Share'}</span>
-        </button>
-
-        {hasAudio && (
-          <button
-            type="button"
-            onClick={onToggleMute}
-            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-            className="flex flex-col items-center gap-1"
-          >
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-black/55 backdrop-blur transition hover:bg-black/75">
-              {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-            </span>
-            <span className="text-[11px] font-medium drop-shadow">{muted ? 'Muted' : 'Audio'}</span>
-          </button>
-        )}
       </div>
 
-      {/* Bottom Overlay: Shanaya Profile + Message CTA + Caption */}
-      <div className="absolute bottom-4 left-4 right-16 space-y-2 text-white">
-        <div className="flex items-center gap-2.5">
+      {/* Unobstructed Horizontal Action Bar + Caption Below Media */}
+      <div className="shrink-0 space-y-2 border-t border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[var(--text)] sm:px-3.5 sm:py-3">
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex min-w-0 items-center gap-0.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={onLike}
+              disabled={pendingLike}
+              aria-pressed={Boolean(post.liked)}
+              aria-label={post.liked ? 'Unlike post' : 'Like post'}
+              className={`inline-flex min-h-[38px] items-center gap-1 rounded-full px-1.5 py-1 text-xs font-medium transition disabled:opacity-60 sm:px-2 ${
+                post.liked ? 'text-rose-500' : 'text-[var(--text)] hover:text-[var(--accent)]'
+              }`}
+            >
+              <Heart size={19} fill={post.liked ? 'currentColor' : 'none'} />
+              <span>{post.likes}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onSave}
+              disabled={pendingSave}
+              aria-pressed={Boolean(post.saved)}
+              aria-label={post.saved ? 'Remove from saved' : 'Save post'}
+              className={`inline-flex min-h-[38px] items-center gap-1 rounded-full px-1.5 py-1 text-xs font-medium transition disabled:opacity-60 sm:px-2 ${
+                post.saved ? 'text-amber-500' : 'text-[var(--text)] hover:text-[var(--accent)]'
+              }`}
+            >
+              <Bookmark size={19} fill={post.saved ? 'currentColor' : 'none'} />
+              <span>{post.saved ? 'Saved' : 'Save'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleShare()}
+              aria-label="Share post"
+              className="inline-flex min-h-[38px] items-center gap-1 rounded-full px-1.5 py-1 text-xs font-medium text-[var(--text)] transition hover:text-[var(--accent)] sm:px-2"
+            >
+              <Share2 size={17} />
+              <span>{copied ? 'Copied' : 'Share'}</span>
+            </button>
+          </div>
+
+          <Link
+            href={chatHref}
+            className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-ink)] shadow-sm transition hover:brightness-110"
+          >
+            <MessageCircle size={13} />
+            <span>{resolveDailyCtaLabel(post.id)}</span>
+          </Link>
+        </div>
+
+        <div className="flex min-w-0 items-center gap-2.5">
           <img
             src="/shanaya-portrait.jpg"
             alt="Shanaya Mehra"
-            className="h-9 w-9 shrink-0 rounded-full border border-white/30 object-cover"
+            className="h-9 w-9 shrink-0 rounded-full object-cover object-top ring-1 ring-[var(--accent)]/40"
           />
-          <span className="text-sm font-semibold drop-shadow">Shanaya Mehra</span>
-          <Link
-            href={chatHref}
-            className="rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-semibold text-[var(--accent-ink)] shadow transition hover:brightness-110"
-          >
-            Message
-          </Link>
+          <span className="truncate text-sm font-semibold text-[var(--text)]">{post.title}</span>
         </div>
 
-        <div>
-          <h3 className="text-sm font-bold leading-snug drop-shadow">{post.title}</h3>
-          {post.caption && (
+        {post.caption && (
+          <div>
+            <p
+              ref={captionRef}
+              className={`${captionExpanded ? '' : 'line-clamp-2'} text-xs sm:text-sm leading-relaxed text-[var(--muted)]`}
+            >
+              {post.caption}
+            </p>
+            {(captionOverflow || captionExpanded) && (
+              <button
+                type="button"
+                onClick={() => setCaptionExpanded((v) => !v)}
+                className="mt-0.5 text-xs font-medium text-[var(--accent)]"
+              >
+                {captionExpanded ? 'Show less' : 'more'}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <Modal open={shareOpen} title="Share this look" onClose={() => setShareOpen(false)} className="max-w-sm p-5">
+        <div className="space-y-4 pt-2">
+          <div className="flex items-center gap-3">
+            <img
+              src={currentUrl}
+              alt={post.title}
+              className="h-12 w-12 shrink-0 rounded-xl border border-[var(--border)] object-cover object-top"
+            />
+            <div className="min-w-0">
+              <p className="truncate font-serif text-lg font-semibold text-[var(--text)]">{post.title}</p>
+              <p className="truncate text-xs text-[var(--muted)]">Share with friends</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--raised)]/60 px-3 py-2">
+            <span className="min-w-0 flex-1 truncate text-xs text-[var(--text)]">{shareUrl}</span>
             <button
               type="button"
-              onClick={() => setCaptionExpanded((v) => !v)}
-              className="mt-0.5 block text-left"
+              onClick={() => void handleCopyShareLink()}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-ink)]"
             >
-              <p className={`${captionExpanded ? '' : 'line-clamp-2'} text-xs leading-relaxed text-white/90 drop-shadow`}>
-                {post.caption}
-              </p>
-              <span className="text-[10px] font-medium text-amber-200/95">
-                {captionExpanded ? 'Show less' : 'more'}
-              </span>
+              {copied ? <Check size={13} /> : <Copy size={13} />}
+              <span>{copied ? 'Copied' : 'Copy'}</span>
             </button>
-          )}
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-white/80">
-            <Music2 size={12} className="shrink-0" />
-            <span className="truncate">{post.audio_label || 'Original audio · Shanaya Mehra'}</span>
           </div>
-          <Link
-            href={`/chat?prompt=${encodeURIComponent(`Love this look! ${post.chat_prompt || post.title}`)}`}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/25 bg-black/50 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur transition hover:bg-black/75"
-          >
-            <Sparkles size={11} className="text-amber-200" />
-            <span>React</span>
-          </Link>
+
+          <div className="grid grid-cols-2 gap-2 text-xs font-medium">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('discover_post_shared', { post_id: post.id, kind: post.kind, channel: 'whatsapp' })}
+              className="flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)] transition hover:border-[var(--accent)]"
+            >
+              <span>WhatsApp</span>
+            </a>
+            <a
+              href={`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('discover_post_shared', { post_id: post.id, kind: post.kind, channel: 'telegram' })}
+              className="flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)] transition hover:border-[var(--accent)]"
+            >
+              <span>Telegram</span>
+            </a>
+            <a
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('discover_post_shared', { post_id: post.id, kind: post.kind, channel: 'x' })}
+              className="flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)] transition hover:border-[var(--accent)]"
+            >
+              <span>X / Twitter</span>
+            </a>
+            {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+              <button
+                type="button"
+                onClick={() => void handleNativeShare()}
+                className="flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)] transition hover:border-[var(--accent)]"
+              >
+                <Share2 size={14} />
+                <span>More apps</span>
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      </Modal>
     </article>
   );
 }
@@ -464,10 +550,16 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
   }, [fetchFeed, user?.id]);
 
   useEffect(() => {
+    if (!authNotice) return;
+    const timer = window.setTimeout(() => setAuthNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [authNotice]);
+
+  useEffect(() => {
     let active = true;
     Promise.all([
       transport.request<RelatedMomentItem[]>('/media/public').catch(() => []),
-      transport.request<{ items: UpcomingReleaseItem[] }>('/releases').catch(() => ({ items: [] })),
+      transport.request<{ items: UpcomingReleaseItem[] }>('/releases?upcoming_only=true').catch(() => ({ items: [] })),
     ]).then(([mediaItems, relPage]) => {
       if (!active) return;
       setRelatedMoments((mediaItems ?? []).slice(0, 3));
@@ -688,7 +780,7 @@ export function DiscoverReelsFeed({ authenticated: authenticatedProp }: { authen
                 setActiveSlide(Math.round(el.scrollTop / el.clientHeight));
               }
             }}
-            className="scrollbar touch-pan-y h-[calc(100dvh-13.5rem)] min-h-[440px] max-h-[760px] w-full max-w-[430px] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-[24px] pr-0.5 md:h-[calc(100dvh-12rem)]"
+            className="no-scrollbar touch-pan-y h-[calc(100dvh-13.5rem)] min-h-[440px] max-h-[760px] w-full max-w-[430px] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-[24px] md:h-[calc(100dvh-12rem)]"
           >
             {loading ? (
               <div className="flex h-full flex-col items-center justify-center gap-3 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">

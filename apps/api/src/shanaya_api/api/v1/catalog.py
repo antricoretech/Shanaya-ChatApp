@@ -746,8 +746,13 @@ async def unsave_discover_post(post_id: str, request: Request, identity=Depends(
 
 @router.get("/releases", response_model=ReleasePage)
 async def list_releases(request: Request, category: str | None = Query(default=None, max_length=60),
-                        search: str | None = Query(default=None, max_length=80), identity=Depends(current_identity)):
-    query = select(Release).where(Release.status.in_(("scheduled", "published")))
+                        search: str | None = Query(default=None, max_length=80),
+                        upcoming_only: bool = Query(default=False), identity=Depends(current_identity)):
+    query = select(Release).where(
+        Release.status == "scheduled" if upcoming_only else Release.status.in_(("scheduled", "published"))
+    )
+    if upcoming_only:
+        query = query.where(Release.release_at >= utcnow())
     if category:
         query = query.where(Release.category == category)
     if search:
@@ -832,7 +837,7 @@ async def dashboard(request: Request, identity=Depends(authenticated)):
     async with request.app.state.resources.sessions() as db:
         conversations = (await db.scalars(select(Conversation).where(Conversation.owner_id == identity.user_id,
             Conversation.archived_at.is_(None)).order_by(Conversation.updated_at.desc()).limit(5))).all()
-        releases = (await db.scalars(select(Release).where(Release.status.in_(("scheduled", "published")),
+        releases = (await db.scalars(select(Release).where(Release.status == "scheduled",
             Release.release_at >= utcnow()).order_by(Release.release_at).limit(3))).all()
         media = (await db.scalars(select(CatalogMedia).where(CatalogMedia.status == "published")
                                   .order_by(CatalogMedia.created_at.desc()).limit(3))).all()

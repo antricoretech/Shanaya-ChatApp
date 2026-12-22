@@ -1283,13 +1283,13 @@ async def get_daily_moments_status(
         schedule_time_ist = str(getattr(effective, "moment_schedule_time_ist", "09:00") or "09:00")
         interval_days = int(getattr(effective, "moment_schedule_interval_days", 1) or 1)
         last_run = await _get_setting_value(db, effective, "moment_daily_last_run_ist", None)
-        upcoming = await ensure_upcoming_moment_releases(db, effective, count=3) if enabled else list(
+        upcoming = await ensure_upcoming_moment_releases(db, effective, count=15) if enabled else list(
             (
                 await db.scalars(
                     select(Release)
-                    .where(Release.status == "scheduled")
+                    .where(Release.status == "scheduled", Release.release_at >= utcnow())
                     .order_by(Release.release_at.asc(), Release.id.asc())
-                    .limit(3)
+                    .limit(15)
                 )
             ).all()
         )

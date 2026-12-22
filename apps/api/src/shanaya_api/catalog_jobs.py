@@ -1,6 +1,6 @@
 """Durable reminder scheduling; SMTP delivery remains on the encrypted outbox."""
 import logging
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from shanaya_api.auth.email import queue_email
 from shanaya_api.core.settings import Settings
@@ -13,9 +13,17 @@ async def schedule_release_reminders(resources, settings: Settings, *, batch_siz
     queued = 0
     for _ in range(min(max(1, batch_size), 100)):
         async with resources.sessions() as db, db.begin():
-            reminder = await db.scalar(select(ReleaseReminder).where(
-                ReleaseReminder.status == "pending", ReleaseReminder.due_at <= utcnow()
-            ).order_by(ReleaseReminder.due_at, ReleaseReminder.id).with_for_update(skip_locked=True).limit(1))
+            reminder = await db.scalar(
+                select(ReleaseReminder)
+                .join(Release, Release.id == ReleaseReminder.release_id)
+                .where(
+                    ReleaseReminder.status == "pending",
+                    or_(ReleaseReminder.due_at <= utcnow(), Release.status == "published"),
+                )
+                .order_by(ReleaseReminder.due_at, ReleaseReminder.id)
+                .with_for_update(skip_locked=True)
+                .limit(1)
+            )
             if reminder is None:
                 break
             user = await db.get(User, reminder.owner_id)

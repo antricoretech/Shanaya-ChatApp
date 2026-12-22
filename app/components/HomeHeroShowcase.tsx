@@ -84,16 +84,16 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
         {/* Left on desktop, Second on mobile: Editorial Copy + Primary Actions */}
         <div className="order-2 min-w-0 space-y-2.5 sm:space-y-3.5 md:order-1 xl:order-2 min-[1380px]:order-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/80 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] font-medium text-text">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/80 px-3 py-1 text-xs font-medium text-text">
               <Sparkles size={12} className="text-accent" />
               {personaProfile.city} · Resort Wear Designer
             </span>
-            <span className="hidden sm:inline-block rounded-full border border-border bg-surface/70 px-3 py-1 text-[11px] font-medium text-accent">
+            <span className="hidden sm:inline-block rounded-full border border-border bg-surface/70 px-3 py-1 text-xs font-medium text-accent">
               {badgeText}
             </span>
           </div>
 
-          <h2 className="font-serif text-[28px] leading-[1.06] text-text sm:text-4xl xl:text-[44px]">
+          <h2 className="font-serif text-[30px] leading-[1.06] text-text sm:text-4xl xl:text-[44px]">
             Your private world,
             <br />
             <em className="text-accent">
@@ -101,15 +101,15 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
             </em>
           </h2>
 
-          <p className="max-w-md text-xs leading-5 text-muted sm:text-sm sm:leading-6">
+          <p className="max-w-md text-sm leading-relaxed text-muted sm:text-base">
             {greetingLine} &ldquo;{personaProfile.tagline}&rdquo; — {personaProfile.display_name}, {personaProfile.age}.
           </p>
 
           <div className="grid grid-cols-2 gap-2.5 pt-0.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-            <Link href="/chat" className="btn btn-primary inline-flex min-h-[44px] items-center justify-center gap-1.5 !px-3.5 !py-2.5 text-xs font-semibold sm:!px-5 sm:!py-3 sm:text-sm">
+            <Link href="/chat" className="btn btn-primary inline-flex min-h-[44px] items-center justify-center gap-1.5 !px-4 !py-2.5 text-sm font-semibold sm:!px-5 sm:!py-3">
               {ctaLabel} <ArrowRight size={15} />
             </Link>
-            <Link href="/moments" className="btn btn-outline inline-flex min-h-[44px] items-center justify-center gap-1.5 !px-3.5 !py-2.5 text-xs font-semibold sm:!px-5 sm:!py-3 sm:text-sm">
+            <Link href="/moments" className="btn btn-outline inline-flex min-h-[44px] items-center justify-center gap-1.5 !px-4 !py-2.5 text-sm font-semibold sm:!px-5 sm:!py-3">
               <Sparkles size={14} /> Moments
             </Link>
           </div>
@@ -161,15 +161,15 @@ export function HomeHeroShowcase({ badgeText, greetingLine, ctaLabel }: HomeHero
                   />
                   <div className="flex items-center justify-between gap-1.5 px-1.5 py-1.5 sm:px-2 sm:py-2">
                     <div className="min-w-0">
-                      <p className="truncate font-serif text-[13px] font-semibold leading-tight text-text sm:text-base">
+                      <p className="truncate font-serif text-sm font-semibold leading-tight text-text sm:text-base">
                         {card.title}
                       </p>
-                      <p className="mt-0.5 truncate text-[10px] text-muted">{card.subtitle}</p>
+                      <p className="mt-0.5 truncate text-xs text-muted">{card.subtitle}</p>
                     </div>
                     {isActive && (
                       <Link
                         href={`/chat?prompt=${encodeURIComponent(card.prompt)}`}
-                        className="shrink-0 rounded-full bg-selected px-2 py-1 text-[10px] font-semibold text-accent transition hover:bg-accent hover:text-on-accent sm:px-2.5"
+                        className="shrink-0 rounded-full bg-selected px-2.5 py-1 text-xs font-semibold text-accent transition hover:bg-accent hover:text-on-accent"
                       >
                         Chat →
                       </Link>

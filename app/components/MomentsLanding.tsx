@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
   Bell,
@@ -18,6 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth-context';
+import { useShanaya } from '../../lib/app-context';
 import { MomentMediaItem, MomentMediaViewer } from './MomentMediaViewer';
 
 export interface MomentCollectionSummary {
@@ -48,10 +50,13 @@ interface ReleaseItem {
 const MOMENTS_SCROLL_KEY = 'shanaya.moments.scrollY';
 
 export function MomentsLanding() {
+  const router = useRouter();
   const { user, transport } = useAuth();
+  const { showToast } = useShanaya();
   const [collections, setCollections] = useState<MomentCollectionSummary[]>([]);
   const [latest, setLatest] = useState<MomentMediaItem[]>([]);
   const [releases, setReleases] = useState<ReleaseItem[]>([]);
+  const [reminderBusyId, setReminderBusyId] = useState<string | null>(null);
   const [kindFilter, setKindFilter] = useState<'all' | 'photo' | 'video'>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +71,7 @@ export function MomentsLanding() {
       const [cols, latestPage, relPage] = await Promise.all([
         transport.request<MomentCollectionSummary[]>('/moments/collections'),
         transport.request<{ items: MomentMediaItem[] }>(`/moments/latest?limit=24${kindQuery}`),
-        transport.request<{ items: ReleaseItem[] }>('/releases').catch(() => ({ items: [] })),
+        transport.request<{ items: ReleaseItem[] }>('/releases?upcoming_only=true').catch(() => ({ items: [] })),
       ]);
       setCollections(cols ?? []);
       setLatest(latestPage?.items ?? []);
@@ -122,6 +127,29 @@ export function MomentsLanding() {
     setLatest((prev) => prev.map((m) => (m.id === mediaId ? { ...m, is_unlocked: true } : m)));
   };
 
+  const handleToggleReleaseReminder = async (rel: ReleaseItem) => {
+    if (!user) {
+      showToast('Sign in to get an email notification when this Moment rolls out.');
+      router.push('/sign-in');
+      return;
+    }
+    if (reminderBusyId === rel.id) return;
+    const nextReminded = !Boolean(rel.reminded);
+    setReminderBusyId(rel.id);
+    setReleases((prev) => prev.map((item) => (item.id === rel.id ? { ...item, reminded: nextReminded } : item)));
+    try {
+      await transport.request(`/releases/${rel.id}/reminder`, {
+        method: nextReminded ? 'POST' : 'DELETE',
+      });
+      showToast(nextReminded ? 'Reminder saved! We will notify you when this Moment rolls out.' : 'Reminder removed.');
+    } catch {
+      setReleases((prev) => prev.map((item) => (item.id === rel.id ? { ...item, reminded: rel.reminded } : item)));
+      showToast('Could not update reminder right now.');
+    } finally {
+      setReminderBusyId(null);
+    }
+  };
+
   const featuredCollection = collections.find((c) => c.featured) ?? collections[0] ?? null;
   const shelfCollections = collections.filter((c) => !featuredCollection || c.id !== featuredCollection.id);
 
@@ -130,13 +158,13 @@ export function MomentsLanding() {
       {/* Compact Editorial Header + Search & Library Entry */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--accent)]">
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--accent)]">
             Curated Gallery
           </p>
           <h1 className="font-serif text-3xl font-semibold text-[var(--text)] sm:text-4xl">
             Moments
           </h1>
-          <p className="text-xs text-[var(--muted)]">
+          <p className="text-sm text-[var(--muted)]">
             Editorial photo &amp; video collections from Shanaya&apos;s world.
           </p>
         </div>
@@ -145,15 +173,15 @@ export function MomentsLanding() {
           <Link
             href="/moments/search"
             onClick={rememberScroll}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-medium text-[var(--text)] shadow-sm transition hover:border-[var(--accent)]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs sm:text-sm font-medium text-[var(--text)] shadow-sm transition hover:border-[var(--accent)]"
           >
-            <Search size={14} className="text-[var(--accent)]" />
+            <Search size={15} className="text-[var(--accent)]" />
             <span>Search</span>
           </Link>
           <Link
             href="/moments/library"
             onClick={rememberScroll}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-ink)] shadow-sm transition hover:brightness-110"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--accent-ink)] shadow-sm transition hover:brightness-110"
           >
             <Bookmark size={14} />
             <span>My Library</span>
@@ -225,24 +253,24 @@ export function MomentsLanding() {
                       <FolderHeart size={36} />
                     </div>
                   )}
-                  <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-[#17131E]/75 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-200 backdrop-blur-sm">
-                    <Sparkles size={11} />
+                  <span className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-[#17131E]/75 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-amber-200 backdrop-blur-sm">
+                    <Sparkles size={12} />
                     <span>Featured Collection</span>
                   </span>
                 </div>
 
                 <div className="flex flex-col justify-between gap-4 p-5 sm:p-6 lg:p-7">
                   <div className="space-y-2.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">
                       Curated Vault &middot; Editorial Drop
                     </p>
                     <h2 className="font-serif text-2xl font-semibold text-[var(--text)] sm:text-3xl">
                       {featuredCollection.title}
                     </h2>
-                    <p className="text-xs leading-relaxed text-[var(--muted)] sm:text-sm">
+                    <p className="text-sm leading-relaxed text-[var(--muted)]">
                       {featuredCollection.description}
                     </p>
-                    <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-medium text-[var(--text)]">
+                    <div className="flex flex-wrap items-center gap-2 pt-1 text-xs font-medium text-[var(--text)]">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)]/70 px-3 py-1">
                         <ImageIcon size={12} className="text-[var(--accent)]" />
                         {featuredCollection.photo_count} photos
@@ -259,7 +287,7 @@ export function MomentsLanding() {
 
                   {latest.length > 0 && (
                     <div className="space-y-1.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
                         Latest highlights
                       </p>
                       <div className="grid grid-cols-3 gap-2">
@@ -342,8 +370,8 @@ export function MomentsLanding() {
                         </h3>
                         <ArrowRight size={14} className="shrink-0 text-[var(--accent)] transition group-hover:translate-x-0.5" />
                       </div>
-                      <p className="line-clamp-2 text-xs text-[var(--muted)]">{col.description}</p>
-                      <p className="pt-1 text-[11px] font-medium text-[var(--muted)]">
+                      <p className="line-clamp-2 text-sm text-[var(--muted)]">{col.description}</p>
+                      <p className="pt-1 text-xs font-medium text-[var(--muted)]">
                         {col.photo_count} photos · {col.video_count} videos
                       </p>
                     </div>
@@ -416,13 +444,13 @@ export function MomentsLanding() {
                         />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/25" />
 
-                        <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-white backdrop-blur">
-                          {item.kind === 'video' ? <Film size={10} /> : <ImageIcon size={10} />}
+                        <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-medium uppercase tracking-wider text-white backdrop-blur">
+                          {item.kind === 'video' ? <Film size={11} /> : <ImageIcon size={11} />}
                           <span>{item.kind === 'video' ? item.duration || 'Video' : 'Photo'}</span>
                         </span>
 
                         {!unlocked && (
-                          <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-medium text-amber-200 backdrop-blur">
+                          <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-xs font-medium text-amber-200 backdrop-blur">
                             {(item.credit_price ?? 0) > 0 ? (
                               <>
                                 <Coins size={10} />
@@ -467,8 +495,10 @@ export function MomentsLanding() {
 
           {/* Upcoming Scheduled Releases */}
           {(() => {
-            const scheduledReleases = releases.filter((r) => r.status === 'scheduled');
-            const upcomingList = (scheduledReleases.length > 0 ? scheduledReleases : releases).slice(0, 3);
+            const nowMs = Date.now();
+            const upcomingList = releases
+              .filter((r) => r.status !== 'published' && new Date(r.release_at).getTime() >= nowMs)
+              .slice(0, 3);
             if (upcomingList.length === 0) return null;
             return (
               <section className="space-y-3">
@@ -490,7 +520,21 @@ export function MomentsLanding() {
                           </span>
                         </p>
                       </div>
-                      <Bell size={16} className="shrink-0 text-[var(--accent)]" />
+                      <button
+                        type="button"
+                        disabled={reminderBusyId === rel.id}
+                        aria-label={rel.reminded ? `Remove reminder for ${rel.title}` : `Remind me when ${rel.title} rolls out`}
+                        aria-pressed={Boolean(rel.reminded)}
+                        title={user ? (rel.reminded ? 'Reminder saved — click to remove' : 'Notify me when this Moment rolls out') : 'Sign in to set release reminder'}
+                        onClick={() => void handleToggleReleaseReminder(rel)}
+                        className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border transition ${
+                          rel.reminded
+                            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                            : 'border-[var(--border)] bg-[var(--raised)] text-[var(--accent)] hover:border-[var(--accent)]'
+                        }`}
+                      >
+                        <Bell size={15} fill={rel.reminded ? 'currentColor' : 'none'} />
+                      </button>
                     </div>
                   ))}
                 </div>

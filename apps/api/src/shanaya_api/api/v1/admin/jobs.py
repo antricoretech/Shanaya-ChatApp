@@ -92,7 +92,7 @@ async def list_jobs(request: Request, admin: AdminIdentity = Depends(require_adm
             and getattr(effective, "ai_gen_moments_enabled", True)
         )
         if moment_enabled:
-            upcoming_releases = await ensure_upcoming_moment_releases(db, effective, count=3)
+            upcoming_releases = await ensure_upcoming_moment_releases(db, effective, count=15)
         else:
             upcoming_releases = (
                 await db.scalars(

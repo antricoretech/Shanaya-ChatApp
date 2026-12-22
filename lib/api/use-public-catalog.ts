@@ -39,7 +39,7 @@ export function usePublicCatalog() {
     const load = async () => {
       const [mediaRes, releaseRes] = await Promise.allSettled([
         fetch('/api/v1/media/public', { cache: 'no-store' }),
-        fetch('/api/v1/releases', { cache: 'no-store' }),
+        fetch('/api/v1/releases?upcoming_only=true', { cache: 'no-store' }),
       ]);
       if (!active) return;
 
