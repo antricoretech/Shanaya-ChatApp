@@ -102,8 +102,17 @@ class OpenAICompatibleAdapter:
             }
             return self._status
         try:
+            probe_headers = None
+            probe_url = "models"
+            if self.owns_client:
+                from shanaya_api.inference.key_pool import get_ordered_llm_candidates
+
+                cands = get_ordered_llm_candidates(self.settings)
+                if cands:
+                    probe_headers = {"Authorization": f"Bearer {cands[0].api_key}"}
+                    probe_url = f"{cands[0].base_url.rstrip('/')}/models"
             async with asyncio.timeout(self.settings.llm_connect_seconds + 2):
-                response = await self.http().get("models")
+                response = await self.http().get(probe_url, headers=probe_headers)
                 response.raise_for_status()
                 found = any(
                     row.get("id") == self.profile.model_key
@@ -201,7 +210,7 @@ class OpenAICompatibleAdapter:
 
         watcher = asyncio.create_task(interrupt())
         try:
-            if self.client is not None:
+            if not self.owns_client:
                 async for event in self._stream(request, cancellation, timings):
                     yield event
                 return
