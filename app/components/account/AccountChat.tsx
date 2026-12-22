@@ -9,6 +9,7 @@ import type { CreditSummary } from '../../../lib/api/credits-client';
 import { CHAT_STARTERS, type ChatStarter } from '../../../lib/chat-starters';
 import { usePersonaProfile } from '../../../lib/use-persona-profile';
 import { getDynamicLiveStatus, isLikelyPhotoRequest } from '../../../lib/live-status';
+import { detectConversationLanguage, pickNextImagePrompt, pickQuickReplies } from '../../../lib/chat-prompt-pools';
 
 const PORTRAIT_LOOKS = [
   { src: '/shanaya-portrait.jpg', label: 'Studio Portrait' },
@@ -124,6 +125,7 @@ export function AccountChat() {
   const [pacingHold, setPacingHold] = useState(false);
   const [showJumpToBottom, setShowJumpToBottom] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [chipSeed, setChipSeed] = useState(0);
   const [creditSummary, setCreditSummary] = useState<CreditSummary | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   useEffect(() => {
@@ -1002,18 +1004,16 @@ export function AccountChat() {
       )}
 
       <form onSubmit={send} className="relative mx-auto w-full max-w-3xl px-3.5 py-2 sm:px-5 sm:py-2.5">
-        {/* Quick-Reply Suggestion Chips (Active Thread) */}
+        {/* Rotating Romantic & Intimate Quick-Reply Chips (Active Thread) */}
         {current && messages.length > 0 && !activeAttempt && !busy && !current.archived_at && (
           <div className="mb-2 flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
-            {[
-              { label: 'Tell me more', prompt: 'Tell me more about that' },
-              { label: 'Request photo', prompt: 'Send me a candid photo of yourself right now' },
-            ].map((chip) => (
+            {pickQuickReplies(messages.length + chipSeed, 8, detectConversationLanguage(messages)).map((chip) => (
               <button
                 key={chip.label}
                 type="button"
                 onClick={() => {
                   setDraft(chip.prompt);
+                  setChipSeed((s) => s + 1);
                   composerRef.current?.focus();
                 }}
                 className="shrink-0 rounded-full border border-border bg-raised/70 px-3 py-1 text-[11px] font-medium text-[var(--color-text)] transition hover:border-[#C77D96]/60 hover:bg-raised"
@@ -1031,9 +1031,7 @@ export function AccountChat() {
             aria-label="Request photo"
             disabled={!current || !!current.archived_at || historyLoading}
             onClick={() => {
-              if (!draft.trim()) {
-                setDraft('Send me a candid photo of yourself right now');
-              }
+              setDraft((prev) => pickNextImagePrompt(prev));
               composerRef.current?.focus();
             }}
             className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#C77D96]/45 bg-[#C77D96]/10 text-[#C77D96] transition hover:bg-[#C77D96]/20 disabled:opacity-40"
