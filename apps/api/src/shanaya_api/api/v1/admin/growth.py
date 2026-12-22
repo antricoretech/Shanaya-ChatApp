@@ -71,7 +71,7 @@ async def update_admin_growth_config(
     updates = body.model_dump(exclude_none=True)
     async with request.app.state.resources.sessions() as db:
         async with db.begin():
-            cfg = await save_referral_config(db, updates, admin.id)
+            cfg = await save_referral_config(db, updates, admin.admin_id)
             await log_admin_action(
                 db,
                 admin=admin,

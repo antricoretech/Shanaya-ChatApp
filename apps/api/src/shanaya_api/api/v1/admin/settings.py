@@ -454,7 +454,7 @@ async def update_feature_flags(
                 session.add(row)
             row.value_json = updated
             row.updated_at = utcnow()
-            row.updated_by_admin_id = admin.id
+            row.updated_by_admin_id = admin.admin_id
             await log_admin_action(
                 session,
                 admin=admin,
@@ -540,7 +540,7 @@ async def create_llm_account(
                 enabled=body.enabled,
             )
             raw.append(new_acc)
-            await save_llm_pool_to_db(session, settings, raw, admin.id)
+            await save_llm_pool_to_db(session, settings, raw, admin.admin_id)
             await log_admin_action(
                 session,
                 admin=admin,
@@ -590,7 +590,7 @@ async def update_llm_account(
                 target["encrypted_key"] = encrypt_secret(settings, body.api_key.strip())
                 target["masked_key"] = mask_secret(body.api_key.strip())
                 clear_account_cooldown(account_id)
-            await save_llm_pool_to_db(session, settings, raw, admin.id)
+            await save_llm_pool_to_db(session, settings, raw, admin.admin_id)
             await log_admin_action(
                 session,
                 admin=admin,
@@ -625,7 +625,7 @@ async def set_default_llm_account(
             for a in raw:
                 a["is_default"] = str(a.get("id")) == account_id
             target["enabled"] = True
-            await save_llm_pool_to_db(session, settings, raw, admin.id)
+            await save_llm_pool_to_db(session, settings, raw, admin.admin_id)
             await log_admin_action(
                 session,
                 admin=admin,
@@ -697,7 +697,7 @@ async def delete_llm_account(
             raw = [a for a in await load_llm_pool_from_db(session, settings) if str(a.get("id")) != account_id]
             if raw and not any(a.get("is_default") for a in raw):
                 raw[0]["is_default"] = True
-            await save_llm_pool_to_db(session, settings, raw, admin.id)
+            await save_llm_pool_to_db(session, settings, raw, admin.admin_id)
             clear_account_cooldown(account_id)
             await log_admin_action(
                 session,
@@ -771,7 +771,7 @@ async def update_image_master_prompts(
     updates = body.model_dump()
     async with request.app.state.resources.sessions() as session:
         async with session.begin():
-            cfg = await save_image_prompts_to_db(session, updates, admin.id)
+            cfg = await save_image_prompts_to_db(session, updates, admin.admin_id)
             await log_admin_action(
                 session,
                 admin=admin,
@@ -796,7 +796,7 @@ async def reset_image_master_prompts(
 
     async with request.app.state.resources.sessions() as session:
         async with session.begin():
-            cfg = await save_image_prompts_to_db(session, DEFAULT_IMAGE_MASTER_PROMPTS, admin.id)
+            cfg = await save_image_prompts_to_db(session, DEFAULT_IMAGE_MASTER_PROMPTS, admin.admin_id)
             await log_admin_action(
                 session,
                 admin=admin,
