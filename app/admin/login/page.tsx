@@ -242,7 +242,7 @@ export default function AdminLoginPage() {
         )}
 
         <div className="mt-7 border-t border-[#EEE6EC] pt-4 text-center text-[11px] text-[#7D6B80]">
-          Provisioned via <code className="text-blush">python scripts/admin_cli.py provision</code>
+          Authorized operators only · Protected by MFA &amp; RBAC
         </div>
       </div>
     </div>
