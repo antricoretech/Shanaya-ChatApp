@@ -43,7 +43,8 @@ async def list_jobs(request: Request, admin: AdminIdentity = Depends(require_adm
         interval_hours = int(getattr(effective, "discover_daily_interval_hours", 6) or 6)
         start_time_ist = str(getattr(effective, "discover_daily_start_time_ist", "00:15") or "00:15")
         slots = compute_daily_ist_slots(start_time_ist, posts_per_day, interval_hours, ref_ist=now_ist)
-        completed_raw = getattr(effective, "discover_daily_completed_slots_ist", [])
+        completed_raw = await _get_setting_value(db, effective, "discover_daily_completed_slots_ist", [])
+        last_run_ist = str((await _get_setting_value(db, effective, "discover_daily_last_run_ist", "")) or "")
         completed_set = {str(item) for item in (completed_raw if isinstance(completed_raw, list) else [])}
         completed_today = [item for item in completed_set if item.startswith(f"{today_ist}#")]
 
@@ -123,7 +124,7 @@ async def list_jobs(request: Request, admin: AdminIdentity = Depends(require_adm
                 "posts_per_day": posts_per_day,
                 "interval_hours": interval_hours,
                 "start_time_ist": start_time_ist,
-                "last_run_ist": str(getattr(effective, "discover_daily_last_run_ist", "") or ""),
+                "last_run_ist": last_run_ist,
                 "completed_slots_today": completed_today,
                 "slots_ist": [s.strftime("%I:%M %p IST") for s in slots],
                 "slots_timeline": discover_slots_timeline,
