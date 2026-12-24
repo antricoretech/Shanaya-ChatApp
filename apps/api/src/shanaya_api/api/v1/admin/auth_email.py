@@ -530,7 +530,9 @@ async def patch_auth_settings(
             category = spec.category if spec else "auth"
             row = await db.get(AppRuntimeSetting, key)
             if row:
-                row.value_text = str(val).lower() if isinstance(val, bool) else str(val)
+                row.value_json = {"value": val}
+                row.encrypted_value = None
+                row.is_secret = False
                 row.updated_at = now
                 row.updated_by_admin_id = admin.admin_id
             else:
@@ -538,7 +540,7 @@ async def patch_auth_settings(
                     AppRuntimeSetting(
                         key=key,
                         category=category,
-                        value_text=str(val).lower() if isinstance(val, bool) else str(val),
+                        value_json={"value": val},
                         is_secret=False,
                         updated_at=now,
                         updated_by_admin_id=admin.admin_id,
@@ -713,7 +715,8 @@ async def update_smtp_config(
                 enc = encrypt_secret(base_settings, str(val))
                 row = await db.get(AppRuntimeSetting, "smtp_password")
                 if row:
-                    row.value_text = enc
+                    row.value_json = {}
+                    row.encrypted_value = enc
                     row.is_secret = True
                     row.updated_at = now
                     row.updated_by_admin_id = admin.admin_id
@@ -722,7 +725,8 @@ async def update_smtp_config(
                         AppRuntimeSetting(
                             key="smtp_password",
                             category="email",
-                            value_text=enc,
+                            value_json={},
+                            encrypted_value=enc,
                             is_secret=True,
                             updated_at=now,
                             updated_by_admin_id=admin.admin_id,
@@ -733,7 +737,9 @@ async def update_smtp_config(
             setting_key = key_map[field_name]
             row = await db.get(AppRuntimeSetting, setting_key)
             if row:
-                row.value_text = str(val)
+                row.value_json = {"value": val}
+                row.encrypted_value = None
+                row.is_secret = False
                 row.updated_at = now
                 row.updated_by_admin_id = admin.admin_id
             else:
@@ -741,7 +747,7 @@ async def update_smtp_config(
                     AppRuntimeSetting(
                         key=setting_key,
                         category="email",
-                        value_text=str(val),
+                        value_json={"value": val},
                         is_secret=False,
                         updated_at=now,
                         updated_by_admin_id=admin.admin_id,
@@ -749,10 +755,12 @@ async def update_smtp_config(
                 )
 
         if "encryption" in payload:
-            stls_val = "true" if payload["encryption"] == "starttls" else "false"
+            stls_val = payload["encryption"] == "starttls"
             stls_row = await db.get(AppRuntimeSetting, "smtp_start_tls")
             if stls_row:
-                stls_row.value_text = stls_val
+                stls_row.value_json = {"value": stls_val}
+                stls_row.encrypted_value = None
+                stls_row.is_secret = False
                 stls_row.updated_at = now
                 stls_row.updated_by_admin_id = admin.admin_id
             else:
@@ -760,7 +768,7 @@ async def update_smtp_config(
                     AppRuntimeSetting(
                         key="smtp_start_tls",
                         category="email",
-                        value_text=stls_val,
+                        value_json={"value": stls_val},
                         is_secret=False,
                         updated_at=now,
                         updated_by_admin_id=admin.admin_id,
