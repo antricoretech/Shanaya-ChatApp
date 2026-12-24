@@ -324,10 +324,16 @@ export default function AdminOfferWallPage() {
                 <label className="text-[11px] text-[#7A6B7D]">Starts At<input type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} className="mt-1 w-full px-2 py-1.5 rounded-xl border border-[#e5ddd5] text-xs text-[#3D2430]" /></label>
                 <label className="text-[11px] text-[#7A6B7D]">Ends At<input type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} className="mt-1 w-full px-2 py-1.5 rounded-xl border border-[#e5ddd5] text-xs text-[#3D2430]" /></label>
               </div>
-              <label className="flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-[#d8cbbd] text-xs text-[#5E4F61] cursor-pointer hover:bg-[#FAF7F4]">
-                <Upload size={14} /> {uploading ? 'Uploading…' : 'Upload Campaign Creative (PNG/JPG/WEBP)'}
-                <input type="file" accept=".png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleUpload(f); }} />
-              </label>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-[#7A6B7D]">
+                  <span className="font-medium text-[#3D2430]">Banner Image</span>
+                  <span>Recommended: 1200×600 or 800×800 px</span>
+                </div>
+                <label className="flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed border-[#d8cbbd] text-xs text-[#5E4F61] cursor-pointer hover:bg-[#FAF7F4]">
+                  <Upload size={14} /> {uploading ? 'Uploading…' : 'Upload Campaign Creative (PNG/JPG/WEBP)'}
+                  <input type="file" accept=".png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleUpload(f); }} />
+                </label>
+              </div>
               <button type="submit" disabled={saving} className="w-full py-2.5 rounded-xl bg-[#8F3557] text-white text-xs font-semibold hover:bg-[#7A2B49] disabled:opacity-50">
                 {saving ? 'Saving…' : editingId ? 'Save Changes' : 'Create Campaign'}
               </button>
@@ -343,7 +349,7 @@ export default function AdminOfferWallPage() {
                 </div>
               </div>
               <div className={`mx-auto rounded-2xl bg-[#17131E] text-[#F2EDE9] border border-[#35253F] overflow-hidden shadow-lg ${previewMode === 'mobile' ? 'w-64' : 'w-full'}`}>
-                {form.creative_url && <img src={form.creative_url} alt="Preview" className="w-full h-36 object-cover" />}
+                {form.creative_url && <img src={form.creative_url} alt="Preview" className="w-full h-auto max-h-60 object-contain bg-[#17131E]" />}
                 <div className="p-4 space-y-2">
                   {form.badge_text && <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#D5AE78]/20 text-[#D5AE78]">{form.badge_text}</span>}
                   <h3 className="font-serif text-lg font-semibold">{form.title || 'Offer Title'}</h3>

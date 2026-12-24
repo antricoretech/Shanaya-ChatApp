@@ -161,7 +161,7 @@ async def track_promotion_event(body: PromotionEventInput, request: Request):
 async def serve_promotion_media(filename: str, request: Request):
     if "/" in filename or "\\" in filename or ".." in filename:
         raise ApiError(400, "invalid_filename", "Invalid media filename.")
-    media_dir = (request.app.state.settings.media_root / "promotions").resolve()
+    media_dir = (request.app.state.settings.media_storage_dir / "promotions").resolve()
     target = (media_dir / filename).resolve()
     if not str(target).startswith(str(media_dir)) or not target.is_file():
         raise ApiError(404, "media_not_found", "Creative image not found.")

@@ -182,7 +182,7 @@ async def upload_promotion_creative(
     file: UploadFile = File(...),
     admin: AdminIdentity = Depends(require_admin("promotions:write")),
 ):
-    media_root = request.app.state.settings.media_root
+    media_root = request.app.state.settings.media_storage_dir
     key, content_type = await save_promotion_creative(media_root, file)
     async with request.app.state.resources.sessions() as db, db.begin():
         await log_admin_action(

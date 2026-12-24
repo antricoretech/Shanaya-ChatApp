@@ -158,10 +158,9 @@ export function PopupDisplayEngine() {
 
   if (!activePopup) return null;
 
-  const mediaUrl =
-    device === 'mobile'
-      ? activePopup.mobile_media_url || activePopup.desktop_media_url
-      : activePopup.desktop_media_url || activePopup.mobile_media_url;
+  const desktopUrl = activePopup.desktop_media_url || activePopup.mobile_media_url;
+  const mobileUrl = activePopup.mobile_media_url || activePopup.desktop_media_url;
+  const mediaUrl = device === 'mobile' ? mobileUrl : desktopUrl;
 
   const navigateCta = (url: string) => {
     const id = activePopup.id;
@@ -182,7 +181,7 @@ export function PopupDisplayEngine() {
       aria-labelledby="shanaya-promo-popup-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
     >
-      <div className="relative w-full max-w-md rounded-3xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-md sm:max-w-lg max-h-[90dvh] flex flex-col rounded-3xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-2xl overflow-hidden">
         <button
           ref={closeBtnRef}
           type="button"
@@ -194,14 +193,17 @@ export function PopupDisplayEngine() {
         </button>
 
         {mediaUrl && (
-          <img
-            src={mediaUrl}
-            alt={activePopup.title}
-            className="w-full h-48 sm:h-56 object-cover"
-          />
+          <picture className="block w-full bg-[#17131E] shrink-0">
+            {mobileUrl && <source media="(max-width: 767px)" srcSet={mobileUrl} />}
+            <img
+              src={desktopUrl || mediaUrl}
+              alt={activePopup.title}
+              className="block w-full h-auto max-h-[45dvh] sm:max-h-[52dvh] object-contain mx-auto"
+            />
+          </picture>
         )}
 
-        <div className="p-6 space-y-3">
+        <div className="p-5 sm:p-6 space-y-3 overflow-y-auto">
           <h2 id="shanaya-promo-popup-title" className="font-serif text-2xl font-semibold leading-snug">
             {activePopup.title}
           </h2>

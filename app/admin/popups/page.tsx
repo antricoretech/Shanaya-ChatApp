@@ -361,15 +361,21 @@ export default function AdminPopupsPage() {
                 <label className="text-[11px] text-[#7A6B7D]">Starts At<input type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} className="mt-1 w-full px-2 py-1.5 rounded-xl border border-[#e5ddd5] text-xs text-[#3D2430]" /></label>
                 <label className="text-[11px] text-[#7A6B7D]">Ends At<input type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} className="mt-1 w-full px-2 py-1.5 rounded-xl border border-[#e5ddd5] text-xs text-[#3D2430]" /></label>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl border border-dashed border-[#d8cbbd] text-[11px] text-[#5E4F61] cursor-pointer">
-                  <Upload size={13} /> Desktop Image
-                  <input type="file" accept=".png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadSlot('desktop', f); }} />
-                </label>
-                <label className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl border border-dashed border-[#d8cbbd] text-[11px] text-[#5E4F61] cursor-pointer">
-                  <Upload size={13} /> Mobile Image
-                  <input type="file" accept=".png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadSlot('mobile', f); }} />
-                </label>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-[#7A6B7D]">
+                  <span className="font-medium text-[#3D2430]">Creative Images</span>
+                  <span>Recommended: 1200×600 (Desktop) · 800×800 or 1200×600 (Mobile)</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl border border-dashed border-[#d8cbbd] text-[11px] text-[#5E4F61] cursor-pointer">
+                    <Upload size={13} /> Desktop Image
+                    <input type="file" accept=".png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadSlot('desktop', f); }} />
+                  </label>
+                  <label className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl border border-dashed border-[#d8cbbd] text-[11px] text-[#5E4F61] cursor-pointer">
+                    <Upload size={13} /> Mobile Image
+                    <input type="file" accept=".png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadSlot('mobile', f); }} />
+                  </label>
+                </div>
               </div>
               <button type="submit" disabled={saving} className="w-full py-2.5 rounded-xl bg-[#8F3557] text-white text-xs font-semibold hover:bg-[#7A2B49] disabled:opacity-50">
                 {saving ? 'Saving…' : editingId ? 'Save Popup' : 'Create Popup'}
@@ -390,7 +396,7 @@ export default function AdminPopupsPage() {
                   <img
                     src={(previewMode === 'mobile' ? (form.mobile_media_url || form.desktop_media_url) : (form.desktop_media_url || form.mobile_media_url)) || ''}
                     alt="Popup Preview"
-                    className="w-full h-40 object-cover"
+                    className="w-full h-auto max-h-60 object-contain bg-[#17131E]"
                   />
                 )}
                 <div className="p-5 space-y-2.5">

@@ -116,7 +116,7 @@ export default function OffersPage() {
           {items.map((o) => (
             <article key={o.id} className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden flex flex-col justify-between transition hover:border-[var(--accent)]">
               {o.creative_url && (
-                <img src={o.creative_url} alt={o.title} className="w-full h-48 object-cover" />
+                <img src={o.creative_url} alt={o.title} className="w-full h-auto max-h-64 object-contain bg-[#17131E]" />
               )}
               <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
                 <div className="space-y-2">
