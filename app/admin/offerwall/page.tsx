@@ -5,6 +5,11 @@ import {
   Archive, Copy, Edit3, Eye, Monitor, Pause, Play, Plus, RefreshCw, Smartphone, Sparkles, Trash2, Upload, X,
 } from 'lucide-react';
 import { adminFetch } from '../../../lib/admin-client';
+import {
+  ScheduleFields,
+  fromLocalDateTimeInput,
+  toLocalDateTimeInput,
+} from '../../components/promotions/ScheduleFields';
 
 interface OfferAnalytics {
   impressions: number;
@@ -111,8 +116,8 @@ export default function AdminOfferWallPage() {
       page_targets_text: (item.page_targets || ['*']).join(', '),
       priority: item.priority,
       display_order: item.display_order,
-      starts_at: item.starts_at ? item.starts_at.slice(0, 16) : '',
-      ends_at: item.ends_at ? item.ends_at.slice(0, 16) : '',
+      starts_at: toLocalDateTimeInput(item.starts_at),
+      ends_at: toLocalDateTimeInput(item.ends_at),
     });
     setModalOpen(true);
   };
@@ -157,8 +162,8 @@ export default function AdminOfferWallPage() {
         page_targets: form.page_targets_text.split(',').map((s) => s.trim()).filter(Boolean),
         priority: Number(form.priority),
         display_order: Number(form.display_order),
-        starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : null,
-        ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null,
+        starts_at: fromLocalDateTimeInput(form.starts_at),
+        ends_at: fromLocalDateTimeInput(form.ends_at),
       };
       if (editingId) {
         await adminFetch(`/promotions/offers/${editingId}`, { method: 'PATCH', body: JSON.stringify(payload) });
@@ -292,6 +297,11 @@ export default function AdminOfferWallPage() {
                 <h2 className="font-serif text-xl font-semibold text-[#3D2430]">{editingId ? 'Edit Offer' : 'Create Offer'}</h2>
                 <button type="button" onClick={() => setModalOpen(false)}><X size={16} /></button>
               </div>
+              {error && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                  {error}
+                </div>
+              )}
               <input required placeholder="Offer Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-[#e5ddd5] text-xs" />
               <textarea required rows={3} placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-[#e5ddd5] text-xs" />
               <div className="grid grid-cols-2 gap-2">
@@ -320,10 +330,12 @@ export default function AdminOfferWallPage() {
                 <input type="number" min={0} placeholder="Order" value={form.display_order} onChange={(e) => setForm({ ...form, display_order: Number(e.target.value) })} className="px-3 py-2 rounded-xl border border-[#e5ddd5] text-xs" />
               </div>
               <input placeholder="Page Targets (*, /home, /discover)" value={form.page_targets_text} onChange={(e) => setForm({ ...form, page_targets_text: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-[#e5ddd5] text-xs" />
-              <div className="grid grid-cols-2 gap-2">
-                <label className="text-[11px] text-[#7A6B7D]">Starts At<input type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} className="mt-1 w-full px-2 py-1.5 rounded-xl border border-[#e5ddd5] text-xs text-[#3D2430]" /></label>
-                <label className="text-[11px] text-[#7A6B7D]">Ends At<input type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} className="mt-1 w-full px-2 py-1.5 rounded-xl border border-[#e5ddd5] text-xs text-[#3D2430]" /></label>
-              </div>
+              <ScheduleFields
+                startsAt={form.starts_at}
+                endsAt={form.ends_at}
+                onChangeStartsAt={(starts_at) => setForm({ ...form, starts_at })}
+                onChangeEndsAt={(ends_at) => setForm({ ...form, ends_at })}
+              />
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-[11px] text-[#7A6B7D]">
                   <span className="font-medium text-[#3D2430]">Banner Image</span>
