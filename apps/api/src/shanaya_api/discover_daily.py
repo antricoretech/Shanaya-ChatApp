@@ -242,14 +242,46 @@ async def _set_setting_value(db: AsyncSession, key: str, value: Any) -> None:
         row.updated_at = now
 
 
+_OUTFIT_COLOR_FAMILIES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("ivory / pearl white", ("ivory", "white", "pearl", "cream")),
+    ("wine / crimson", ("wine", "crimson", "burgundy", "maroon", "red")),
+    ("rose-gold / blush", ("rose-gold", "blush", "rose", "pink")),
+    ("midnight cobalt / navy", ("cobalt", "navy", "royal blue", "sapphire", "blue")),
+    ("terracotta / coral", ("terracotta", "coral", "rust", "peach", "orange")),
+    ("champagne gold", ("champagne", "gold", "beige", "sand")),
+    ("onyx black", ("black", "onyx", "charcoal")),
+    ("plum / lavender", ("plum", "lavender", "violet", "lilac", "purple")),
+    ("butter yellow", ("yellow", "mustard", "amber")),
+    ("emerald / sage", ("emerald", "sage", "olive", "green")),
+)
+
+
+def _pick_next_color_family(recent_texts: list[str]) -> str:
+    combined_recent = " ".join(recent_texts[:6]).lower()
+    unused = [
+        label
+        for label, keywords in _OUTFIT_COLOR_FAMILIES
+        if not any(kw in combined_recent for kw in keywords)
+    ]
+    if unused:
+        return random.choice(unused)
+    # Fallback: avoid whatever color appeared in the most recent post
+    latest = (recent_texts[0] if recent_texts else "").lower()
+    non_latest = [
+        label
+        for label, keywords in _OUTFIT_COLOR_FAMILIES
+        if not any(kw in latest for kw in keywords)
+    ]
+    return random.choice(non_latest or [c[0] for c in _OUTFIT_COLOR_FAMILIES])
+
+
 async def _plan_daily_scene(
     settings: Settings,
     recent_titles: list[str],
     recent_captions: list[str] | None = None,
+    recent_color_texts: list[str] | None = None,
+    db: AsyncSession | None = None,
 ) -> dict[str, str]:
-    api_key = settings.llm_api_key.get_secret_value() if settings.llm_api_key else ""
-    base_url = str(getattr(settings, "llm_base_url", "") or "").rstrip("/")
-    model = str(getattr(settings, "llm_model", "") or "")
     now_ist = datetime.now(IST)
     hour_ist = now_ist.hour
     if 5 <= hour_ist < 12:
@@ -261,11 +293,32 @@ async def _plan_daily_scene(
     else:
         time_vibe = "late-night candlelit lounge, cozy bedroom lamp glow, or neon night drive"
     trending_seed = random.choice(_TRENDING_VIBES)
-    if api_key and base_url and model:
+    target_color = _pick_next_color_family(recent_color_texts or recent_captions or recent_titles)
+
+    candidates: list[tuple[str, str, str]] = []
+    if db is not None:
+        try:
+            from shanaya_api.inference.key_pool import get_ordered_pool_candidates, load_llm_pool_from_db
+
+            await load_llm_pool_from_db(db, settings)
+            for cand in get_ordered_pool_candidates(settings)[:4]:
+                if cand.api_key and cand.base_url and cand.model:
+                    candidates.append((cand.api_key, cand.base_url.rstrip("/"), cand.model))
+        except Exception:
+            pass
+    if not candidates:
+        api_key = settings.llm_api_key.get_secret_value() if settings.llm_api_key else ""
+        base_url = str(getattr(settings, "llm_base_url", "") or "").rstrip("/")
+        model = str(getattr(settings, "llm_model", "") or "")
+        if api_key and base_url and model:
+            candidates.append((api_key, base_url, model))
+
+    if candidates:
         prompt = (
             "Create ONE fresh, trending Instagram/Reels-style Discover post concept for Shanaya Mehra "
             "(22-year-old luxury bikini & resort-wear designer based in South Delhi). "
             f"Current IST time mood: {time_vibe}. Trending aesthetic direction: {trending_seed}. "
+            f"REQUIRED outfit color family: {target_color}. Do NOT use green or emerald unless the required color is emerald/sage. "
             f"Use a COMPLETELY different outfit (mix of modern Indian/Indo-Western fusion, luxury resort swimwear, or sleek evening wear), "
             f"a realistic new location, and an engaging, romantic, playfully teasing expression. "
             f"Avoid repeating these recent titles: {recent_titles[:12]} or recent themes: {(recent_captions or [])[:8]}. "
@@ -273,37 +326,40 @@ async def _plan_daily_scene(
             "Keep caption warm, romantic/teasing, interactive (ask a playful question or invite a reply in 1-2 short sentences, non-explicit). "
             "Keep title 3-5 words."
         )
-        try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.post(
-                    f"{base_url}/chat/completions",
-                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                    json={
-                        "model": model,
-                        "temperature": 0.9,
-                        "messages": [{"role": "user", "content": prompt}],
-                        "response_format": {"type": "json_object"},
-                        "max_tokens": 320,
-                    },
-                )
-            if resp.status_code == 200:
-                text = resp.json()["choices"][0]["message"]["content"]
-                data = json.loads(text)
-                if all(k in data and isinstance(data[k], str) and data[k].strip() for k in ("title", "outfit", "location", "expression", "caption")):
-                    return {
-                        "title": data["title"].strip()[:90],
-                        "outfit": data["outfit"].strip(),
-                        "location": data["location"].strip(),
-                        "expression": data["expression"].strip(),
-                        "caption": data["caption"].strip()[:400],
-                        "audio_label": str(data.get("audio_label") or "Original audio · Shanaya Mehra").strip()[:80],
-                        "chat_prompt": str(data.get("chat_prompt") or f"Tell me about {data['title']}!").strip()[:220],
-                    }
-        except Exception as exc:
-            logger.warning("discover_daily.scene_plan_llm_fallback", extra={"error": str(exc)})
+        for api_key, base_url, model in candidates:
+            try:
+                async with httpx.AsyncClient(timeout=15.0) as client:
+                    resp = await client.post(
+                        f"{base_url}/chat/completions",
+                        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                        json={
+                            "model": model,
+                            "temperature": 0.9,
+                            "messages": [{"role": "user", "content": prompt}],
+                            "response_format": {"type": "json_object"},
+                            "max_tokens": 320,
+                        },
+                    )
+                if resp.status_code == 200:
+                    text = resp.json()["choices"][0]["message"]["content"]
+                    data = json.loads(text)
+                    if all(k in data and isinstance(data[k], str) and data[k].strip() for k in ("title", "outfit", "location", "expression", "caption")):
+                        return {
+                            "title": data["title"].strip()[:90],
+                            "outfit": data["outfit"].strip(),
+                            "location": data["location"].strip(),
+                            "expression": data["expression"].strip(),
+                            "caption": data["caption"].strip()[:400],
+                            "audio_label": str(data.get("audio_label") or "Original audio · Shanaya Mehra").strip()[:80],
+                            "chat_prompt": str(data.get("chat_prompt") or f"Tell me about {data['title']}!").strip()[:220],
+                        }
+            except Exception as exc:
+                logger.warning("discover_daily.scene_plan_llm_fallback", extra={"model": model, "error": str(exc)})
 
     unused = [s for s in _FALLBACK_SCENES if s["title"] not in recent_titles]
-    return dict(random.choice(unused or list(_FALLBACK_SCENES)))
+    color_kws = next((kws for lbl, kws in _OUTFIT_COLOR_FAMILIES if lbl == target_color), ())
+    color_matched = [s for s in (unused or list(_FALLBACK_SCENES)) if any(kw in s["outfit"].lower() for kw in color_kws)]
+    return dict(random.choice(color_matched or unused or list(_FALLBACK_SCENES)))
 
 
 async def generate_pixverse_image_bytes(
@@ -350,9 +406,13 @@ async def generate_and_save_daily_discover_post(
     posts = load_discover_posts(media_root)
     recent_titles = [str(p.get("title", "")) for p in posts[:15]]
     recent_captions = [str(p.get("caption", ""))[:80] for p in posts[:10]]
+    recent_color_texts = [
+        f"{p.get('title', '')} {p.get('outfit', '')} {p.get('caption', '')} {p.get('generation_prompt', '')}"
+        for p in posts[:8]
+    ]
 
     auto_publish = bool(await _get_setting_value(db, effective, "discover_daily_auto_publish", True))
-    scene = await _plan_daily_scene(effective, recent_titles, recent_captions)
+    scene = await _plan_daily_scene(effective, recent_titles, recent_captions, recent_color_texts=recent_color_texts, db=db)
     full_prompt = (custom_prompt or "").strip() or (
         f"Candid editorial lifestyle portrait, natural skin texture, shallow depth of field, cinematic lighting. "
         f"Wearing {scene['outfit']}, in a {scene['location']}, with a {scene['expression']}."
@@ -384,6 +444,8 @@ async def generate_and_save_daily_discover_post(
         "likes": initial_likes,
         "status": status,
         "provider_used": provider_used,
+        "outfit": scene["outfit"],
+        "generation_prompt": full_prompt,
         "created_at": now_iso(),
     }
     posts.insert(0, post)
