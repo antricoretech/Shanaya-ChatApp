@@ -255,6 +255,24 @@ _OUTFIT_COLOR_FAMILIES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("emerald / sage", ("emerald", "sage", "olive", "green")),
 )
 
+_OUTFIT_SILHOUETTES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("modern Indo-Western fusion (embroidered crop top / drape)", ("indo-western", "kurta", "kurti", "lehenga", "embroidered", "mirror-work")),
+    ("luxury resort bikini / halter swimwear with sheer sarong", ("bikini", "swimwear", "swimsuit", "one-piece", "sarong", "pareo")),
+    ("sleek satin slip dress / backless cocktail silhouette", ("slip dress", "cocktail", "bodycon", "mini dress", "halter dress")),
+    ("draped designer saree or modern saree-gown", ("saree", "saree-gown", "blouse")),
+    ("tailored linen co-ord set or wide-leg resort trousers", ("linen", "trousers", "co-ord", "blazer", "shirt")),
+    ("cozy off-shoulder knit / silk loungewear", ("cardigan", "knit", "lounge", "camisole", "bralette", "kimono", "robe")),
+    ("casual denim / ribbed crop top street-chic", ("denim", "crop top", "ribbed", "tank")),
+)
+
+
+def _pick_next_silhouette(recent_texts: list[str]) -> str:
+    combined = " ".join(recent_texts[:4]).lower()
+    unused = [lbl for lbl, kws in _OUTFIT_SILHOUETTES if not any(kw in combined for kw in kws)]
+    if unused:
+        return random.choice(unused)
+    return random.choice([s[0] for s in _OUTFIT_SILHOUETTES])
+
 
 def _pick_next_color_family(recent_texts: list[str]) -> str:
     combined_recent = " ".join(recent_texts[:6]).lower()
@@ -294,6 +312,7 @@ async def _plan_daily_scene(
         time_vibe = "late-night candlelit lounge, cozy bedroom lamp glow, or neon night drive"
     trending_seed = random.choice(_TRENDING_VIBES)
     target_color = _pick_next_color_family(recent_color_texts or recent_captions or recent_titles)
+    target_silhouette = _pick_next_silhouette(recent_color_texts or recent_captions or recent_titles)
 
     candidates: list[tuple[str, str, str]] = []
     if db is not None:
@@ -319,6 +338,7 @@ async def _plan_daily_scene(
             "(22-year-old luxury bikini & resort-wear designer based in South Delhi). "
             f"Current IST time mood: {time_vibe}. Trending aesthetic direction: {trending_seed}. "
             f"REQUIRED outfit color family: {target_color}. Do NOT use green or emerald unless the required color is emerald/sage. "
+            f"REQUIRED outfit silhouette/style: {target_silhouette}. "
             f"Use a COMPLETELY different outfit (mix of modern Indian/Indo-Western fusion, luxury resort swimwear, or sleek evening wear), "
             f"a realistic new location, and an engaging, romantic, playfully teasing expression. "
             f"Avoid repeating these recent titles: {recent_titles[:12]} or recent themes: {(recent_captions or [])[:8]}. "

@@ -230,8 +230,27 @@ async def _plan_unique_moment_concept(
     tier_hint: str | None = None,
 ) -> dict[str, str]:
     """Generate a unique Moment concept distinct from both Discover and Moments."""
-    api_key = settings.llm_api_key.get_secret_value().strip() if settings.llm_api_key else ""
-    if settings.llm_enabled and settings.llm_base_url and api_key:
+    from shanaya_api.discover_daily import _OUTFIT_COLOR_FAMILIES, _pick_next_color_family, _pick_next_silhouette
+
+    target_color = _pick_next_color_family(used_summaries)
+    target_silhouette = _pick_next_silhouette(used_summaries)
+
+    candidates: list[tuple[str, str, str]] = []
+    try:
+        from shanaya_api.inference.key_pool import get_ordered_pool_candidates, load_llm_pool_from_db
+
+        await load_llm_pool_from_db(db, settings)
+        for cand in get_ordered_pool_candidates(settings)[:4]:
+            if cand.api_key and cand.base_url and cand.model:
+                candidates.append((cand.api_key, cand.base_url.rstrip("/"), cand.model))
+    except Exception:
+        pass
+    if not candidates:
+        api_key = settings.llm_api_key.get_secret_value().strip() if settings.llm_api_key else ""
+        if settings.llm_enabled and settings.llm_base_url and api_key:
+            candidates.append((api_key, settings.llm_base_url.rstrip("/"), settings.llm_model))
+
+    if candidates:
         recent_block = "\n".join(f"- {line[:120]}" for line in used_summaries[:20]) or "- (none)"
         system = (
             "You are the creative director for Shanaya Mehra's exclusive Moments gallery. "
@@ -242,6 +261,8 @@ async def _plan_unique_moment_concept(
             "(one of: Free, Premium, Premium Plus), outfit (vivid unique fashion/resort/eveningwear), "
             "location (specific realistic indoor/outdoor setting), expression (warm/teasing/romantic pose & gaze), "
             "description (1-2 engaging sentences from Shanaya's POV). "
+            f"REQUIRED outfit color family: {target_color}. Do NOT use green or emerald unless the required color is emerald/sage. "
+            f"REQUIRED outfit silhouette/style: {target_silhouette}. "
             "CRITICAL: Outfit, location, expression, and title MUST NOT repeat or resemble any item below."
         )
         user_msg = (
@@ -249,54 +270,57 @@ async def _plan_unique_moment_concept(
             f"Already used in Discover & Moments (DO NOT REPEAT):\n{recent_block}\n"
             "Create 1 brand-new, completely distinct Moment concept."
         )
-        try:
-            url = f"{settings.llm_base_url.rstrip('/')}/chat/completions"
-            async with httpx.AsyncClient(timeout=20.0) as client:
-                resp = await client.post(
-                    url,
-                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                    json={
-                        "model": settings.llm_model,
-                        "messages": [
-                            {"role": "system", "content": system},
-                            {"role": "user", "content": user_msg},
-                        ],
-                        "temperature": 0.92,
-                        "max_tokens": 300,
-                        "response_format": {"type": "json_object"},
-                    },
-                )
-            if resp.status_code == 200:
-                content = resp.json()["choices"][0]["message"]["content"]
-                parsed = json.loads(content)
-                title = str(parsed.get("title") or "").strip()
-                if title and title.lower() not in used_titles:
-                    col = str(parsed.get("collection") or "Daily Moments").strip()
-                    if col not in _COLLECTION_CHOICES:
-                        col = "Daily Moments"
-                    plan = str(parsed.get("required_plan") or tier_hint or "Free").strip()
-                    if plan not in _TIER_ROTATION:
-                        plan = tier_hint if tier_hint in _TIER_ROTATION else "Free"
-                    return {
-                        "title": title[:110],
-                        "collection": col,
-                        "category": str(parsed.get("category") or "lifestyle")[:50],
-                        "required_plan": plan,
-                        "outfit": str(parsed.get("outfit") or "stylish resortwear"),
-                        "location": str(parsed.get("location") or "sunlit South Delhi terrace"),
-                        "expression": str(parsed.get("expression") or "warm teasing smile"),
-                        "description": str(parsed.get("description") or "A new exclusive Moment from Shanaya.")[:480],
-                    }
-        except Exception as exc:
-            logger.warning("moments_daily.llm_plan_failed: %s", exc)
+        for api_key, base_url, model in candidates:
+            try:
+                url = f"{base_url}/chat/completions"
+                async with httpx.AsyncClient(timeout=20.0) as client:
+                    resp = await client.post(
+                        url,
+                        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                        json={
+                            "model": model,
+                            "messages": [
+                                {"role": "system", "content": system},
+                                {"role": "user", "content": user_msg},
+                            ],
+                            "temperature": 0.92,
+                            "max_tokens": 300,
+                            "response_format": {"type": "json_object"},
+                        },
+                    )
+                if resp.status_code == 200:
+                    content = resp.json()["choices"][0]["message"]["content"]
+                    parsed = json.loads(content)
+                    title = str(parsed.get("title") or "").strip()
+                    if title and title.lower() not in used_titles:
+                        col = str(parsed.get("collection") or "Daily Moments").strip()
+                        if col not in _COLLECTION_CHOICES:
+                            col = "Daily Moments"
+                        plan = str(parsed.get("required_plan") or tier_hint or "Free").strip()
+                        if plan not in _TIER_ROTATION:
+                            plan = tier_hint if tier_hint in _TIER_ROTATION else "Free"
+                        return {
+                            "title": title[:110],
+                            "collection": col,
+                            "category": str(parsed.get("category") or "lifestyle")[:50],
+                            "required_plan": plan,
+                            "outfit": str(parsed.get("outfit") or "stylish resortwear"),
+                            "location": str(parsed.get("location") or "sunlit South Delhi terrace"),
+                            "expression": str(parsed.get("expression") or "warm teasing smile"),
+                            "description": str(parsed.get("description") or "A new exclusive Moment from Shanaya.")[:480],
+                        }
+            except Exception as exc:
+                logger.warning("moments_daily.llm_plan_failed: %s", exc)
 
-    # Curated unique fallback bank
-    for item in _FALLBACK_MOMENT_CONCEPTS:
-        if item["title"].lower() not in used_titles:
-            chosen = dict(item)
-            if tier_hint in _TIER_ROTATION:
-                chosen["required_plan"] = tier_hint
-            return chosen
+    # Curated unique fallback bank (prefer matching target_color)
+    unused_fallbacks = [item for item in _FALLBACK_MOMENT_CONCEPTS if item["title"].lower() not in used_titles]
+    color_kws = next((kws for lbl, kws in _OUTFIT_COLOR_FAMILIES if lbl == target_color), ())
+    color_matched = [item for item in unused_fallbacks if any(kw in item["outfit"].lower() for kw in color_kws)]
+    for item in (color_matched or unused_fallbacks):
+        chosen = dict(item)
+        if tier_hint in _TIER_ROTATION:
+            chosen["required_plan"] = tier_hint
+        return chosen
 
     # If all curated titles were eventually used, synthesize a fresh numbered variation
     idx = len(used_titles) + 1
