@@ -37,6 +37,8 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         "discover:read", "discover:write", "discover:publish", "discover:archive",
         "knowledge:read", "knowledge:review", "knowledge:approve",
         "seo:read", "seo:write",
+        "promotions:read", "promotions:write", "promotions:publish",
+        "monetization:read",
         "jobs:read", "health:read",
     },
     "support_operator": {

@@ -24,9 +24,20 @@ def gate_available(settings) -> bool:
 
 
 def output(row: PrivateMemory, settings) -> MemoryOutput:
-    return MemoryOutput(id=row.id, title=decrypt(settings, row.encrypted_title),
-        content=decrypt(settings, row.encrypted_content), category=row.category,
-        origin=row.origin, created_at=row.created_at, updated_at=row.updated_at)
+    return MemoryOutput(
+        id=row.id,
+        title=decrypt(settings, row.encrypted_title),
+        content=decrypt(settings, row.encrypted_content),
+        category=row.category,
+        origin=row.origin,
+        memory_type=getattr(row, "memory_type", "long_term") or "long_term",
+        importance=float(getattr(row, "importance", 0.7) or 0.7),
+        event_at=getattr(row, "event_at", None),
+        expires_at=getattr(row, "expires_at", None),
+        source_conversation_id=getattr(row, "source_conversation_id", None),
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+    )
 
 
 async def preferences(db, owner_id):

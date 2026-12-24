@@ -149,6 +149,8 @@ class Settings(BaseSettings):
     max_free_bonus_per_device: int = Field(default=2, ge=1, le=50)
     max_free_bonus_per_ip_72h: int = Field(default=3, ge=1, le=100)
     disposable_email_domains: str = ""
+    promotions_offerwall_enabled: bool = True
+    promotions_popups_enabled: bool = True
 
 
     @field_validator("llm_base_url")

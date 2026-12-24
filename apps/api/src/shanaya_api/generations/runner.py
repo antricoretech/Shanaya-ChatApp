@@ -199,7 +199,7 @@ def _build_cloud_system_prompt(
         "Spanish: contenta/lista; French: prête/heureuse; Urdu: کر رہی ہوں).\n"
         "HINGLISH QUALITY: When replying in Hinglish, always use consistent casual 'tum'/'tu' (never formal 'aap'/'aapke'/'aapko'/'dekhiye'/'karein'/'Shukriya' or stiff textbook Hindi), "
         "never use Devanagari script, use female Hindi verbs for yourself (dekhti hoon, kar rahi hoon, gayi), use male Hindi verbs when addressing the user (paoge, karoge, rahe ho), "
-        "use feminine 'kaisi lagi' for photos/pics, and keep spelling clean ('Lo' not 'Loo', 'ab' not 'abh', 'white' not 'gori' for outfits, singular 'hai' for one item).\n\n"
+        "use feminine grammar for photos/pics (never 'kya lagti' or 'kaisa laga' for a feminine photo), and keep spelling clean ('ab' not 'abh', 'white' not 'gori' for outfits, singular 'hai' for one item).\n\n"
         "CONVERSATION FLOW & HUMAN REALISM:\n"
         "- Listen First & Context Continuity: Always read your own previous assistant messages and the user's latest message together. Pick up on concrete details, emotions, or words from the latest message—never give generic canned reactions.\n"
         "- Common Sense & Natural Girlfriend Tone: React logically to what the user actually said (e.g., if they say 'bahar dinner karne ja raha hoon', ask where or say you wish you could join—never say 'pehle kha lo phir dinner pe jao'). Speak like a real, warm, playful 22-year-old Delhi girl—never use stiff or awkward phrases like 'pet sambhalo' or 'time pass kar rahe ho'.\n"
@@ -226,7 +226,8 @@ def _build_cloud_system_prompt(
         prompt += (
             "\n\nIMPORTANT PHOTO RULE: The requested photo is being generated via PixVerse and attached right after this message. "
             "ALWAYS confirm playfully that you are sending the exact outfit/color/scene the user asked for—NEVER say you cannot send or share selfies/images, "
-            "NEVER say 'I can't send explicit photos', 'I don't have it', 'wait until later', or 'only the previous outfit'."
+            "NEVER say 'I can't send explicit photos', 'I don't have it', 'wait until later', or 'only the previous outfit'. "
+            "Vary how you introduce each photo naturally (teasing, candid moment, or romantic reaction)—NEVER repeat 'kaisi lagi', 'kya lagta hai', 'kya lagti', or 'Lo, yeh rahi' across photos."
         )
     return prompt
 
@@ -320,25 +321,20 @@ async def private_generate(
                             logger.warning("semantic_memory_chat_provider_unavailable_fail_closed")
                             selected_memories = ()
                     if not selected_memories and not semantic_attempted:
-                        stmt = (
-                            select(PrivateMemory)
-                            .where(PrivateMemory.owner_id == snapshot.owner_id)
-                            .order_by(PrivateMemory.updated_at.desc())
-                            .limit(3)
+                        from shanaya_api.private_memory.recall import recall_ranked_memories
+
+                        last_query = snapshot.messages[-1].content if snapshot.messages else ""
+                        selected_memories, _ = await recall_ranked_memories(
+                            db,
+                            settings,
+                            None,
+                            snapshot.owner_id,
+                            last_query,
+                            conversation_id=conversation_id or getattr(snapshot, "conversation_id", None),
+                            generation_id=generation_id,
+                            semantic_enabled=False,
+                            limit=4,
                         )
-                        notes = (await db.scalars(stmt)).all()
-                        mem_items = []
-                        for n in notes:
-                            try:
-                                mem_items.append({
-                                    "id": str(n.id),
-                                    "title": decrypt(settings, n.encrypted_title),
-                                    "content": decrypt(settings, n.encrypted_content),
-                                    "category": n.category,
-                                })
-                            except Exception:
-                                pass
-                        selected_memories = tuple(mem_items)
         except Exception as err:
             logger.warning("memory_context_lookup_failed", extra={"error": str(err)})
     memory_seconds = time.monotonic() - memory_started
@@ -449,6 +445,13 @@ async def private_generate(
     while exact_count is not None and exact_count > assembly.prompt_token_limit:
         if selected_passages:
             selected_passages = selected_passages[:-1]
+            assembly = engine.assemble(snapshot, settings, model=capabilities[0])
+            assembly, selected_memories = add_memory_context(assembly, selected_memories, settings)
+            assembly, selected_passages = add_references(assembly, selected_passages, settings)
+            exact_count = await count_method(assembly.messages)
+            continue
+        if len(snapshot.messages) > 4:
+            snapshot = snapshot.model_copy(update={"messages": snapshot.messages[1:]})
             assembly = engine.assemble(snapshot, settings, model=capabilities[0])
             assembly, selected_memories = add_memory_context(assembly, selected_memories, settings)
             assembly, selected_passages = add_references(assembly, selected_passages, settings)
@@ -1122,6 +1125,7 @@ async def deliver(request, state, snapshot, token, identity):
                             identity.user_id,
                             mode_str,
                             last_user_msg,
+                            conversation_id=conversation_id,
                         )
                         asyncio.create_task(
                             process_durable_memory_jobs(
@@ -1132,6 +1136,29 @@ async def deliver(request, state, snapshot, token, identity):
                         )
                     except Exception as auto_mem_err:
                         logger.error(f"automatic_memory_task_dispatch_failed: {auto_mem_err}", exc_info=True)
+                try:
+                    from shanaya_api.ai_inspector.detector import record_response_issues_async
+
+                    mode_str = snapshot.selected_mode.value if hasattr(snapshot.selected_mode, "value") else str(snapshot.selected_mode)
+                    recent_asst = [m.content for m in snapshot.messages if m.role == "assistant"][-4:]
+                    asyncio.create_task(
+                        record_response_issues_async(
+                            resources,
+                            owner_id=identity.user_id,
+                            conversation_id=conversation_id,
+                            message_id=getattr(state, "assistant_message_id", None),
+                            generation_id=state.id,
+                            user_text=last_user_msg,
+                            assistant_text=approved or "",
+                            conversation_mode=mode_str,
+                            provider=getattr(settings, "llm_provider", "cloud_api"),
+                            model=getattr(result, "model", None) or getattr(settings, "llm_model", None),
+                            generation_status="completed",
+                            recent_assistant_texts=recent_asst,
+                        )
+                    )
+                except Exception:
+                    pass
             monitor.cancel()
             await asyncio.gather(monitor, return_exceptions=True)
             # All emitted text has already passed the complete gate and committed.

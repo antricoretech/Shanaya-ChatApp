@@ -45,6 +45,13 @@ export function Sidebar({ active }: { active: Page }) {
           <span>Credits</span>
         </Link>
         <Link
+          href="/offers"
+          className="flex min-h-[44px] w-full flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[10px] font-medium text-muted transition hover:bg-raised/50 hover:text-text min-[1100px]:flex-row min-[1100px]:justify-start min-[1100px]:gap-3 min-[1100px]:px-4 min-[1100px]:py-3 min-[1100px]:text-sm"
+        >
+          <Sparkles size={19} />
+          <span>Offers</span>
+        </Link>
+        <Link
           href="/membership"
           aria-current={active === 'membership' ? 'page' : undefined}
           className={`flex min-h-[44px] w-full flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-[10px] font-medium transition min-[1100px]:flex-row min-[1100px]:justify-start min-[1100px]:gap-3 min-[1100px]:px-4 min-[1100px]:py-3 min-[1100px]:text-sm ${

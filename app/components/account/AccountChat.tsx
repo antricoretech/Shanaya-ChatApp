@@ -6,6 +6,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Camera, CheckCheck, Download, Lock, More
 import { useAuth } from '../../../lib/auth-context';
 import type { ApiModels, Conversation, ConversationMode, SavedMessage } from '../../../lib/api/account-client';
 import type { CreditSummary } from '../../../lib/api/credits-client';
+import { MonetizationStatusBanner } from '../monetization/MonetizationStatusBanner';
 import { CHAT_STARTERS, type ChatStarter } from '../../../lib/chat-starters';
 import { usePersonaProfile } from '../../../lib/use-persona-profile';
 import { getDynamicLiveStatus, isLikelyPhotoRequest } from '../../../lib/live-status';
@@ -202,21 +203,42 @@ export function AccountChat() {
         setAdultOptIn(Boolean(preferences.adult_intimacy_opt_in));
         const params = new URLSearchParams(window.location.search);
         const requested = params.get('conversation');
+        const starterId = params.get('starter');
+        const promptParam = params.get('prompt');
+        let pendingMessage: string | undefined;
+        let pendingMode: ConversationMode | undefined;
+        let unrecognizedStarter = false;
+        if (starterId && !requested && requestedStarter.current !== starterId) {
+          requestedStarter.current = starterId;
+          const starter = CHAT_STARTERS.find(item => item.id === starterId);
+          window.history.replaceState(window.history.state, '', window.location.pathname);
+          if (starter) {
+            pendingMessage = starter.message;
+            pendingMode = starter.mode;
+          } else {
+            unrecognizedStarter = true;
+          }
+        } else if (promptParam && !requested && requestedStarter.current !== promptParam) {
+          requestedStarter.current = promptParam;
+          pendingMessage = promptParam;
+          window.history.replaceState(window.history.state, '', window.location.pathname);
+        }
+
         if (!requested && page && page.items.length > 0) {
           const primary = page.items.find(item => !item.archived_at) ?? page.items[0];
-          void open(primary);
-        } else if (!requested && (!page || page.items.length === 0) && !requestedStarter.current && !params.has('starter') && !params.has('prompt')) {
-          void create({ mode: preferences.default_conversation_mode });
+          void open(primary, pendingMessage);
+        } else if (!requested && (!page || page.items.length === 0) && !unrecognizedStarter) {
+          void create({ mode: pendingMode ?? preferences.default_conversation_mode, message: pendingMessage });
         }
       }
     }).catch(report);
     return () => { alive.current = false; selection.current++; stream.current?.abort(); }; }, [transport]); // eslint-disable-line react-hooks/exhaustive-deps
-  const open = async (conversation: Conversation) => {
+  const open = async (conversation: Conversation, initialDraft?: string) => {
     nearBottom.current = true; stream.current?.abort(); setAttempt(null); setApprovedText('');
     const generation = ++selection.current;
     requestedConversation.current = conversation.id;
-    setCurrent(conversation); setMessages([]); setBefore(null); setDraft(''); retry.current = null; setError(''); setHistoryLoading(true);
-    if (typeof window !== 'undefined') {
+    setCurrent(conversation); setMessages([]); setBefore(null); setDraft(initialDraft ?? ''); retry.current = null; setError(''); setHistoryLoading(true);
+    if (typeof window !== 'undefined' && !initialDraft) {
       window.history.replaceState(window.history.state, '', `/chat?conversation=${encodeURIComponent(conversation.id)}`);
     }
     try {
@@ -267,23 +289,6 @@ export function AccountChat() {
       }
     } catch (reason) { report(reason); } finally { if (alive.current) setBusy(false); }
   };
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const id = params.get('starter');
-    const promptParam = params.get('prompt');
-    if (id && !params.has('conversation') && requestedStarter.current !== id) {
-      requestedStarter.current = id;
-      const starter = CHAT_STARTERS.find(item => item.id === id);
-      window.history.replaceState(window.history.state, '', window.location.pathname);
-      if (starter) void create(starter);
-      return;
-    }
-    if (promptParam && !params.has('conversation') && requestedStarter.current !== promptParam) {
-      requestedStarter.current = promptParam;
-      window.history.replaceState(window.history.state, '', window.location.pathname);
-      void create({ mode: defaultMode, message: promptParam });
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const syncAttempt = async (value: ApiModels['GenerationOutput'], conversation: Conversation, selected: number) => {
     if (!alive.current || selected !== selection.current) return;
     setAttempt(value);
@@ -1083,6 +1088,9 @@ export function AccountChat() {
             </Link>
           </div>
         )}
+        <div className="mt-1.5 px-2">
+          <MonetizationStatusBanner feature="chat" />
+        </div>
       </form>
       {showOptInModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">

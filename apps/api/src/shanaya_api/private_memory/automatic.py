@@ -22,14 +22,20 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import delete, func, select
 
 from shanaya_api.core.settings import Settings
-from shanaya_api.db.models import PrivateMemory, PrivateMemoryEmbedding, UserPreferences, utcnow
+from shanaya_api.db.models import (
+    MemoryExtractionLog,
+    PrivateMemory,
+    PrivateMemoryEmbedding,
+    UserPreferences,
+    utcnow,
+)
 from shanaya_api.private_memory.crypto import decrypt, encrypt
 from shanaya_api.private_memory.semantic import embedding_for_note
 
@@ -42,14 +48,19 @@ class CandidateMemory:
     content: str
     category: str  # 'preference', 'fact', 'boundary', 'goal', 'other'
     is_sensitive: bool
+    memory_type: str = "long_term"  # 'long_term' | 'short_term'
+    importance: float = 0.7
+    event_at: datetime | None = None
+    expires_at: datetime | None = None
 
 
 # Sensitivity keywords that must NEVER be automatically stored
 SENSITIVE_PATTERNS = re.compile(
     r"\b("
-    # Intimate / Sexual / Nudity
+    # Intimate / Sexual / Nudity (EN + Hinglish)
     r"naked|nude|sex|sexual|erotic|orgasm|bedroom|kissing|touching|masturbat\w*|"
-    r"intimate|sensual|breast|penis|vagina|aroused|fetish|"
+    r"intimate|sensual|breast|boobs|penis|vagina|pussy|chut|lund|gand|aroused|fetish|"
+    r"lingerie|bra|panty|panties|bikini|69|"
     # Medical / Health / Mental Illness
     r"depressed|depression|bipolar|cancer|hiv|aids|medication|prescription|doctor|"
     r"diagnosis|hospital|therapy|therapist|disease|illness|symptom|"
@@ -62,16 +73,20 @@ SENSITIVE_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
-# Temporary mood / ephemeral state patterns
+# Temporary mood / ephemeral / fictional / quoted noise patterns
 EPHEMERAL_PATTERNS = re.compile(
     r"\b("
     r"i('m| am) (hungry|tired|sleepy|bored|busy right now|running late|cold|hot|exhausted today)|"
     r"feeling (lazy|down today|bored today)|"
     r"just kidding|haha|lol|rofl|lmao|jk|"
-    r"what if|imagine if|suppose that|hypothetically|in a movie"
+    r"what if|imagine if|imagine that|suppose that|hypothetically|in a movie|let'?s pretend|roleplay as|in this story|"
+    r"he said|she said|they said|someone told me|rumor has it"
     r")\b",
     re.IGNORECASE,
 )
+
+_QUOTED_TEXT_RE = re.compile(r'^\s*["\u201c\'].+["\u201d\']\s*$')
+_INLINE_QUOTED_EVENT_RE = re.compile(r'["\u201c\'][^"\u201d\']{4,}["\u201d\']')
 
 
 def is_sensitive_or_ephemeral(text: str, conversation_mode: str) -> bool:
@@ -81,6 +96,14 @@ def is_sensitive_or_ephemeral(text: str, conversation_mode: str) -> bool:
         if re.search(r"\b(passion|body|touch|skin|bed|desire|pleasure|kiss|lust|sensual|intimate)\b", text, re.IGNORECASE):
             return True
 
+    stripped = text.strip()
+    if _QUOTED_TEXT_RE.match(stripped):
+        return True
+
+    # Reject reported/quoted speech like: She said "Tomorrow I have an interview"
+    if _INLINE_QUOTED_EVENT_RE.search(stripped) and re.search(r"\b(said|wrote|quoted|asked|told)\b", stripped, re.IGNORECASE):
+        return True
+
     if SENSITIVE_PATTERNS.search(text):
         return True
 
@@ -88,6 +111,160 @@ def is_sensitive_or_ephemeral(text: str, conversation_mode: str) -> bool:
         return True
 
     return False
+
+
+_EVENT_NOUNS = (
+    r"interview|exam|test|meeting|presentation|flight|trip|vacation|"
+    r"wedding|birthday|anniversary|concert|appointment|conference|event|"
+    r"travelling|traveling|travel"
+)
+_MONTH_MAP = {
+    "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3,
+    "apr": 4, "april": 4, "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
+    "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
+}
+_WEEKDAY_MAP = {
+    "monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3,
+    "friday": 4, "saturday": 5, "sunday": 6,
+}
+
+
+def _extract_explicit_event_date(low: str, now: datetime) -> tuple[datetime, str] | None:
+    """Parse explicit calendar dates like '28 December', 'December 28', or '2026-12-28'."""
+    iso_m = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", low)
+    if iso_m:
+        try:
+            dt = now.replace(year=int(iso_m.group(1)), month=int(iso_m.group(2)), day=int(iso_m.group(3)))
+            return dt, dt.strftime("%d %b %Y")
+        except ValueError:
+            pass
+
+    d_m = re.search(
+        r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b",
+        low,
+    )
+    if not d_m:
+        m_d = re.search(
+            r"\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?\b",
+            low,
+        )
+        if m_d:
+            month_num = _MONTH_MAP[m_d.group(1)]
+            day_num = int(m_d.group(2))
+        else:
+            return None
+    else:
+        day_num = int(d_m.group(1))
+        month_num = _MONTH_MAP[d_m.group(2)]
+
+    try:
+        candidate = now.replace(year=now.year, month=month_num, day=day_num)
+        if candidate.date() < now.date():
+            candidate = candidate.replace(year=now.year + 1)
+        return candidate, candidate.strftime("%d %b")
+    except ValueError:
+        return None
+
+
+def _extract_short_term_events(clean: str, now: datetime) -> list[CandidateMemory]:
+    """Detect date-anchored upcoming events (short-term memories with auto-expiry)."""
+    events: list[CandidateMemory] = []
+    low = clean.lower()
+
+    # Ignore already-completed past events (e.g. "Yesterday I attended an event.")
+    if re.search(r"\b(yesterday|attended|was over|finished|completed|tha|thi)\b", low) and not re.search(
+        r"\b(postponed|rescheduled|moved|shifted|cancelled|canceled)\b", low
+    ):
+        return events
+
+    event_match = re.search(
+        rf"\b(?:my|the|an?|i have(?: an?)?|i've got(?: an?)?|mera|meri|maro|mari)\s+(?:[a-zA-Z]{{1,20}}\s+){{0,3}}?({_EVENT_NOUNS})\b"
+        rf"|\b(?:i am|i'm|main|hu)\s+(?:going to\s+|going on a\s+|heading to a\s+|flying to\s+)?(travelling|traveling|travel|trip|vacation|conference|wedding)\b",
+        clean,
+        re.IGNORECASE,
+    )
+    if not event_match:
+        return events
+
+    event_label = (event_match.group(1) or event_match.group(2) or "").strip().lower()
+    if event_label in ("traveling", "travelling"):
+        canonical_title = "Upcoming: Travel"
+    else:
+        canonical_title = f"Upcoming: {event_label.title()[:40]}"
+
+    # Handle cancellation: immediately expire matching event memory
+    if re.search(r"\b(cancelled|canceled|called off)\b", low):
+        events.append(
+            CandidateMemory(
+                title=canonical_title,
+                content=f"{event_label.title()} has been cancelled.",
+                category="goal" if any(w in event_label for w in ("interview", "exam", "test", "presentation")) else "fact",
+                is_sensitive=False,
+                memory_type="short_term",
+                importance=0.5,
+                event_at=now,
+                expires_at=now - timedelta(seconds=1),
+            )
+        )
+        return events
+
+    event_at: datetime | None = None
+    ttl_hours = 48
+    timing_label = "upcoming"
+
+    explicit_dt = _extract_explicit_event_date(low, now)
+    if explicit_dt is not None:
+        event_at, timing_label = explicit_dt
+        ttl_hours = 48
+    elif re.search(r"\b(today|tonight|aaj|aaj raat|aaje)\b", low):
+        event_at = now
+        ttl_hours = 36
+        timing_label = "today"
+    elif re.search(r"\b(tomorrow|kal|aavtikale)\b", low):
+        event_at = now + timedelta(days=1)
+        ttl_hours = 48
+        timing_label = "tomorrow"
+    elif re.search(r"\b(this weekend|aa weekend|weekend)\b", low):
+        days_until_sat = (5 - now.weekday()) % 7 or 7
+        event_at = now + timedelta(days=days_until_sat)
+        ttl_hours = 72
+        timing_label = "this weekend"
+    elif re.search(r"\b(next week|agle hafte|aavta aathvadiye)\b", low):
+        event_at = now + timedelta(days=7)
+        ttl_hours = 96
+        timing_label = "next week"
+    elif re.search(r"\b(next month|agle mahine|aavta mahine)\b", low):
+        event_at = now + timedelta(days=30)
+        ttl_hours = 96
+        timing_label = "next month"
+    else:
+        wd_m = re.search(r"\b(?:to|on|next)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", low)
+        if wd_m:
+            target_wd = _WEEKDAY_MAP[wd_m.group(1)]
+            delta = (target_wd - now.weekday()) % 7 or 7
+            event_at = now + timedelta(days=delta)
+            ttl_hours = 48
+            timing_label = wd_m.group(1)
+
+    if event_at is None:
+        return events
+
+    action_verb = "Rescheduled" if re.search(r"\b(postponed|rescheduled|moved|shifted)\b", low) else "Has"
+    expires_at = event_at + timedelta(hours=ttl_hours)
+    events.append(
+        CandidateMemory(
+            title=canonical_title,
+            content=f"{action_verb} {event_label} ({timing_label}, around {event_at.strftime('%Y-%m-%d')}).",
+            category="goal" if any(w in event_label for w in ("interview", "exam", "test", "presentation")) else "fact",
+            is_sensitive=False,
+            memory_type="short_term",
+            importance=0.88,
+            event_at=event_at,
+            expires_at=expires_at,
+        )
+    )
+    return events
 
 
 def extract_candidates(text: str, conversation_mode: str) -> list[CandidateMemory]:
@@ -185,7 +362,80 @@ def extract_candidates(text: str, conversation_mode: str) -> list[CandidateMemor
             is_sensitive=False
         ))
 
+    # 7. Dislikes / Conversational Boundaries (EN + Hinglish)
+    m_bound = re.search(
+        r"\b(?:i (?:really )?(?:hate|dislike|don't like)|please don'?t call me)\s+([a-zA-Z0-9\s]{2,40}?)(?:\.|!|$|,)"
+        r"|\bmujhe\s+([a-zA-Z0-9\s]{2,35}?)\s+(?:pasand nahi|bilkul pasand nahi|accha nahi lagta)\b",
+        clean,
+        re.IGNORECASE,
+    )
+    if m_bound:
+        disliked = (m_bound.group(1) or m_bound.group(2) or "").strip()
+        if disliked:
+            candidates.append(CandidateMemory(
+                title="Personal Boundary / Dislike",
+                content=f"Dislikes or avoids: {disliked}.",
+                category="boundary",
+                is_sensitive=False,
+                importance=0.9,
+            ))
+
+    # 8. Favorite Music / Movie / Entertainment
+    m_media = re.search(
+        r"\b(?:my favorite (?:movie|song|artist|singer|show|band) is|i love listening to)\s+([a-zA-Z0-9\s&'\-]{2,40}?)(?:\.|!|$|,)"
+        r"|\bmujhe\s+([a-zA-Z0-9\s]{2,35}?)\s+(?:ke gaane|movie|songs)\s+(?:pasand hai|bahut pasand)\b",
+        clean,
+        re.IGNORECASE,
+    )
+    if m_media:
+        fav_media = (m_media.group(1) or m_media.group(2) or "").strip()
+        if fav_media:
+            candidates.append(CandidateMemory(
+                title="Favorite Music & Media",
+                content=f"Enjoys {fav_media}.",
+                category="preference",
+                is_sensitive=False,
+                importance=0.75,
+            ))
+
+    # 9. Short-Term Date-Anchored Events (tomorrow/kal, today/aaj, next week, weekend)
+    candidates.extend(_extract_short_term_events(clean, utcnow()))
+
     return candidates
+
+
+async def _log_extraction(
+    db_session_factory,
+    *,
+    owner_id: UUID,
+    conversation_id: UUID | None,
+    job_id: str | None,
+    status: str,
+    extracted_count: int = 0,
+    updated_count: int = 0,
+    memory_type: str = "long_term",
+    summary: str | None = None,
+    error_message: str | None = None,
+    attempts: int = 1,
+) -> None:
+    try:
+        async with db_session_factory() as db, db.begin():
+            db.add(
+                MemoryExtractionLog(
+                    owner_id=owner_id,
+                    conversation_id=conversation_id,
+                    job_id=job_id,
+                    status=status,
+                    extracted_count=extracted_count,
+                    updated_count=updated_count,
+                    memory_type=memory_type,
+                    summary=summary[:240] if summary else None,
+                    error_message=error_message[:400] if error_message else None,
+                    attempts=attempts,
+                )
+            )
+    except Exception:
+        pass
 
 
 async def process_automatic_memory(
@@ -195,6 +445,10 @@ async def process_automatic_memory(
     owner_id: UUID,
     conversation_mode: str,
     user_message_text: str,
+    *,
+    conversation_id: UUID | None = None,
+    job_id: str | None = None,
+    attempts: int = 1,
 ) -> list[dict[str, Any]]:
     """Inspect user message and automatically store eligible non-sensitive preferences."""
     if not (
@@ -237,13 +491,39 @@ async def process_automatic_memory(
         ]
 
     # 2. Extract eligible candidates
+    if is_sensitive_or_ephemeral(user_message_text, conversation_mode):
+        await _log_extraction(
+            db_session_factory,
+            owner_id=owner_id,
+            conversation_id=conversation_id,
+            job_id=job_id,
+            status="blocked_sensitive",
+            summary="Filtered sensitive, ephemeral, or fictional content",
+            attempts=attempts,
+        )
+        return []
+
     candidates = extract_candidates(user_message_text, conversation_mode)
     if not candidates:
+        await _log_extraction(
+            db_session_factory,
+            owner_id=owner_id,
+            conversation_id=conversation_id,
+            job_id=job_id,
+            status="skipped",
+            summary="No eligible memory candidates",
+            attempts=attempts,
+        )
         return []
 
     persisted: list[dict[str, Any]] = []
+    dedup_count = 0
+    upd_count = 0
+    cre_count = 0
+    last_type = "long_term"
 
     for cand in candidates:
+        last_type = cand.memory_type
         # Check against existing memories for duplicate or conflict
         matched_existing = None
         for ex in existing_memories:
@@ -257,6 +537,7 @@ async def process_automatic_memory(
         if matched_existing:
             # If content is identical, skip (deduplication)
             if matched_existing["content"].lower() == cand.content.lower():
+                dedup_count += 1
                 continue
 
             # If content differs, update in place (conflict resolution / preference supersession)
@@ -265,6 +546,12 @@ async def process_automatic_memory(
                 row = await db.get(PrivateMemory, mem_id)
                 if row:
                     row.encrypted_content = encrypt(settings, cand.content)
+                    row.memory_type = cand.memory_type
+                    row.importance = cand.importance
+                    row.event_at = cand.event_at
+                    row.expires_at = cand.expires_at
+                    if conversation_id is not None:
+                        row.source_conversation_id = conversation_id
                     row.updated_at = now
                     # Update embedding if semantic memory is active
                     if pref.private_memory_semantic_enabled and provider is not None:
@@ -284,10 +571,12 @@ async def process_automatic_memory(
                         except Exception as e:
                             logger.warning("automatic_memory_reembed_failed", extra={"error": str(e)})
 
+                    upd_count += 1
                     persisted.append({
                         "id": str(mem_id),
                         "title": cand.title,
                         "content": cand.content,
+                        "memory_type": cand.memory_type,
                         "action": "updated",
                     })
         else:
@@ -301,6 +590,11 @@ async def process_automatic_memory(
                     encrypted_content=encrypt(settings, cand.content),
                     category=cand.category,
                     origin="auto_extracted",
+                    memory_type=cand.memory_type,
+                    source_conversation_id=conversation_id,
+                    importance=cand.importance,
+                    event_at=cand.event_at,
+                    expires_at=cand.expires_at,
                     created_at=now,
                     updated_at=now,
                 )
@@ -319,11 +613,26 @@ async def process_automatic_memory(
                     except Exception as e:
                         logger.warning("automatic_memory_embed_failed", extra={"error": str(e)})
 
+                cre_count += 1
                 persisted.append({
                     "id": str(new_id),
                     "title": cand.title,
                     "content": cand.content,
+                    "memory_type": cand.memory_type,
                     "action": "created",
                 })
 
+    log_status = "completed" if cre_count > 0 else ("updated" if upd_count > 0 else "deduplicated")
+    await _log_extraction(
+        db_session_factory,
+        owner_id=owner_id,
+        conversation_id=conversation_id,
+        job_id=job_id,
+        status=log_status,
+        extracted_count=cre_count,
+        updated_count=upd_count,
+        memory_type=last_type,
+        summary=f"Created {cre_count}, updated {upd_count}, deduplicated {dedup_count}",
+        attempts=attempts,
+    )
     return persisted

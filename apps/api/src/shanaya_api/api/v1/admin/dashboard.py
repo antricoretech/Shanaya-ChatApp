@@ -25,11 +25,14 @@ from shanaya_api.db.models import (
     MediaFavorite,
     MediaUnlock,
     MembershipSubscription,
+    MemoryExtractionLog,
+    MemoryRetrievalDiagnostic,
     Message,
     OtpChallenge,
     PaymentOrder,
     Release,
     ReleaseReminder,
+    ResponseIssue,
     User,
     UserSecurityEvent,
     utcnow,
@@ -494,6 +497,48 @@ async def admin_dashboard(
         })
     vip_subscribers = int(memberships.get("Premium", 0)) + int(memberships.get("Premium Plus", 0))
 
+    async with request.app.state.resources.sessions() as db2:
+        conv_gens_total = (await db2.scalar(select(func.count(Generation.id)))) or 0
+        conv_gens_failed = (await db2.scalar(select(func.count(Generation.id)).where(Generation.status == "failed"))) or 0
+        unexpected_refusals = (
+            await db2.scalar(select(func.coalesce(func.sum(ResponseIssue.occurrence_count), 0)).where(ResponseIssue.category == "unexpected_refusal"))
+        ) or 0
+        provider_refusals = (
+            await db2.scalar(select(func.coalesce(func.sum(ResponseIssue.occurrence_count), 0)).where(ResponseIssue.category == "provider_refusal"))
+        ) or 0
+        repeated_fallbacks = (
+            await db2.scalar(select(func.coalesce(func.sum(ResponseIssue.occurrence_count), 0)).where(ResponseIssue.category == "repeated_fallback"))
+        ) or 0
+        open_high_issues = (
+            await db2.scalar(select(func.count(ResponseIssue.id)).where(ResponseIssue.status.in_(("open", "investigating")), ResponseIssue.severity.in_(("high", "critical"))))
+        ) or 0
+        open_issues_total = (
+            await db2.scalar(select(func.count(ResponseIssue.id)).where(ResponseIssue.status.in_(("open", "investigating"))))
+        ) or 0
+        resolved_issues_total = (
+            await db2.scalar(select(func.count(ResponseIssue.id)).where(ResponseIssue.status.in_(("resolved", "false_positive", "expected_behavior"))))
+        ) or 0
+        mem_ext_failures = (
+            await db2.scalar(select(func.count(MemoryExtractionLog.id)).where(MemoryExtractionLog.status == "failed"))
+        ) or 0
+        mem_ret_degraded = (
+            await db2.scalar(select(func.count(MemoryRetrievalDiagnostic.id)).where(MemoryRetrievalDiagnostic.degraded_reason.is_not(None)))
+        ) or 0
+
+    ai_conv_health = {
+        "total_generations": int(conv_gens_total),
+        "failed_generations": int(conv_gens_failed),
+        "unexpected_refusals": int(unexpected_refusals),
+        "unexpected_refusal_rate": round((int(unexpected_refusals) / max(1, int(conv_gens_total))) * 100.0, 2) if conv_gens_total else 0.0,
+        "provider_refusals": int(provider_refusals),
+        "provider_refusal_rate": round((int(provider_refusals) / max(1, int(conv_gens_total))) * 100.0, 2) if conv_gens_total else 0.0,
+        "open_high_severity_issues": int(open_high_issues),
+        "open_issues_total": int(open_issues_total),
+        "resolved_issues_total": int(resolved_issues_total),
+        "repeated_fallbacks": int(repeated_fallbacks),
+        "memory_failures": int(mem_ext_failures) + int(mem_ret_degraded),
+    }
+
     return AdminDashboardOutput(
         users_total=u_total,
         users_active=u_active,
@@ -578,6 +623,7 @@ async def admin_dashboard(
         credits_sold_total=credits_sold_total,
         infra_health=infra_health,
         api_monitor=api_monitor,
+        ai_conversation_health=ai_conv_health,
         image_summary={
             "mode": getattr(settings, "image_provider_mode", "disabled"),
             "model": getattr(settings, "pixverse_image_model", "seedream-4.0"),

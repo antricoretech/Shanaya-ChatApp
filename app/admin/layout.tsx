@@ -28,9 +28,11 @@ import {
   Wallet,
   FileText,
   KeyRound,
+  Layers,
   Mail,
   Cpu,
-  Camera
+  Camera,
+  Brain
 } from 'lucide-react';
 import { adminFetch, AdminUser } from '../../lib/admin-client';
 
@@ -53,8 +55,11 @@ const NAV_GROUPS = [
   {
     title: 'Monetization & Billing',
     items: [
+      { href: '/admin/monetization', label: 'Access & Monetization', icon: Shield },
       { href: '/admin/credits', label: 'Credits & Plans', icon: Coins },
       { href: '/admin/growth', label: 'Referrals & Promos', icon: Gift },
+      { href: '/admin/offerwall', label: 'OfferWall', icon: Sparkles },
+      { href: '/admin/popups', label: 'Popup Manager', icon: Layers },
       { href: '/admin/payments', label: 'Payment Providers', icon: Wallet },
     ],
   },
@@ -72,6 +77,7 @@ const NAV_GROUPS = [
     items: [
       { href: '/admin/ai-providers', label: 'AI Providers Monitor', icon: Cpu },
       { href: '/admin/image-monitor', label: 'Image & PixVerse', icon: Camera },
+      { href: '/admin/ai-inspector', label: 'AI Inspector', icon: Brain },
       { href: '/admin/email', label: 'Email & Templates', icon: Mail },
       { href: '/admin/seo', label: 'SEO & Metadata', icon: Globe },
       { href: '/admin/legal', label: 'Legal & Policies', icon: FileText },

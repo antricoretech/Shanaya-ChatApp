@@ -47,6 +47,11 @@ class MemoryOutput(Schema):
     content: str
     category: MemoryCategory
     origin: Literal["user_authored", "auto_extracted"]
+    memory_type: Literal["long_term", "short_term"] = "long_term"
+    importance: float = 0.7
+    event_at: datetime | None = None
+    expires_at: datetime | None = None
+    source_conversation_id: UUID | None = None
     created_at: datetime
     updated_at: datetime
 

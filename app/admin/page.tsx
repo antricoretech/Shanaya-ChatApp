@@ -207,6 +207,19 @@ interface DashboardData {
       waiting_chat?: number;
     };
   };
+  ai_conversation_health?: {
+    total_generations?: number;
+    failed_generations?: number;
+    unexpected_refusals?: number;
+    unexpected_refusal_rate?: number;
+    provider_refusals?: number;
+    provider_refusal_rate?: number;
+    open_high_severity_issues?: number;
+    open_issues_total?: number;
+    resolved_issues_total?: number;
+    repeated_fallbacks?: number;
+    memory_failures?: number;
+  };
   api_monitor?: {
     total_requests_24h?: number;
     errors_24h?: number;
@@ -354,6 +367,7 @@ export default function AdminDashboardPage() {
   const infra = data.infra_health ?? {};
   const apiMon = data.api_monitor ?? {};
   const imgSum = data.image_summary ?? {};
+  const aiHealth = data.ai_conversation_health ?? {};
 
   return (
     <div className="space-y-6">
@@ -684,6 +698,53 @@ export default function AdminDashboardPage() {
           <Link href="/admin/analytics" className="text-xs font-medium text-[#8F3557] hover:underline flex items-center gap-1">
             <span>Analytics &amp; Outbox</span>
             <ArrowUpRight size={12} />
+          </Link>
+        </div>
+      </div>
+
+      {/* AI Conversation Health */}
+      <div className="p-5 rounded-2xl bg-white border border-[#e5ddd5] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={17} className="text-[#8F3557]" />
+            <h2 className="font-serif text-lg font-semibold text-[#3D2430]">AI Conversation Health</h2>
+          </div>
+          <Link href="/admin/ai-inspector?tab=issues" className="text-xs font-medium text-[#8F3557] hover:underline">
+            Open Response Issues &amp; Refusal Monitor →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+          <Link href="/admin/ai-inspector" className="p-3 rounded-xl bg-[#FAF7F4] border border-[#e5ddd5] hover:border-[#8F3557]/40">
+            <span className="text-[10px] uppercase text-[#7A6B7D] font-semibold">Total Generations</span>
+            <div className="text-xl font-serif font-bold text-[#3D2430] mt-1">{aiHealth.total_generations ?? 0}</div>
+            <p className="text-[11px] text-[#5E4F61]">{aiHealth.failed_generations ?? 0} failed</p>
+          </Link>
+          <Link href="/admin/ai-inspector?tab=issues&category=unexpected_refusal" className="p-3 rounded-xl bg-[#FAF7F4] border border-[#e5ddd5] hover:border-[#8F3557]/40">
+            <span className="text-[10px] uppercase text-[#7A6B7D] font-semibold">Unexpected Refusals</span>
+            <div className="text-xl font-serif font-bold text-[#3D2430] mt-1">{aiHealth.unexpected_refusals ?? 0}</div>
+            <p className="text-[11px] text-[#5E4F61]">{aiHealth.unexpected_refusal_rate ?? 0}% rate</p>
+          </Link>
+          <Link href="/admin/ai-inspector?tab=issues&category=provider_refusal" className="p-3 rounded-xl bg-[#FAF7F4] border border-[#e5ddd5] hover:border-[#8F3557]/40">
+            <span className="text-[10px] uppercase text-[#7A6B7D] font-semibold">Provider Refusals</span>
+            <div className="text-xl font-serif font-bold text-[#3D2430] mt-1">{aiHealth.provider_refusals ?? 0}</div>
+            <p className="text-[11px] text-[#5E4F61]">{aiHealth.provider_refusal_rate ?? 0}% rate</p>
+          </Link>
+          <Link href="/admin/ai-inspector?tab=issues&severity=high" className="p-3 rounded-xl bg-[#FAF7F4] border border-[#e5ddd5] hover:border-[#8F3557]/40">
+            <span className="text-[10px] uppercase text-[#7A6B7D] font-semibold">Open High-Severity</span>
+            <div className={`text-xl font-serif font-bold mt-1 ${(aiHealth.open_high_severity_issues ?? 0) > 0 ? 'text-rose-600' : 'text-[#3D2430]'}`}>
+              {aiHealth.open_high_severity_issues ?? 0}
+            </div>
+            <p className="text-[11px] text-[#5E4F61]">{aiHealth.open_issues_total ?? 0} open total</p>
+          </Link>
+          <Link href="/admin/ai-inspector?tab=issues&category=repeated_fallback" className="p-3 rounded-xl bg-[#FAF7F4] border border-[#e5ddd5] hover:border-[#8F3557]/40">
+            <span className="text-[10px] uppercase text-[#7A6B7D] font-semibold">Repeated Fallbacks</span>
+            <div className="text-xl font-serif font-bold text-[#3D2430] mt-1">{aiHealth.repeated_fallbacks ?? 0}</div>
+            <p className="text-[11px] text-[#5E4F61]">{aiHealth.memory_failures ?? 0} memory issues</p>
+          </Link>
+          <Link href="/admin/ai-inspector?tab=issues&status=resolved" className="p-3 rounded-xl bg-[#FAF7F4] border border-[#e5ddd5] hover:border-[#8F3557]/40">
+            <span className="text-[10px] uppercase text-[#7A6B7D] font-semibold">Issues Resolved</span>
+            <div className="text-xl font-serif font-bold text-emerald-700 mt-1">{aiHealth.resolved_issues_total ?? 0}</div>
+            <p className="text-[11px] text-[#5E4F61]">Audit-logged</p>
           </Link>
         </div>
       </div>

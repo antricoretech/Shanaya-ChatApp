@@ -3,7 +3,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, BigInteger, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Float, ForeignKey, ForeignKeyConstraint, Index, Integer, BigInteger, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from shanaya_api.db.base import Base
@@ -160,6 +160,15 @@ class PrivateMemory(Base):
     encrypted_content: Mapped[str] = mapped_column(Text)
     category: Mapped[str] = mapped_column(String(16), default="other", server_default="other")
     origin: Mapped[str] = mapped_column(String(20), default="user_authored", server_default="user_authored")
+    memory_type: Mapped[str] = mapped_column(String(20), default="long_term", server_default="long_term")
+    source_conversation_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL"), index=True
+    )
+    importance: Mapped[float] = mapped_column(Float, default=0.7, server_default="0.7")
+    event_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    last_recalled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    recall_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -1034,6 +1043,230 @@ class ImageGenerationEvent(Base):
     queue_wait_ms: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     error_message: Mapped[str | None] = mapped_column(String(400))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class MemoryExtractionLog(Base):
+    __tablename__ = "memory_extraction_logs"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    conversation_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL"), index=True
+    )
+    job_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    status: Mapped[str] = mapped_column(String(32), index=True)
+    extracted_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    updated_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    memory_type: Mapped[str] = mapped_column(String(20), default="long_term", server_default="long_term")
+    summary: Mapped[str | None] = mapped_column(String(240))
+    error_message: Mapped[str | None] = mapped_column(String(400))
+    attempts: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class MemoryRetrievalDiagnostic(Base):
+    __tablename__ = "memory_retrieval_diagnostics"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    conversation_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL"), index=True
+    )
+    generation_id: Mapped[UUID | None] = mapped_column(Uuid, index=True)
+    strategy: Mapped[str] = mapped_column(String(32), index=True)
+    candidate_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    selected_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    selected_memory_ids: Mapped[list] = mapped_column(JSONB, default=list)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    degraded_reason: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class ResponseIssue(Base):
+    __tablename__ = "response_issues"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    signature: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    owner_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    conversation_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL"), index=True
+    )
+    message_id: Mapped[UUID | None] = mapped_column(Uuid, index=True)
+    generation_id: Mapped[UUID | None] = mapped_column(Uuid, index=True)
+    category: Mapped[str] = mapped_column(String(48), index=True)
+    severity: Mapped[str] = mapped_column(String(16), default="medium", server_default="medium", index=True)
+    status: Mapped[str] = mapped_column(String(24), default="open", server_default="open", index=True)
+    provider: Mapped[str | None] = mapped_column(String(48), index=True)
+    model: Mapped[str | None] = mapped_column(String(120), index=True)
+    conversation_mode: Mapped[str | None] = mapped_column(String(24), index=True)
+    occurrence_count: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    user_snippet: Mapped[str | None] = mapped_column(String(300))
+    assistant_snippet: Mapped[str | None] = mapped_column(String(300))
+    investigation_note: Mapped[str | None] = mapped_column(Text)
+    resolution_ref: Mapped[str | None] = mapped_column(String(200))
+    resolved_by_admin_id: Mapped[UUID | None] = mapped_column(Uuid)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ConversationExport(Base):
+    __tablename__ = "conversation_exports"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    conversation_id: Mapped[UUID] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"), index=True)
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_by_admin_id: Mapped[UUID | None] = mapped_column(Uuid)
+    format: Mapped[str] = mapped_column(String(16))
+    redacted: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    flagged_message_id: Mapped[UUID | None] = mapped_column(Uuid)
+    investigation_note: Mapped[str | None] = mapped_column(Text)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class PromotionalOffer(Base):
+    __tablename__ = "promotional_offers"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    slug: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(140))
+    description: Mapped[str] = mapped_column(Text)
+    badge_text: Mapped[str | None] = mapped_column(String(40))
+    cta_label: Mapped[str] = mapped_column(String(60))
+    cta_url: Mapped[str] = mapped_column(String(300))
+    creative_media_key: Mapped[str | None] = mapped_column(String(240))
+    status: Mapped[str] = mapped_column(String(24), default="draft", server_default="draft", index=True)
+    audience: Mapped[str] = mapped_column(String(24), default="all", server_default="all")
+    page_targets: Mapped[list[str]] = mapped_column(JSONB, default=lambda: ["*"], server_default=text("'[\"*\"]'::jsonb"))
+    priority: Mapped[int] = mapped_column(Integer, default=100, server_default="100")
+    display_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    created_by_admin_id: Mapped[UUID | None] = mapped_column(Uuid)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PromotionalPopup(Base):
+    __tablename__ = "promotional_popups"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    offer_id: Mapped[UUID | None] = mapped_column(ForeignKey("promotional_offers.id", ondelete="SET NULL"), index=True)
+    name: Mapped[str] = mapped_column(String(140))
+    title: Mapped[str] = mapped_column(String(140))
+    description: Mapped[str] = mapped_column(Text)
+    cta_label: Mapped[str] = mapped_column(String(60))
+    cta_url: Mapped[str] = mapped_column(String(300))
+    secondary_cta_label: Mapped[str | None] = mapped_column(String(60))
+    secondary_cta_url: Mapped[str | None] = mapped_column(String(300))
+    close_label: Mapped[str] = mapped_column(String(40), default="Close", server_default="Close")
+    desktop_media_key: Mapped[str | None] = mapped_column(String(240))
+    mobile_media_key: Mapped[str | None] = mapped_column(String(240))
+    page_targets: Mapped[list[str]] = mapped_column(JSONB, default=lambda: ["*"], server_default=text("'[\"*\"]'::jsonb"))
+    audience: Mapped[str] = mapped_column(String(24), default="all", server_default="all")
+    device_target: Mapped[str] = mapped_column(String(24), default="all", server_default="all")
+    display_trigger: Mapped[str] = mapped_column(String(24), default="on_open", server_default="on_open")
+    delay_seconds: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    frequency: Mapped[str] = mapped_column(String(24), default="once_per_campaign", server_default="once_per_campaign")
+    status: Mapped[str] = mapped_column(String(24), default="draft", server_default="draft", index=True)
+    priority: Mapped[int] = mapped_column(Integer, default=100, server_default="100")
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    created_by_admin_id: Mapped[UUID | None] = mapped_column(Uuid)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PromotionAnalyticsEvent(Base):
+    __tablename__ = "promotion_analytics_events"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    entity_type: Mapped[str] = mapped_column(String(16), index=True)
+    entity_id: Mapped[UUID] = mapped_column(Uuid, index=True)
+    event_type: Mapped[str] = mapped_column(String(24), index=True)
+    viewer_key_hash: Mapped[str] = mapped_column(String(64), index=True)
+    is_authenticated: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    device_type: Mapped[str] = mapped_column(String(16), default="desktop", server_default="desktop")
+    page_path: Mapped[str] = mapped_column(String(120), default="/", server_default="/")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class MonetizationCampaign(Base):
+    __tablename__ = "monetization_campaigns"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    name: Mapped[str] = mapped_column(String(140))
+    description: Mapped[str] = mapped_column(Text, default="", server_default="")
+    preset: Mapped[str] = mapped_column(String(32), default="custom", server_default="custom")
+    status: Mapped[str] = mapped_column(String(24), default="draft", server_default="draft", index=True)
+    duration_type: Mapped[str] = mapped_column(String(24), default="fixed_window", server_default="fixed_window")
+    registration_window_hours: Mapped[int | None] = mapped_column(Integer)
+    audience_type: Mapped[str] = mapped_column(String(32), default="all_authenticated", server_default="all_authenticated")
+    audience_cutoff_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    allowed_user_ids: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
+    timezone_name: Mapped[str] = mapped_column(String(64), default="Asia/Kolkata", server_default="Asia/Kolkata")
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    policy_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    promo_offer_id: Mapped[UUID | None] = mapped_column(ForeignKey("promotional_offers.id", ondelete="SET NULL"))
+    created_by_admin_id: Mapped[UUID | None] = mapped_column(Uuid)
+    updated_by_admin_id: Mapped[UUID | None] = mapped_column(Uuid)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class MonetizationFeatureRule(Base):
+    __tablename__ = "monetization_feature_rules"
+    __table_args__ = (
+        UniqueConstraint("campaign_id", "feature_key", name="uq_monetization_campaign_feature"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    campaign_id: Mapped[UUID] = mapped_column(ForeignKey("monetization_campaigns.id", ondelete="CASCADE"), index=True)
+    feature_key: Mapped[str] = mapped_column(String(40))
+    access_mode: Mapped[str] = mapped_column(String(24), default="original", server_default="original")
+    quota_limit: Mapped[int | None] = mapped_column(Integer)
+    quota_period: Mapped[str] = mapped_column(String(24), default="campaign_lifetime", server_default="campaign_lifetime")
+
+
+class MonetizationUsage(Base):
+    __tablename__ = "monetization_usages"
+    __table_args__ = (
+        UniqueConstraint("campaign_id", "user_id", "feature_key", "quota_window", name="uq_monetization_usage_window"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    campaign_id: Mapped[UUID] = mapped_column(ForeignKey("monetization_campaigns.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    feature_key: Mapped[str] = mapped_column(String(40))
+    quota_window: Mapped[str] = mapped_column(String(32))
+    consumed_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    reserved_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class MonetizationAccessGrant(Base):
+    __tablename__ = "monetization_access_grants"
+    __table_args__ = (
+        UniqueConstraint("campaign_id", "user_id", "feature_key", "resource_id", name="uq_monetization_access_grant"),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    campaign_id: Mapped[UUID] = mapped_column(ForeignKey("monetization_campaigns.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    feature_key: Mapped[str] = mapped_column(String(40))
+    resource_id: Mapped[UUID] = mapped_column(Uuid, index=True)
+    quota_window: Mapped[str] = mapped_column(String(32))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class MonetizationReservation(Base):
+    __tablename__ = "monetization_reservations"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    campaign_id: Mapped[UUID] = mapped_column(ForeignKey("monetization_campaigns.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    feature_key: Mapped[str] = mapped_column(String(40))
+    quota_window: Mapped[str] = mapped_column(String(32))
+    idempotency_key: Mapped[str] = mapped_column(String(120), unique=True, index=True)
+    generation_id: Mapped[UUID | None] = mapped_column(Uuid, index=True)
+    access_mode: Mapped[str] = mapped_column(String(24))
+    status: Mapped[str] = mapped_column(String(24), default="reserved", server_default="reserved", index=True)
+    credits_waived: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 APP_TABLES = set(Base.metadata.tables)

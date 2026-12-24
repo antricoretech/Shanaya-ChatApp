@@ -21,6 +21,10 @@ from shanaya_api.db.models import (
     SubscriptionPlan,
     utcnow,
 )
+from shanaya_api.monetization.policy import (
+    check_or_grant_resource_access,
+    get_promo_granted_resource_ids,
+)
 
 router = APIRouter(prefix="/credits", tags=["Credits and Wallet"])
 
@@ -102,6 +106,7 @@ async def list_content_packs(request: Request, identity=Depends(authenticated)):
         unlocked_ids = set(
             (await db.scalars(select(ContentPackUnlock.pack_id).where(ContentPackUnlock.owner_id == identity.user_id))).all()
         )
+        unlim_packs, promo_pack_ids = await get_promo_granted_resource_ids(db, identity.user_id, feature_key="content_packs")
         items_by_pack: dict[UUID, list[str]] = {}
         if packs:
             pack_items = (
@@ -123,7 +128,8 @@ async def list_content_packs(request: Request, identity=Depends(authenticated)):
                     "credit_price": p.credit_price,
                     "required_plan": p.required_plan,
                     "media_ids": items_by_pack.get(p.id, []),
-                    "is_unlocked": p.id in unlocked_ids,
+                    "is_unlocked": (p.id in unlocked_ids) or unlim_packs or (p.id in promo_pack_ids),
+                    "promotional_access": unlim_packs or (p.id in promo_pack_ids),
                 }
                 for p in packs
             ]
@@ -139,6 +145,20 @@ async def unlock_content_pack(pack_id: UUID, request: Request, identity=Depends(
         )
         if pack is None:
             raise ApiError(404, "pack_not_found", "Content pack not found.")
+        promo_ok, decision = await check_or_grant_resource_access(
+            db,
+            identity.user_id,
+            feature_key="content_packs",
+            resource_id=pack.id,
+            consume_if_needed=True,
+        )
+        if promo_ok:
+            return {
+                "pack_id": str(pack.id),
+                "unlocked": True,
+                "unlock_source": f"promotional_{decision.access_mode}",
+                "credits_spent": 0,
+            }
         unlock = await unlock_content_pack_with_credits(db, identity.user_id, pack)
         return {
             "pack_id": str(pack.id),

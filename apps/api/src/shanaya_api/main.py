@@ -108,10 +108,14 @@ def create_app(settings: Settings | None = None,
     from shanaya_api.api.v1.credits import router as credits_router
     from shanaya_api.api.v1.growth import router as growth_router
     from shanaya_api.api.v1.payments import router as payments_router
+    from shanaya_api.api.v1.promotions import router as promotions_router
+    from shanaya_api.api.v1.monetization import router as monetization_router
     app.include_router(membership_router, prefix="/v1")
     app.include_router(credits_router, prefix="/v1")
     app.include_router(growth_router, prefix="/v1")
     app.include_router(payments_router, prefix="/v1")
+    app.include_router(promotions_router, prefix="/v1")
+    app.include_router(monetization_router, prefix="/v1")
     app.include_router(private_memory_router, prefix="/v1")
     app.include_router(seo_router, prefix="/v1")
     from shanaya_api.api.v1.admin.legal import public_router as public_legal_router

@@ -120,6 +120,10 @@ _OVERUSED_CLICHES = (
     "iced matcha",
     "silk slip",
     "dhadkan",
+    "kaisi lagi",
+    "kya lagta",
+    "kya lagti",
+    "yeh rahi",
 )
 _RECENT_OPENERS = ("mmm", "haan", "just", "arre", "bilkul", "abhi")
 

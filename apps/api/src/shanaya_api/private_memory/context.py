@@ -34,27 +34,42 @@ def add_memory_context(
     selected = list(memories)
     if not selected or len(assembly.messages) < 2 or assembly.messages[-1].role != "user":
         return assembly, ()
+
+    system_base = assembly.messages[0]
+    system = system_base.model_copy(
+        update={"content": system_base.content + "\n\n" + MEMORY_POLICY}
+    )
+    current_user_msg = assembly.messages[-1]
+    base_history = list(assembly.messages[1:-1])
+
     while selected:
         content = _render_memories(tuple(selected))
-        system = assembly.messages[0].model_copy(
-            update={"content": assembly.messages[0].content + "\n\n" + MEMORY_POLICY}
-        )
-        mem_msg = ChatMessage(role="user", content=content)
-        # Place user memories immediately after system prompt, before chat history
-        messages = (system, mem_msg) + assembly.messages[1:]
-        byte_count = sum(len(message.content.encode("utf-8")) for message in messages)
         mem_bytes = len(content.encode("utf-8"))
-        estimated = EstimatedByteCounter().count(messages)
-        if (
-            mem_bytes <= max_memory_bytes
-            and byte_count <= settings.persona_context_bytes
-            and estimated <= assembly.prompt_token_limit
-        ):
-            return replace(
-                assembly,
-                messages=messages,
-                prompt_tokens=estimated,
-                estimated_tokens=True,
-            ), tuple(selected)
+        if mem_bytes > max_memory_bytes:
+            selected.pop()
+            continue
+
+        mem_msg = ChatMessage(role="user", content=content)
+        history = list(base_history)
+        while True:
+            # Place user memories immediately after system prompt, before chat history
+            messages = (system, mem_msg, *history, current_user_msg)
+            byte_count = sum(len(message.content.encode("utf-8")) for message in messages)
+            estimated = EstimatedByteCounter().count(messages)
+            if (
+                byte_count <= settings.persona_context_bytes
+                and estimated <= assembly.prompt_token_limit
+            ):
+                return replace(
+                    assembly,
+                    messages=messages,
+                    prompt_tokens=estimated,
+                    estimated_tokens=True,
+                ), tuple(selected)
+            if history:
+                # Trim oldest history turn first so consented memories survive long conversations
+                history.pop(0)
+                continue
+            break
         selected.pop()
     return assembly, ()

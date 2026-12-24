@@ -458,6 +458,7 @@ def test_llm_account_pool_default_sequence_and_cooldown_ordering():
         llm_api_key=None,
         llm_base_url="https://api.groq.com/openai/v1",
         llm_model="qwen/qwen3.8-27b",
+        llm_routing_mode="strict_sequence",
     )
     set_cached_llm_accounts([
         ResolvedLLMAccount("a3", "Backup 2", "b2@test.com", "Groq", "https://api.groq.com/openai/v1", "m", "k3", 2, False, True),
@@ -475,6 +476,14 @@ def test_llm_account_pool_default_sequence_and_cooldown_ordering():
     mark_account_cooldown("a1", "http_429", 60)
     ordered_after_429 = get_ordered_llm_candidates(dummy_settings)
     assert [a.id for a in ordered_after_429] == ["a2", "a3", "a1"]
+
+    # Also verify smart_round_robin rotates healthy keys while keeping cooled keys last
+    dummy_settings.llm_routing_mode = "smart_round_robin"
+    rr_first = get_ordered_llm_candidates(dummy_settings)
+    rr_second = get_ordered_llm_candidates(dummy_settings)
+    assert rr_first[-1].id == "a1"
+    assert rr_second[-1].id == "a1"
+    assert rr_first[0].id != rr_second[0].id
 
     clear_account_cooldown("a1")
     set_cached_llm_accounts([])

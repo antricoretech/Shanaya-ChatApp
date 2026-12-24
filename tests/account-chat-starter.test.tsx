@@ -59,4 +59,35 @@ describe('authenticated Home chat starters', () => {
     await waitFor(() => expect(mocks.request).toHaveBeenCalledWith('/me/preferences'));
     expect(mocks.request).not.toHaveBeenCalledWith('/conversations', expect.objectContaining({ method: 'POST' }));
   });
+
+  it('resumes existing primary conversation and pre-fills Discover prompt without creating a new thread', async () => {
+    const existing = {
+      id: '00000000-0000-4000-8000-000000000099', title: 'Main Chat', mode: 'romantic',
+      archived_at: null, updated_at: '2026-12-24T00:00:00Z', version: 3,
+    };
+    mocks.request.mockImplementation(async (path: string, options?: { method?: string }) => {
+      if (path === '/conversations' && !options?.method) return { items: [existing], next_cursor: null };
+      if (path === '/me/preferences') return { default_conversation_mode: 'romantic' };
+      if (path === `/conversations/${existing.id}`) return existing;
+      if (path === `/conversations/${existing.id}/messages`) {
+        return {
+          items: [{ id: 'm1', role: 'assistant', content: 'Previous chat message!', sequence: 1, created_at: '2026-12-24T00:00:00Z' }],
+          next_before_sequence: null,
+        };
+      }
+      if (path === `/conversations/${existing.id}/persona-state`) return {
+        conversation_version: 3, selected_mode: 'romantic', effective_preview_style: 'romantic',
+        inference_status: 'ready',
+      };
+      throw new Error(`Unexpected account request: ${path}`);
+    });
+    window.history.replaceState({}, '', '/chat?prompt=Tell%20me%20about%20this%20look');
+
+    render(<AccountChat/>);
+
+    expect(await screen.findByText('Previous chat message!')).toBeInTheDocument();
+    const composer = await screen.findByRole('textbox', { name: 'Message Shanaya' });
+    await waitFor(() => expect(composer).toHaveValue('Tell me about this look'));
+    expect(mocks.request).not.toHaveBeenCalledWith('/conversations', expect.objectContaining({ method: 'POST' }));
+  });
 });

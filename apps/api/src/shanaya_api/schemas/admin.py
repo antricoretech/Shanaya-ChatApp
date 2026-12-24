@@ -122,6 +122,7 @@ class AdminDashboardOutput(BaseModel):
     infra_health: dict[str, Any] = {}
     api_monitor: dict[str, Any] = {}
     image_summary: dict[str, Any] = {}
+    ai_conversation_health: dict[str, Any] = {}
 
 
 class ConsumerUserSummary(BaseModel):

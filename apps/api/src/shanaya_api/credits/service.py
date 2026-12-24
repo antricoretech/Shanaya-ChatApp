@@ -23,6 +23,12 @@ from shanaya_api.db.models import (
     SubscriptionPlan,
     utcnow,
 )
+from shanaya_api.monetization.policy import resolve_effective_access
+from shanaya_api.monetization.quotas import (
+    commit_promotional_reservation,
+    release_promotional_reservation,
+    reserve_promotional_quota,
+)
 
 DEFAULT_SIGNUP_BONUS_CREDITS = 100
 DEFAULT_FREE_MESSAGE_ALLOWANCE = 15
@@ -238,6 +244,30 @@ async def authorize_and_reserve_turn(
     Returns: (billing_action, billing_source, credits_to_charge)
     """
     pricing = await get_credit_pricing(db)
+
+    # Centralized Access & Monetization Control Center override check
+    feature_key = "image_requests" if is_image_request else "chat"
+    action_name = "image_request" if is_image_request else "chat_message"
+    decision = await resolve_effective_access(db, user_id, feature_key)
+    if decision.disabled:
+        raise ApiError(403, "feature_disabled", f"{feature_key.replace('_', ' ').title()} is currently disabled.")
+    if decision.promotional_access and decision.campaign_id is not None:
+        waived = pricing.image_request_cost if is_image_request else pricing.chat_message_cost
+        promo_res = await reserve_promotional_quota(
+            db,
+            campaign_id=decision.campaign_id,
+            user_id=user_id,
+            feature_key=feature_key,
+            quota_window=decision.quota_window,
+            access_mode=decision.access_mode,
+            quota_limit=decision.promotional_quota_limit,
+            idempotency_key=f"gen:{generation_id}",
+            generation_id=generation_id,
+            credits_waived=waived,
+        )
+        if promo_res is not None:
+            return action_name, f"promotional_{decision.access_mode}", 0
+
     wallet = await ensure_wallet(db, user_id, lock=True)
     _, _, allowance = await active_subscription_and_allowance(db, user_id, lock=True)
 
@@ -324,6 +354,10 @@ async def finalize_turn_charge(
     credits_charged: int,
 ) -> None:
     """Commit the charge once an assistant reply succeeds."""
+    if billing_source in ("promotional_unlimited_free", "promotional_limited_free"):
+        await commit_promotional_reservation(db, idempotency_key=f"gen:{generation_id}")
+        return
+
     if billing_action == "image_request":
         reserve_idem = f"gen-reserve:{generation_id}"
         entry = await db.scalar(
@@ -340,6 +374,7 @@ async def finalize_turn_charge(
         return
 
     pricing = await get_credit_pricing(db)
+
     wallet = await ensure_wallet(db, user_id, lock=True)
     _, _, allowance = await active_subscription_and_allowance(db, user_id, lock=True)
 
@@ -406,6 +441,10 @@ async def refund_generation_charge(
     reason: str = "Image Request failed; credits refunded",
 ) -> int:
     """Idempotently refund a reserved Image Request charge if generation failed or was cancelled."""
+    promo_rel = await release_promotional_reservation(db, idempotency_key=f"gen:{generation_id}")
+    if promo_rel is not None and promo_rel.status == "released":
+        return 0
+
     refund_idem = f"gen-refund:{generation_id}"
     if await db.scalar(select(CreditLedger).where(CreditLedger.idempotency_key == refund_idem)):
         return 0

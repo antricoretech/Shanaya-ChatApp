@@ -1,12 +1,16 @@
 import asyncio
 import json
+import os
+import re
 from datetime import timedelta
+from pathlib import Path
 from uuid import uuid4
 
 import httpx
 import pytest
 import pytest_asyncio
 from cryptography.fernet import Fernet
+from dotenv import dotenv_values
 from sqlalchemy import select, update
 
 from shanaya_api.main import create_app
@@ -49,6 +53,27 @@ async def token_for(app, email, purpose):
         return payload["body"].split("#token=")[1].split()[0]
 
 
+async def mailpit_otp_for(email: str, subject_hint: str | None = None) -> str:
+    env_path = Path(os.environ.get(
+        "SHANAYA_TEST_ENV_FILE", Path(__file__).resolve().parents[2] / ".env.test"
+    )).resolve()
+    mailpit_ui_port = dotenv_values(env_path).get("SHANAYA_MAILPIT_UI_PORT", "18025")
+    async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{mailpit_ui_port}", timeout=5.0) as mail:
+        for _ in range(15):
+            inbox = (await mail.get("/api/v1/messages")).json()
+            for msg in inbox.get("messages", []):
+                if any(to.get("Address", "").lower() == email.lower() for to in msg.get("To", [])):
+                    if subject_hint and subject_hint.lower() not in (msg.get("Subject") or "").lower():
+                        continue
+                    detail = (await mail.get(f"/api/v1/message/{msg['ID']}")).json()
+                    body_text = detail.get("Text") or detail.get("HTML") or ""
+                    m = re.search(r"\b(\d{6})\b", body_text)
+                    if m:
+                        return m.group(1)
+            await asyncio.sleep(0.1)
+    raise AssertionError(f"OTP email not received in Mailpit for {email}")
+
+
 async def signup(client, app):
     email = f"{uuid4()}@example.com"
     await csrf(client)
@@ -63,8 +88,16 @@ async def signup(client, app):
     }
     response = await client.post("/v1/auth/register", json=body)
     assert response.status_code == 200, response.text
-    client.headers["X-CSRF-Token"] = response.json()["csrf_token"]
-    return email, response.json(), body
+    pending = response.json()
+    otp = await mailpit_otp_for(email)
+    verify_resp = await client.post(
+        "/v1/auth/register/verify-otp",
+        json={"email": email, "pending_id": pending["pending_id"], "otp": otp},
+    )
+    assert verify_resp.status_code == 200, verify_resp.text
+    verified = verify_resp.json()
+    client.headers["X-CSRF-Token"] = verified["csrf_token"]
+    return email, verified, body
 
 
 async def login(client, email):
@@ -114,7 +147,10 @@ async def test_reset_single_use_revokes_all_sessions(client, auth_app):
     email, account, _ = await signup(client, auth_app)
     old_cookie = client.cookies.get("shanaya_session_dev")
     assert (await client.post("/v1/auth/password/reset/request", json={"email": email})).status_code == 202
-    token = await token_for(auth_app, email, "reset")
+    otp = await mailpit_otp_for(email, subject_hint="Reset")
+    verify_otp = await client.post("/v1/auth/password/reset/verify-otp", json={"email": email, "otp": otp})
+    assert verify_otp.status_code == 200, verify_otp.text
+    token = verify_otp.json()["reset_token"]
     body = {"token": token, "new_password": "Another unique long password 893!"}
     assert (await client.post("/v1/auth/password/reset/confirm", json=body)).status_code == 200
     client.cookies.set("shanaya_session_dev", old_cookie)
@@ -246,13 +282,19 @@ async def test_recent_auth_required(client, auth_app):
 
 @pytest.mark.asyncio
 async def test_outbox_encryption_retry_and_delivery(client, auth_app):
+    from unittest.mock import patch
+    from shanaya_api.auth.email import issue_token
+
     email, account, _ = await signup(client, auth_app)
-    await client.post("/v1/auth/password/reset/request", json={"email": email})
+    async with auth_app.state.resources.sessions() as db, db.begin():
+        user = await db.get(User, account["user"]["id"])
+        await issue_token(db, auth_app.state.settings, user, "reset")
     async def failed(*args, **kwargs):
         raise OSError("sensitive SMTP response")
     await deliver(auth_app.state.resources, auth_app.state.settings, sender=failed, batch_size=100)
     async with auth_app.state.resources.sessions() as db, db.begin():
         row = await db.scalar(select(EmailOutbox).where(EmailOutbox.user_id == account["user"]["id"]))
+        assert row is not None
         assert email not in row.encrypted_payload and "#token" not in row.encrypted_payload
         assert row.attempts == 1 and row.next_attempt_at > utcnow()
         row.next_attempt_at = utcnow() - timedelta(seconds=1)
@@ -265,19 +307,42 @@ async def test_outbox_encryption_retry_and_delivery(client, auth_app):
 
 @pytest.mark.asyncio
 async def test_rate_limits_and_new_token_revokes_old(client, auth_app):
+    from shanaya_api.db.models import OtpChallenge
+
     await csrf(client)
-    email = f'{uuid4()}@example.com'
-    assert (await client.post('/v1/auth/email/verification/resend', json={'email': email})).status_code == 202
-    first = await token_for(auth_app, email, 'verify')
-    assert (await client.post('/v1/auth/email/verification/resend', json={'email': email})).status_code == 202
-    second = await token_for(auth_app, email, 'verify')
-    assert first != second
-    body = {'token': first, 'password': PASSWORD, 'display_name': 'Friend', 'adult_attested': True,
-            'terms_version': 'development-v1', 'privacy_version': 'development-v1', 'ai_disclosure_version': 'development-v1'}
-    assert (await client.post('/v1/auth/email/verify', json=body)).status_code == 400
-    assert (await client.post('/v1/auth/email/verification/resend', json={'email': email})).status_code == 202
-    response = await client.post('/v1/auth/email/verification/resend', json={'email': email})
-    assert response.status_code == 429 and int(response.headers['retry-after']) > 0
+    email = f"{uuid4()}@example.com"
+    reg_body = {
+        "email": email,
+        "password": PASSWORD,
+        "display_name": "Friend",
+        "adult_attested": True,
+        "terms_version": "development-v1",
+        "privacy_version": "development-v1",
+        "ai_disclosure_version": "development-v1",
+    }
+    r1 = await client.post("/v1/auth/register", json=reg_body)
+    assert r1.status_code == 200
+    pending_id = r1.json()["pending_id"]
+    first_otp = await mailpit_otp_for(email)
+
+    # 1. Immediate resend hits rate limit / cooldown (429)
+    cooldown_resp = await client.post("/v1/auth/register/resend-otp", json={"email": email})
+    assert cooldown_resp.status_code == 429
+
+    # 2. Issuing a new OTP challenge supersedes and invalidates the previous OTP
+    from shanaya_api.auth.otp import create_otp_challenge
+    async with auth_app.state.resources.sessions() as db, db.begin():
+        _, second_otp = await create_otp_challenge(
+            db,
+            auth_app.state.settings,
+            email=email,
+            purpose="register_verify",
+            pending_registration_id=pending_id,
+            enforce_cooldown=False,
+        )
+    assert second_otp != first_otp
+    assert (await client.post("/v1/auth/register/verify-otp", json={"email": email, "pending_id": pending_id, "otp": first_otp})).status_code == 400
+    assert (await client.post("/v1/auth/register/verify-otp", json={"email": email, "pending_id": pending_id, "otp": second_otp})).status_code == 200
 
 
 @pytest.mark.asyncio
@@ -294,18 +359,30 @@ async def test_profile_preferences_and_critical_validation(client, auth_app):
 
 @pytest.mark.asyncio
 async def test_recovery_expiry_and_simultaneous_consumption(client, auth_app):
+    from shanaya_api.db.models import OtpChallenge
+
     email, _, _ = await signup(client, auth_app)
-    await client.post('/v1/auth/password/reset/request', json={'email': email})
-    token = await token_for(auth_app, email, 'reset')
-    body = {'token': token, 'new_password': 'An entirely different password 567!'}
-    responses = await asyncio.gather(*[client.post('/v1/auth/password/reset/confirm', json=body) for _ in range(2)])
+    assert (await client.post("/v1/auth/password/reset/request", json={"email": email})).status_code == 202
+    otp1 = await mailpit_otp_for(email, subject_hint="Reset")
+    v1 = await client.post("/v1/auth/password/reset/verify-otp", json={"email": email, "otp": otp1})
+    assert v1.status_code == 200
+    reset_token = v1.json()["reset_token"]
+    body = {"token": reset_token, "new_password": "An entirely different password 567!"}
+    responses = await asyncio.gather(*[client.post("/v1/auth/password/reset/confirm", json=body) for _ in range(2)])
     assert sorted(r.status_code for r in responses) == [200, 400]
-    client.cookies.clear(); await csrf(client)
-    await client.post('/v1/auth/password/reset/request', json={'email': email})
-    token = await token_for(auth_app, email, 'reset')
+
+    # Expired OTP challenge must be rejected (using a fresh user to avoid per-email rate limit)
+    client.cookies.clear()
+    email2, _, _ = await signup(client, auth_app)
+    assert (await client.post("/v1/auth/password/reset/request", json={"email": email2})).status_code == 202
+    otp2 = await mailpit_otp_for(email2, subject_hint="Reset")
     async with auth_app.state.resources.sessions() as db, db.begin():
-        await db.execute(update(AuthToken).where(AuthToken.digest == __import__('hashlib').sha256(token.encode()).hexdigest()).values(expires_at=utcnow()-timedelta(seconds=1)))
-    assert (await client.post('/v1/auth/password/reset/confirm', json={**body, 'token': token})).status_code == 400
+        await db.execute(
+            update(OtpChallenge)
+            .where(OtpChallenge.email_normalized == email2, OtpChallenge.purpose == "password_reset")
+            .values(expires_at=utcnow() - timedelta(seconds=1))
+        )
+    assert (await client.post("/v1/auth/password/reset/verify-otp", json={"email": email2, "otp": otp2})).status_code == 400
 
 
 @pytest.mark.asyncio
@@ -344,3 +421,68 @@ async def test_auth_cors_allowlist(client, integration_settings):
     })
     assert rejected.status_code == 400
     assert rejected.json()['error']['code'] == 'cors_rejected'
+
+
+@pytest.mark.asyncio
+async def test_otp_expiration_wrong_code_replay_and_csrf(client, auth_app):
+    """Verify incorrect OTP, expired OTP, replay protection, and CSRF enforcement on OTP registration."""
+    from shanaya_api.db.models import OtpChallenge
+
+    email = f"otp-sec-{uuid4()}@example.com"
+    await csrf(client)
+    reg_body = {
+        "email": email,
+        "password": PASSWORD,
+        "display_name": "OTP Security Tester",
+        "adult_attested": True,
+        "terms_version": auth_app.state.settings.policy_version,
+        "privacy_version": auth_app.state.settings.policy_version,
+        "ai_disclosure_version": auth_app.state.settings.policy_version,
+    }
+    reg_resp = await client.post("/v1/auth/register", json=reg_body)
+    assert reg_resp.status_code == 200, reg_resp.text
+    pending_id = reg_resp.json()["pending_id"]
+    real_otp = await mailpit_otp_for(email)
+
+    # 1. Wrong OTP rejected
+    wrong_otp = "000000" if real_otp != "000000" else "999999"
+    wrong_resp = await client.post(
+        "/v1/auth/register/verify-otp",
+        json={"email": email, "pending_id": pending_id, "otp": wrong_otp},
+    )
+    assert wrong_resp.status_code == 400
+
+    # 2. Valid OTP succeeds and issues session + csrf_token
+    ok_resp = await client.post(
+        "/v1/auth/register/verify-otp",
+        json={"email": email, "pending_id": pending_id, "otp": real_otp},
+    )
+    assert ok_resp.status_code == 200, ok_resp.text
+    assert ok_resp.json().get("csrf_token")
+    client.headers["X-CSRF-Token"] = ok_resp.json()["csrf_token"]
+
+    # 3. Replay of consumed OTP rejected
+    replay_resp = await client.post(
+        "/v1/auth/register/verify-otp",
+        json={"email": email, "pending_id": pending_id, "otp": real_otp},
+    )
+    assert replay_resp.status_code == 400
+
+    # 4. Expired OTP challenge rejected
+    email2 = f"otp-exp-{uuid4()}@example.com"
+    await csrf(client)
+    reg2 = await client.post("/v1/auth/register", json={**reg_body, "email": email2})
+    assert reg2.status_code == 200
+    pid2 = reg2.json()["pending_id"]
+    otp2 = await mailpit_otp_for(email2)
+    async with auth_app.state.resources.sessions() as db, db.begin():
+        await db.execute(
+            update(OtpChallenge)
+            .where(OtpChallenge.pending_registration_id == pid2)
+            .values(expires_at=utcnow() - timedelta(minutes=1))
+        )
+    exp_resp = await client.post(
+        "/v1/auth/register/verify-otp",
+        json={"email": email2, "pending_id": pid2, "otp": otp2},
+    )
+    assert exp_resp.status_code == 400

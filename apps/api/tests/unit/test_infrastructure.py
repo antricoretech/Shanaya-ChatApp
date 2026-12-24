@@ -116,6 +116,11 @@ def test_empty_metadata_and_single_baseline_revision():
         "pending_registrations", "otp_challenges", "password_reset_authorizations",
         "email_delivery_logs", "email_templates", "email_template_versions",
         "llm_provider_events", "image_generation_events",
+        "memory_extraction_logs", "memory_retrieval_diagnostics",
+        "response_issues", "conversation_exports",
+        "promotional_offers", "promotional_popups", "promotion_analytics_events",
+        "monetization_campaigns", "monetization_feature_rules", "monetization_usages",
+        "monetization_access_grants", "monetization_reservations",
     }
     assert set(Base.metadata.tables) == APP_TABLES
     assert expected_heads() in (
@@ -143,4 +148,6 @@ def test_empty_metadata_and_single_baseline_revision():
         {"0033_llm_provider_telemetry"},
         {"0034_image_generation_telemetry"},
         {"0035_backfill_image_events"},
+        {"0036_intelligent_memory"},
+        {"0039_monetization_control_center"},
     )

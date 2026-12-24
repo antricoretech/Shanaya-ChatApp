@@ -31,6 +31,7 @@ VALID_FERNET_KEY = Fernet.generate_key().decode()
 
 
 class MockSettings:
+    llm_provider = "local"
     persona_history_messages = 20
     persona_context_tokens = 8192
     persona_output_tokens = 512

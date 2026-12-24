@@ -39,6 +39,7 @@ function GuestHome() {
   );
   const tier = tiers.find(item => item.name === state.plan)!;
   const photoCount = countUnlocked('photo', state.unlocked); const videoCount = countUnlocked('video', state.unlocked);
+  const SHOW_HOME_QUOTA_CARDS = false;
   const metrics = [
     { label: 'YOUR MEMBERSHIP', shortLabel: 'Plan', value: state.plan, icon: <Crown size={18}/>, detail: 'Explore your benefits', href: '/membership' },
     { label: 'PHOTO CREDITS LEFT', shortLabel: 'Photos', value: `${Math.max(0, tier.photos - photoCount)} / ${tier.photos}`, icon: <ImageIcon size={18}/>, detail: 'Explore Moments', href: '/moments' },
@@ -63,17 +64,19 @@ function GuestHome() {
         />
         <div className="space-y-3 xl:hidden">
           <FollowShanayaCard />
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            {metrics.map(metric => (
-              <Link key={metric.label} href={metric.href} className="panel flex flex-col gap-1.5 p-3 text-left transition hover:border-accent sm:flex-row sm:items-center sm:gap-3 sm:p-3.5">
-                <div className="w-fit rounded-xl bg-raised p-2 text-accent">{metric.icon}</div>
-                <div className="min-w-0">
-                  <p className="truncate text-xs tracking-[.08em] text-muted">{metric.shortLabel}</p>
-                  <p className="mt-0.5 truncate text-sm font-semibold text-text sm:text-base">{metric.value}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
+          {SHOW_HOME_QUOTA_CARDS && (
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {metrics.map(metric => (
+                <Link key={metric.label} href={metric.href} className="panel flex flex-col gap-1.5 p-3 text-left transition hover:border-accent sm:flex-row sm:items-center sm:gap-3 sm:p-3.5">
+                  <div className="w-fit rounded-xl bg-raised p-2 text-accent">{metric.icon}</div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs tracking-[.08em] text-muted">{metric.shortLabel}</p>
+                    <p className="mt-0.5 truncate text-sm font-semibold text-text sm:text-base">{metric.value}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
         <HomeMoodSection tiles={guestMoodTiles} />
         <section className="space-y-2.5 sm:space-y-3">
@@ -132,17 +135,19 @@ function GuestHome() {
           <p className="text-sm leading-relaxed text-muted">Swipe portrait reels, outfits, and behind-the-scenes stories.</p>
           <Link href="/discover" className="btn btn-outline block w-full text-center text-sm">Open Discover →</Link>
         </div>
-        <div className="hidden md:grid gap-3">
-          {metrics.map(metric => (
-            <Link key={metric.label} href={metric.href} className="panel flex items-center gap-3.5 p-4 text-left transition hover:border-accent">
-              <div className="rounded-2xl bg-raised p-2.5 text-accent">{metric.icon}</div>
-              <div className="min-w-0">
-                <p className="text-xs tracking-[.12em] text-muted">{metric.label}</p>
-                <p className="mt-0.5 truncate text-base font-semibold text-text">{metric.value}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
+        {SHOW_HOME_QUOTA_CARDS && (
+          <div className="hidden md:grid gap-3">
+            {metrics.map(metric => (
+              <Link key={metric.label} href={metric.href} className="panel flex items-center gap-3.5 p-4 text-left transition hover:border-accent">
+                <div className="rounded-2xl bg-raised p-2.5 text-accent">{metric.icon}</div>
+                <div className="min-w-0">
+                  <p className="text-xs tracking-[.12em] text-muted">{metric.label}</p>
+                  <p className="mt-0.5 truncate text-base font-semibold text-text">{metric.value}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </aside>
       <MediaDetailsModal item={selected} onClose={() => setSelected(null)}/>
     </div>

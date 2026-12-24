@@ -10,8 +10,12 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from shanaya_api.auth.sessions import authenticated, current_identity, lock_identity, mutation
 from shanaya_api.core.errors import ApiError
-from shanaya_api.db.models import (CatalogMedia, Conversation, DiscoverUserInteraction, MediaFavorite, MediaUnlock,
+from shanaya_api.db.models import (CatalogMedia, ContentPack, ContentPackItem, Conversation, DiscoverUserInteraction, MediaFavorite, MediaUnlock,
                                    MomentCollection, MomentCollectionItem, Release, ReleaseInterest, ReleaseReminder, utcnow)
+from shanaya_api.monetization.policy import (
+    check_or_grant_resource_access,
+    get_promo_granted_resource_ids,
+)
 from shanaya_api.discover_feed import is_post_visible_to_public, load_discover_posts, upload_dir
 from shanaya_api.membership.plans import effective_plan
 from shanaya_api.membership.service import ensure_subscription
@@ -80,11 +84,10 @@ async def list_media(request: Request, kind: str | None = Query(default=None, pa
         query = query.where((CatalogMedia.title.ilike(f"%{search}%")) | (CatalogMedia.collection.ilike(f"%{search}%")))
     async with request.app.state.resources.sessions() as db:
         rows = (await db.scalars(query.order_by(CatalogMedia.created_at.desc(), CatalogMedia.id).limit(100))).all()
-        favorite_ids = set((await db.scalars(select(MediaFavorite.media_id).where(MediaFavorite.owner_id == identity.user_id))).all())
-        unlocked_ids = set((await db.scalars(select(MediaUnlock.media_id).where(MediaUnlock.owner_id == identity.user_id))).all())
+        favs, unlocked_ids = await _viewer_media_flags(db, identity.user_id)
         if favorites:
-            rows = [item for item in rows if item.id in favorite_ids]
-        return [media_output(item, item.id in favorite_ids, item.id in unlocked_ids) for item in rows]
+            rows = [item for item in rows if item.id in favs]
+        return [media_output(item, item.id in favs, item.id in unlocked_ids) for item in rows]
 
 
 @router.get("/media/generated", response_model=list[GeneratedChatPhotoOutput])
@@ -159,7 +162,7 @@ def _get_or_create_webp_thumb(media_root: Path, cache_key: str, source_path: Pat
 
 @router.get("/media/{media_id}/asset", name="media_asset")
 async def media_asset(media_id: UUID, request: Request, variant: str = Query(default="preview", pattern="^(preview|full)$"), identity=Depends(current_identity)):
-    async with request.app.state.resources.sessions() as db:
+    async with request.app.state.resources.sessions() as db, db.begin():
         item = await db.scalar(select(CatalogMedia).where(CatalogMedia.id == media_id, CatalogMedia.status == "published"))
         if item is None:
             raise ApiError(404, "not_found", "Asset not found.")
@@ -170,11 +173,39 @@ async def media_asset(media_id: UUID, request: Request, variant: str = Query(def
             unlocked = await db.scalar(select(MediaUnlock.id).where(
                 MediaUnlock.owner_id == identity.user_id, MediaUnlock.media_id == item.id))
             if unlocked is None:
-                catalog = request.app.state.plan_catalog
-                plan, required = effective_plan(subscription, catalog), catalog.by_label.get(item.required_plan)
-                if required is None or catalog.plans.index(plan) < catalog.plans.index(required):
-                    raise ApiError(403, "entitlement_required", "This Moment requires an eligible active membership.")
-                raise ApiError(403, "unlock_required", "Unlock this Moment with an available account entitlement first.")
+                promo_feat = "moments_videos" if item.kind == "video" else "moments_photos"
+                promo_ok, _ = await check_or_grant_resource_access(
+                    db,
+                    identity.user_id,
+                    feature_key=promo_feat,
+                    resource_id=item.id,
+                    consume_if_needed=True,
+                )
+                if not promo_ok:
+                    pack_ids = (
+                        await db.scalars(
+                            select(ContentPackItem.pack_id)
+                            .join(ContentPack, ContentPack.id == ContentPackItem.pack_id)
+                            .where(ContentPackItem.media_id == item.id, ContentPack.is_active.is_(True))
+                        )
+                    ).all()
+                    for pid in pack_ids:
+                        pack_ok, _ = await check_or_grant_resource_access(
+                            db,
+                            identity.user_id,
+                            feature_key="content_packs",
+                            resource_id=pid,
+                            consume_if_needed=False,
+                        )
+                        if pack_ok:
+                            promo_ok = True
+                            break
+                if not promo_ok:
+                    catalog = request.app.state.plan_catalog
+                    plan, required = effective_plan(subscription, catalog), catalog.by_label.get(item.required_plan)
+                    if required is None or catalog.plans.index(plan) < catalog.plans.index(required):
+                        raise ApiError(403, "entitlement_required", "This Moment requires an eligible active membership.")
+                    raise ApiError(403, "unlock_required", "Unlock this Moment with an available account entitlement first.")
         key = item.preview_asset_key if variant == "preview" else item.full_asset_key
         path = asset_path(request, key)
         if variant == "preview":
@@ -226,6 +257,13 @@ async def _viewer_media_flags(db, user_id: UUID | None) -> tuple[set[UUID], set[
         return set(), set()
     favs = set((await db.scalars(select(MediaFavorite.media_id).where(MediaFavorite.owner_id == user_id))).all())
     unlocks = set((await db.scalars(select(MediaUnlock.media_id).where(MediaUnlock.owner_id == user_id))).all())
+    unlim_p, grants_p = await get_promo_granted_resource_ids(db, user_id, feature_key="moments_photos")
+    unlim_v, grants_v = await get_promo_granted_resource_ids(db, user_id, feature_key="moments_videos")
+    unlocks |= grants_p | grants_v
+    if unlim_p:
+        unlocks |= set((await db.scalars(select(CatalogMedia.id).where(CatalogMedia.status == "published", CatalogMedia.kind == "photo"))).all())
+    if unlim_v:
+        unlocks |= set((await db.scalars(select(CatalogMedia.id).where(CatalogMedia.status == "published", CatalogMedia.kind == "video"))).all())
     return favs, unlocks
 
 

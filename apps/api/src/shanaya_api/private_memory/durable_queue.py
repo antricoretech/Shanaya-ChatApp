@@ -37,6 +37,8 @@ async def enqueue_automatic_memory_job(
     owner_id: UUID,
     conversation_mode: str,
     user_message_text: str,
+    *,
+    conversation_id: UUID | None = None,
 ) -> str | None:
     """Safely enqueue an encrypted automatic memory extraction job."""
     if not redis or not user_message_text.strip():
@@ -46,6 +48,7 @@ async def enqueue_automatic_memory_job(
     job_payload = {
         "job_id": job_id,
         "owner_id": str(owner_id),
+        "conversation_id": str(conversation_id) if conversation_id else None,
         "mode": conversation_mode,
         "encrypted_message": encrypt(settings, user_message_text),
         "created_at": utcnow().isoformat(),
@@ -108,6 +111,8 @@ async def process_durable_memory_jobs(
                 continue
 
             # 3. Execute extraction with deduplication and conflict resolution
+            raw_conv = job.get("conversation_id")
+            conv_id = UUID(raw_conv) if raw_conv else None
             try:
                 persisted = await process_automatic_memory(
                     resources.sessions,
@@ -116,6 +121,9 @@ async def process_durable_memory_jobs(
                     owner_id,
                     mode,
                     decrypted_text,
+                    conversation_id=conv_id,
+                    job_id=job_id,
+                    attempts=attempts + 1,
                 )
                 logger.info(
                     "automatic_memory_job_completed",
@@ -140,9 +148,30 @@ async def process_durable_memory_jobs(
                         "automatic_memory_job_permanently_failed",
                         extra={"job_id": job_id, "owner_id": str(owner_id)},
                     )
+                    from shanaya_api.private_memory.automatic import _log_extraction
+                    await _log_extraction(
+                        resources.sessions,
+                        owner_id=owner_id,
+                        conversation_id=conv_id,
+                        job_id=job_id,
+                        status="failed",
+                        error_message=str(proc_err),
+                        attempts=attempts,
+                    )
 
         except Exception as queue_err:
             logger.error("automatic_memory_queue_error", extra={"error": str(queue_err)})
             break
 
     return processed_count
+
+
+async def get_memory_queue_health(redis: Redis | None) -> dict[str, Any]:
+    """Return Redis queue depth and health for the Admin AI Inspector."""
+    if not redis:
+        return {"redis_connected": False, "queue_depth": 0, "queue_key": QUEUE_KEY}
+    try:
+        depth = int(await redis.llen(QUEUE_KEY))
+        return {"redis_connected": True, "queue_depth": depth, "queue_key": QUEUE_KEY}
+    except Exception as exc:
+        return {"redis_connected": False, "queue_depth": 0, "queue_key": QUEUE_KEY, "error": str(exc)}
