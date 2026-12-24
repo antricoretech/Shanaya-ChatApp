@@ -347,6 +347,9 @@ export default function AdminDiscoverPage() {
     try {
       await adminFetch(`/discover/posts/${postId}/${action}`, { method: 'POST' });
       setSuccess(`Discover post ${action}d.`);
+      setPreviewPost((cur) =>
+        cur && cur.id === postId ? { ...cur, status: action === 'archive' ? 'archived' : 'published' } : cur,
+      );
       fetchAll();
     } catch (err: any) {
       setError(err.message || `Failed to ${action} Discover post.`);
@@ -358,6 +361,7 @@ export default function AdminDiscoverPage() {
     try {
       await adminFetch(`/discover/posts/${postId}`, { method: 'DELETE' });
       setSuccess(`Deleted Discover post '${postTitleText}'.`);
+      setPreviewPost((cur) => (cur && cur.id === postId ? null : cur));
       fetchAll();
     } catch (err: any) {
       setError(err.message || 'Failed to delete Discover post.');
@@ -651,13 +655,25 @@ export default function AdminDiscoverPage() {
                       <tr key={p.id} className="hover:bg-white/5 transition-colors">
                         <td className="p-4">
                           <div className="flex items-center gap-3">
-                            {thumb && p.kind !== 'reel' ? (
-                              <img src={thumb} alt={p.title} className="h-12 w-9 rounded-lg object-cover border border-white/10 shrink-0" />
-                            ) : (
-                              <div className="grid h-12 w-9 place-items-center rounded-lg bg-[#130f1a] border border-white/10 text-blush shrink-0">
-                                <KindIcon size={16} />
-                              </div>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPost(p)}
+                              aria-label={`Open preview for ${p.title}`}
+                              title="Click to preview"
+                              className="group relative shrink-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-champagne/60 cursor-pointer"
+                            >
+                              {thumb && p.kind !== 'reel' ? (
+                                <img
+                                  src={thumb}
+                                  alt={p.title}
+                                  className="h-12 w-9 rounded-lg object-cover border border-white/10 group-hover:border-champagne/60 transition-colors"
+                                />
+                              ) : (
+                                <div className="grid h-12 w-9 place-items-center rounded-lg bg-[#130f1a] border border-white/10 text-blush group-hover:border-champagne/60 transition-colors">
+                                  <KindIcon size={16} />
+                                </div>
+                              )}
+                            </button>
                             <div className="min-w-0 max-w-xs">
                               <div className="font-semibold text-ivory truncate">{p.title}</div>
                               <div className="text-[11px] text-lavender truncate">{p.caption || 'No caption'}</div>
@@ -1040,6 +1056,9 @@ export default function AdminDiscoverPage() {
       {/* Discover Post Preview Modal */}
       {previewPost && (
         <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewPost(null);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
@@ -1082,6 +1101,41 @@ export default function AdminDiscoverPage() {
               <div className="flex items-center justify-between pt-2 text-[11px] text-lavender">
                 <span>{previewPost.likes ?? 0} likes · {previewPost.saves ?? 0} saves</span>
                 <span>Sort: {previewPost.sort_order ?? 0}</span>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-3 mt-2 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = previewPost;
+                    setPreviewPost(null);
+                    openEditPost(target);
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium border border-white/15 bg-white/5 hover:bg-white/10 text-ivory inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <Edit3 size={13} />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handlePostStatus(previewPost.id, previewPost.status)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
+                    previewPost.status === 'published'
+                      ? 'bg-rose/10 hover:bg-rose/20 text-rose border-rose/30'
+                      : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                  }`}
+                >
+                  {previewPost.status === 'published' ? <Archive size={13} /> : <CheckCircle size={13} />}
+                  <span>{previewPost.status === 'published' ? 'Archive' : 'Publish'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDeletePost(previewPost.id, previewPost.title)}
+                  aria-label={`Delete ${previewPost.title}`}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium border border-rose/30 bg-rose/10 hover:bg-rose/20 text-rose inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <Trash2 size={13} />
+                  <span>Delete</span>
+                </button>
               </div>
             </div>
           </div>
