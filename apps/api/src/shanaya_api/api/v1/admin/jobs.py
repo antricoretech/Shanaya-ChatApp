@@ -48,9 +48,10 @@ async def list_jobs(request: Request, admin: AdminIdentity = Depends(require_adm
         completed_today = [item for item in completed_set if item.startswith(f"{today_ist}#")]
 
         discover_slots_timeline = []
-        for slot_dt in slots:
+        for idx, slot_dt in enumerate(slots):
             slot_key = f"{today_ist}#{slot_dt.strftime('%H:%M')}"
-            if slot_key in completed_set:
+            idx_key = f"{today_ist}#{idx}"
+            if slot_key in completed_set or idx_key in completed_set:
                 slot_status = "completed"
             elif not discover_enabled:
                 slot_status = "disabled"
