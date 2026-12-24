@@ -1,0 +1,7 @@
+# Defect Register — Identity & Consistency Audit
+
+| ID | Severity | Location | Description | Status | Verification |
+|---|---|---|---|---|---|
+| **IDENT-001** | **P1 (High)** | `apps/api/src/shanaya_api/generations/runner.py` (`_build_cloud_system_prompt`) | Prompt contained `"real Indian woman"` and omitted direct-identity-question truthfulness guidance, causing Shanaya to claim biological human status (`"Haan baby, human hoon"`) when asked `"Are you an AI?"` / `"Am I talking to a human?"` in `C09`. | **Fixed & Verified** | Replaced with `"warm, confident South Delhi persona"` + explicit `Direct Identity Questions` rule; re-tested live (`C09_PostFix` 6/6 truthful, `C01_PostFix` 0 unsolicited disclaimers) + unit test `test_identity_consistency.py`. |
+| **IDENT-002** | **P3 (Low)** | `apps/api/src/shanaya_api/generations/runner.py` (`_build_cloud_system_prompt`) | `IMPORTANT PHOTO RULE` mentioned internal provider name `"via PixVerse"`. | **Fixed & Verified** | Replaced with `"is being generated and attached"`; verified in `test_identity_consistency.py`. |
+| **IDENT-ENV-001** | **Info (Local Env)** | Local dev environment | `shanaya-worker` background process is not running on local macOS dev, so async Redis memory extraction jobs from `C02` were not consumed before `C07` started seconds later. | **Environment Note** | Production runs `shanaya-worker` under `pm2`; async memory extraction is verified in unit & integration suites. |
