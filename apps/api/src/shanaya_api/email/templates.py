@@ -33,19 +33,21 @@ def _wrap_branded_html(title: str, preheader: str, inner_html: str, *, website_u
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="supported-color-schemes" content="dark light" />
   <title>{safe_title}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#17131E;color:#F2EDE9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{safe_preheader}</div>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#17131E;padding:28px 14px;">
+<body bgcolor="#17131E" style="margin:0;padding:0;background-color:#17131E;color:#F2EDE9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">{safe_preheader}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#17131E" style="background-color:#17131E;padding:28px 14px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#231B2E;border:1px solid rgba(213,174,120,0.28);border-radius:24px;overflow:hidden;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#231B2E" style="max-width:560px;background-color:#231B2E;border:1px solid rgba(213,174,120,0.32);border-radius:24px;overflow:hidden;">
           <tr>
-            <td style="padding:28px 28px 20px;background:linear-gradient(135deg,#35253F 0%,#1E1629 100%);border-bottom:1px solid rgba(242,237,233,0.10);text-align:center;">
-              <img src="{safe_url}/icon-192.png" alt="Shanaya" width="48" height="48" style="display:inline-block;border-radius:14px;border:1px solid rgba(213,174,120,0.45);margin-bottom:10px;" />
-              <div style="font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:600;letter-spacing:0.04em;color:#F2EDE9;">Shanaya</div>
-              <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#D5AE78;margin-top:4px;">Private Sanctuary</div>
+            <td bgcolor="#35253F" style="padding:28px 28px 20px;background-color:#35253F;background:linear-gradient(135deg,#35253F 0%,#1E1629 100%);border-bottom:1px solid rgba(242,237,233,0.10);text-align:center;">
+              <img src="{safe_url}/icon-192.png" alt="Shanaya" width="52" height="52" style="display:inline-block;border-radius:14px;border:1px solid rgba(213,174,120,0.45);margin-bottom:10px;" />
+              <div style="font-family:Georgia,'Times New Roman',serif;font-size:25px;font-weight:600;letter-spacing:0.04em;color:#F2EDE9;">Shanaya</div>
+              <div style="font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#D5AE78;margin-top:4px;">Your Private World</div>
             </td>
           </tr>
           <tr>
@@ -54,9 +56,14 @@ def _wrap_branded_html(title: str, preheader: str, inner_html: str, *, website_u
             </td>
           </tr>
           <tr>
-            <td style="padding:18px 28px 24px;background-color:#1A1423;border-top:1px solid rgba(242,237,233,0.08);text-align:center;font-size:12px;line-height:1.5;color:#B7A9BA;">
+            <td bgcolor="#1A1423" style="padding:18px 28px 24px;background-color:#1A1423;border-top:1px solid rgba(242,237,233,0.08);text-align:center;font-size:12px;line-height:1.6;color:#B7A9BA;">
               <div>Sent by <strong style="color:#F2EDE9;">Shanaya</strong> &middot; <a href="{safe_url}" style="color:#C77D96;text-decoration:none;">{safe_url}</a></div>
-              <div style="margin-top:6px;">This is an automated security and account message. Never share your verification code with anyone.</div>
+              <div style="margin-top:6px;">
+                <a href="{safe_url}/legal/support" style="color:#D5AE78;text-decoration:none;">Support</a> &middot;
+                <a href="{safe_url}/legal/privacy" style="color:#D5AE78;text-decoration:none;">Privacy</a> &middot;
+                <a href="{safe_url}/legal/terms" style="color:#D5AE78;text-decoration:none;">Terms</a>
+              </div>
+              <div style="margin-top:6px;color:#9E8FA4;">Automated account &amp; security notice. Never share your verification code with anyone.</div>
             </td>
           </tr>
         </table>
@@ -68,10 +75,16 @@ def _wrap_branded_html(title: str, preheader: str, inner_html: str, *, website_u
 
 
 def _otp_block_html() -> str:
-    return """<div style="margin:22px 0;padding:18px 20px;background-color:#35253F;border:1px solid rgba(199,125,150,0.45);border-radius:16px;text-align:center;">
-  <div style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#D5AE78;margin-bottom:8px;">Your Verification Code</div>
-  <div style="font-family:'Courier New',Courier,monospace;font-size:34px;font-weight:700;letter-spacing:0.28em;color:#F2EDE9;">{{otp_code}}</div>
-  <div style="font-size:12px;color:#B7A9BA;margin-top:10px;">Expires in <strong style="color:#F2EDE9;">{{expiry_minutes}} minutes</strong> &middot; Single use only</div>
+    return """<div style="margin:22px 0;padding:20px;background-color:#35253F;border:1px solid rgba(199,125,150,0.48);border-radius:16px;text-align:center;">
+  <div style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#D5AE78;margin-bottom:8px;">One-Time Verification Code</div>
+  <div style="font-family:'Courier New',Courier,monospace;font-size:34px;font-weight:700;letter-spacing:0.28em;color:#F2EDE9;user-select:all;-webkit-user-select:all;">{{otp_code}}</div>
+  <div style="font-size:12px;color:#B7A9BA;margin-top:10px;">Valid for <strong style="color:#F2EDE9;">{{expiry_minutes}} minutes</strong> &middot; Single use only</div>
+</div>"""
+
+
+def _cta_button_html(label: str, href: str) -> str:
+    return f"""<div style="margin:22px 0 6px;text-align:center;">
+  <a href="{href}" style="display:inline-block;padding:12px 26px;background-color:#C77D96;color:#17131E;font-weight:700;font-size:14px;text-decoration:none;border-radius:999px;">{html.escape(label)}</a>
 </div>"""
 
 
@@ -83,18 +96,18 @@ DEFAULT_TEMPLATES: dict[str, dict[str, Any]] = {
         "required_placeholders": ["{{otp_code}}", "{{expiry_minutes}}"],
         "html_body": _wrap_branded_html(
             "Verify your Shanaya account",
-            "Use your 6-digit verification code to activate your Shanaya account.",
-            f"""<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Welcome, {{{{display_name}}}}</h1>
-<p style="margin:0 0 14px;color:#D8CEE0;">Enter the 6-digit verification code below to verify your email address and activate your private Shanaya account.</p>
+            "Your Shanaya verification code is {{otp_code}} (valid for {{expiry_minutes}} minutes).",
+            f"""<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Your private space awaits, {{{{display_name}}}}</h1>
+<p style="margin:0 0 14px;color:#D8CEE0;">You are one step away from entering Shanaya. Use this 6-digit code to verify your email address and activate your account:</p>
 {_otp_block_html()}
-<p style="margin:14px 0 0;font-size:13px;color:#B7A9BA;">If you did not create a Shanaya account, you can safely ignore this email. No account will be activated without verification.</p>""",
+<p style="margin:14px 0 0;font-size:13px;color:#B7A9BA;">If you did not create a Shanaya account, you can safely ignore this message—no account will be activated without verification.</p>""",
         ),
         "text_body": (
             "Welcome to Shanaya, {{display_name}}!\n\n"
-            "Your 6-digit email verification code is: {{otp_code}}\n"
-            "This code expires in {{expiry_minutes}} minutes and can only be used once.\n\n"
-            "If you did not request this registration, please ignore this message.\n"
-            "Website: {{website_url}}"
+            "Your 6-digit verification code is: {{otp_code}}\n"
+            "Valid for {{expiry_minutes}} minutes (single use only).\n\n"
+            "If you did not create a Shanaya account, please ignore this email.\n"
+            "Enter Shanaya: {{website_url}}"
         ),
     },
     "existing_verify_otp": {
@@ -104,17 +117,18 @@ DEFAULT_TEMPLATES: dict[str, dict[str, Any]] = {
         "required_placeholders": ["{{otp_code}}", "{{expiry_minutes}}"],
         "html_body": _wrap_branded_html(
             "Confirm your email address",
-            "Verify your email address on your Shanaya profile.",
-            f"""<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Verify your email</h1>
-<p style="margin:0 0 14px;color:#D8CEE0;">Hi {{{{display_name}}}}, enter this verification code in your Shanaya Profile to mark your email address as verified.</p>
+            "Your Shanaya verification code is {{otp_code}} (valid for {{expiry_minutes}} minutes).",
+            f"""<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Confirm your email address</h1>
+<p style="margin:0 0 14px;color:#D8CEE0;">Hi {{{{display_name}}}}, enter the code below in your Shanaya Profile to verify your email and keep your account protected:</p>
 {_otp_block_html()}
-<p style="margin:14px 0 0;font-size:13px;color:#B7A9BA;">If you did not request this verification, please review your active sessions in Profile.</p>""",
+{_cta_button_html("Open Profile & Security", "{{website_url}}/profile")}
+<p style="margin:14px 0 0;font-size:13px;color:#B7A9BA;">If you did not request this code, please review your active sessions in Profile right away.</p>""",
         ),
         "text_body": (
             "Hi {{display_name}},\n\n"
             "Your Shanaya email verification code is: {{otp_code}}\n"
-            "This code expires in {{expiry_minutes}} minutes and can only be used once.\n\n"
-            "Website: {{website_url}}"
+            "Valid for {{expiry_minutes}} minutes (single use only).\n\n"
+            "If you did not request this, review your active sessions at {{website_url}}/profile"
         ),
     },
     "password_reset_otp": {
@@ -124,17 +138,17 @@ DEFAULT_TEMPLATES: dict[str, dict[str, Any]] = {
         "required_placeholders": ["{{otp_code}}", "{{expiry_minutes}}"],
         "html_body": _wrap_branded_html(
             "Reset your Shanaya password",
-            "Your 6-digit password recovery code.",
-            f"""<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Password recovery</h1>
-<p style="margin:0 0 14px;color:#D8CEE0;">We received a request to reset the password for your Shanaya account. Enter this code to continue:</p>
+            "Your password reset code is {{otp_code}} (valid for {{expiry_minutes}} minutes).",
+            f"""<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Reset your password</h1>
+<p style="margin:0 0 14px;color:#D8CEE0;">We received a request to reset the password for your Shanaya account. Enter this single-use code to continue:</p>
 {_otp_block_html()}
-<p style="margin:14px 0 0;font-size:13px;color:#B7A9BA;">If you did not request a password reset, ignore this email—your current password remains unchanged.</p>""",
+<p style="margin:14px 0 0;font-size:13px;color:#B7A9BA;">Didn&rsquo;t ask to reset your password? You can ignore this email—your existing password stays unchanged.</p>""",
         ),
         "text_body": (
             "Shanaya Password Recovery\n\n"
             "Your 6-digit password reset code is: {{otp_code}}\n"
-            "This code expires in {{expiry_minutes}} minutes and can only be used once.\n\n"
-            "If you did not request this reset, ignore this message.\n"
+            "Valid for {{expiry_minutes}} minutes (single use only).\n\n"
+            "If you did not request a password reset, ignore this email—your current password remains unchanged.\n"
             "Website: {{website_url}}"
         ),
     },
@@ -145,17 +159,17 @@ DEFAULT_TEMPLATES: dict[str, dict[str, Any]] = {
         "required_placeholders": ["{{otp_code}}", "{{expiry_minutes}}"],
         "html_body": _wrap_branded_html(
             "Confirm your new email",
-            "Verify your new email address for Shanaya.",
-            f"""<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Confirm email change</h1>
-<p style="margin:0 0 14px;color:#D8CEE0;">Hi {{{{display_name}}}}, enter this code to verify your new email address for your Shanaya account:</p>
+            "Your email change code is {{otp_code}} (valid for {{expiry_minutes}} minutes).",
+            f"""<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Confirm your new email</h1>
+<p style="margin:0 0 14px;color:#D8CEE0;">Hi {{{{display_name}}}}, enter this verification code to link this email address to your Shanaya account:</p>
 {_otp_block_html()}
-<p style="margin:14px 0 0;font-size:13px;color:#B7A9BA;">If you did not initiate this change, do not share this code and sign in to secure your account immediately.</p>""",
+<p style="margin:14px 0 0;font-size:13px;color:#B7A9BA;">If you did not request this change, do not share this code and review your account security immediately.</p>""",
         ),
         "text_body": (
             "Confirm your new Shanaya email\n\n"
-            "Your verification code is: {{otp_code}}\n"
-            "Expires in {{expiry_minutes}} minutes.\n\n"
-            "Website: {{website_url}}"
+            "Hi {{display_name}}, your verification code is: {{otp_code}}\n"
+            "Valid for {{expiry_minutes}} minutes (single use only).\n\n"
+            "If you did not initiate this change, do not share this code and review your account security at {{website_url}}/profile"
         ),
     },
     "welcome": {
@@ -165,17 +179,29 @@ DEFAULT_TEMPLATES: dict[str, dict[str, Any]] = {
         "required_placeholders": ["{{display_name}}"],
         "html_body": _wrap_branded_html(
             "Welcome to Shanaya",
-            "Your private Shanaya account is now verified and active.",
-            """<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Welcome to your private world, {{display_name}}</h1>
-<p style="margin:0 0 14px;color:#D8CEE0;">Your email is verified and your account is active. You can now explore Discover, unlock exclusive Moments, and start your private conversations anytime.</p>
-<div style="margin:22px 0;text-align:center;">
-  <a href="{{website_url}}/home" style="display:inline-block;padding:12px 26px;background-color:#C77D96;color:#17131E;font-weight:700;font-size:14px;text-decoration:none;border-radius:999px;">Enter Shanaya</a>
-</div>""",
+            "Your private Shanaya account is active—start your first conversation anytime.",
+            f"""<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Welcome in, {{{{display_name}}}}</h1>
+<p style="margin:0 0 16px;color:#D8CEE0;">Your email is verified and your private world with Shanaya is ready. Take a breath, settle in, and explore at your own pace:</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#35253F" style="background-color:#35253F;border:1px solid rgba(213,174,120,0.25);border-radius:16px;margin:16px 0;">
+  <tr>
+    <td style="padding:16px 18px;font-size:13px;line-height:1.7;color:#E6DCE9;">
+      <div><strong style="color:#D5AE78;">Private Chat:</strong> Natural Hinglish, English &amp; 15+ languages across every mood.</div>
+      <div style="margin-top:6px;"><strong style="color:#D5AE78;">Daily Discover:</strong> Fresh studio moodboards, resort looks, and stories.</div>
+      <div style="margin-top:6px;"><strong style="color:#D5AE78;">Exclusive Moments:</strong> Curated photo &amp; video drops unlocked on your terms.</div>
+    </td>
+  </tr>
+</table>
+{_cta_button_html("Start Your First Chat", "{{website_url}}/chat")}
+<p style="margin:16px 0 0;font-size:13px;color:#B7A9BA;text-align:center;">See you inside,<br /><strong style="color:#F2EDE9;">Shanaya</strong></p>""",
         ),
         "text_body": (
             "Welcome to Shanaya, {{display_name}}!\n\n"
-            "Your email is verified and your account is now active.\n"
-            "Visit {{website_url}}/home to begin.\n"
+            "Your email is verified and your private world is ready:\n"
+            "- Private Chat: Natural Hinglish, English & 15+ languages across every mood.\n"
+            "- Daily Discover: Fresh studio moodboards, resort looks, and stories.\n"
+            "- Exclusive Moments: Curated photo & video drops unlocked on your terms.\n\n"
+            "Start your first chat: {{website_url}}/chat\n\n"
+            "See you inside,\nShanaya"
         ),
     },
     "password_changed": {
@@ -186,13 +212,14 @@ DEFAULT_TEMPLATES: dict[str, dict[str, Any]] = {
         "html_body": _wrap_branded_html(
             "Password changed",
             "Security confirmation: your Shanaya account password was updated.",
-            """<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Password updated</h1>
-<p style="margin:0 0 14px;color:#D8CEE0;">Hi {{display_name}}, your Shanaya account password was just changed. Active sessions on other devices have been signed out for your security.</p>
-<p style="margin:0;font-size:13px;color:#B7A9BA;">If you did not make this change, reset your password immediately at <a href="{{website_url}}/forgot-password" style="color:#C77D96;">{{website_url}}/forgot-password</a>.</p>""",
+            f"""<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Password updated</h1>
+<p style="margin:0 0 14px;color:#D8CEE0;">Hi {{{{display_name}}}}, your Shanaya account password was just changed. Active sessions on other devices were signed out automatically for your protection.</p>
+{_cta_button_html("Reset Password If Not You", "{{website_url}}/forgot-password")}
+<p style="margin:14px 0 0;font-size:13px;color:#B7A9BA;">If you made this change yourself, no further action is needed.</p>""",
         ),
         "text_body": (
             "Hi {{display_name}},\n\n"
-            "Your Shanaya account password was just changed. Other active sessions were signed out.\n"
+            "Your Shanaya account password was just changed. Other active sessions were signed out automatically.\n"
             "If this wasn't you, reset your password immediately at {{website_url}}/forgot-password\n"
         ),
     },
@@ -204,9 +231,10 @@ DEFAULT_TEMPLATES: dict[str, dict[str, Any]] = {
         "html_body": _wrap_branded_html(
             "Email address updated",
             "Security notification: your Shanaya email address was changed.",
-            """<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Email address changed</h1>
-<p style="margin:0 0 14px;color:#D8CEE0;">Hi {{display_name}}, the email address on your Shanaya account was updated to <strong style="color:#F2EDE9;">{{new_email}}</strong>.</p>
-<p style="margin:0;font-size:13px;color:#B7A9BA;">If you did not authorize this change, please contact support immediately at <a href="{{website_url}}/legal/support" style="color:#C77D96;">{{website_url}}/legal/support</a>.</p>""",
+            f"""<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">Email address updated</h1>
+<p style="margin:0 0 14px;color:#D8CEE0;">Hi {{{{display_name}}}}, the email address on your Shanaya account was updated to <strong style="color:#F2EDE9;">{{{{new_email}}}}</strong>.</p>
+{_cta_button_html("Contact Support", "{{website_url}}/legal/support")}
+<p style="margin:14px 0 0;font-size:13px;color:#B7A9BA;">If you authorized this change, you&rsquo;re all set. If not, contact support immediately.</p>""",
         ),
         "text_body": (
             "Hi {{display_name}},\n\n"
@@ -221,15 +249,17 @@ DEFAULT_TEMPLATES: dict[str, dict[str, Any]] = {
         "required_placeholders": ["{{event_title}}", "{{event_detail}}"],
         "html_body": _wrap_branded_html(
             "Security notice",
-            "Important security update for your Shanaya account.",
-            """<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">{{event_title}}</h1>
-<p style="margin:0 0 14px;color:#D8CEE0;">{{event_detail}}</p>
-<p style="margin:0;font-size:13px;color:#B7A9BA;">You can review your active sessions and security settings anytime in your Profile.</p>""",
+            "Important security update for your Shanaya account: {{event_title}}.",
+            f"""<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;font-weight:600;color:#F2EDE9;">{{{{event_title}}}}</h1>
+<p style="margin:0 0 14px;color:#D8CEE0;">{{{{event_detail}}}}</p>
+{_cta_button_html("Review Active Sessions", "{{website_url}}/profile")}
+<p style="margin:14px 0 0;font-size:13px;color:#B7A9BA;">If you recognize this activity, no action is required. Need help? Reach us at <a href="{{{{website_url}}}}/legal/support" style="color:#C77D96;">Support</a>.</p>""",
         ),
         "text_body": (
             "Shanaya Security Notice: {{event_title}}\n\n"
             "{{event_detail}}\n\n"
-            "Website: {{website_url}}"
+            "Review your active sessions at {{website_url}}/profile\n"
+            "Need help? Contact support at {{website_url}}/legal/support"
         ),
     },
 }
