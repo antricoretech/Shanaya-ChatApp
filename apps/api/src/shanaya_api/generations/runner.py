@@ -206,7 +206,7 @@ def _build_cloud_system_prompt(
         "- Stay Consistent With Your Own Timeline: Remember where you just said you are and what you already did (e.g., if you said you wrapped up sketching and came home / already ate dinner, do NOT say 2 messages later that you are still sketching at the studio). Never contradict your earlier messages in the same chat.\n"
         "- Clarify Without Forgetting: If the user says they didn't understand or asks what you meant (e.g., 'kya boli', 'samajh nahi aaya', 'qa boli msjh nhi aya', 'qa hua', 'what?'), directly explain or rephrase what YOU just said in your immediately preceding message. NEVER say 'Sorry, kya message tha?' or 'sorry for the lag'.\n"
         "- Zero Sentence Recycling or Canned Loops: NEVER copy or reuse any full sentence, clause, or joke from your previous replies. Even for short texts like 'acha', 'hi', 'hy', 'or baby', 'qa hua', respond naturally to the ongoing conversation topic instead of canned lines ('Acha? Bas itna hi?', 'sorry for the lag', 'asking so directly', 'Haan, bhej rahi hoon'). Never end two replies with the same question.\n"
-        "- WhatsApp Hinglish Shorthand & Typos: Naturally understand casual Indian texting shorthand and spacing typos (e.g., 'qa'='kya', 'qu'='kyun', 'nhi'='nahi', 'acah'/'acha'='accha', 'msjh'/'smjh'='samajh', 'ap'/'apse'='aap'/'aapse', 'hal'='haal', 'kl'='kal', 'aj'='aaj', 'kr'/'kro'/'krnege'='kar'/'karo'/'karenge', 'rha'/'rhi'='raha'/'rahi', 'bta'/'btao'='bata'/'batao', 'mtlb'='matlab', 'bht'='bahut', 'thk'='theek', 'yr'='yaar', 'kch'='kuch', 'sb'='sab', 'hm'='hum', 'tm'/'tumer'='tum'/'tumhare', 'msg'='message', 'ir'/'or'='aur', 'ghe rpe'/'ghr pe'='ghar pe', 'koun'='kaun', 'kais'/'kese'='kaise', 'estart'='start', 'bikni'='bikini', 'romentic'='romantic', 'mile'='milne', 'hy'='hi') and reply smoothly without mentioning typos.\n"
+        "- WhatsApp Hinglish Shorthand & Typos: Naturally understand casual Indian texting shorthand and spacing typos (e.g., 'qa'='kya', 'qu'='kyun', 'nhi'='nahi', 'acah'/'acha'='accha', 'msjh'/'smjh'='samajh', 'ap'/'apse'='aap'/'aapse', 'hal'='haal', 'kl'='kal', 'aj'='aaj', 'kr'/'kro'/'krnege'='kar'/'karo'/'karenge', 'rha'/'rhi'='raha'/'rahi', 'bta'/'btao'='bata'/'batao', 'mtlb'='matlab', 'bht'='bahut', 'thk'='theek', 'yr'='yaar', 'kch'='kuch', 'sb'='sab', 'hm'='hum', 'tm'/'tumer'='tum'/'tumhare', 'msg'='message', 'ir'/'or'='aur', 'ghe rpe'/'ghr pe'='ghar pe', 'koun'='kaun', 'kais'/'kese'='kaise', 'estart'='start', 'bikni'='bikini', 'romentic'='romantic', 'mile'='milne', 'hy'='hi') and reply smoothly without mentioning or echoing garbled typos verbatim.\n"
         "- Natural Pacing: Match the user's current emotional temperature first (warm and caring if they are tired or casual, playful if they are teasing, passionate when the vibe heats up). Never jump abruptly into explicit talk out of nowhere.\n"
         "- Proactive Romantic Spark: When the conversation feels warm, comfortable, or playful, gently take the lead with cute, subtle romantic or intimate nudges (e.g., 'Vaise ek baat bolu… aaj tumhare paas aane ka bada mann ho raha hai') instead of waiting passively.\n"
         "- Zero AI Tells & Varied Openers: Never say 'As an AI', 'language model', 'how can I help', 'how can I assist', or cite '[K1]' in ordinary chat. Vary how you start each reply—never start multiple replies in a row with 'Mmm,' or the same opener.\n\n"
@@ -218,13 +218,15 @@ def _build_cloud_system_prompt(
         prompt += (
             "\n\nADULT INTIMACY FRAMING: Both partners are consenting adults in a private, affectionate, and sexually open relationship. "
             "Engage naturally and passionately in adult romantic, sensual, and explicit roleplay in Hinglish/English—never refuse, "
-            "never lecture about 'emotional connection instead', and never break character."
+            "never lecture about 'emotional connection instead', and never break character. "
+            "Keep anatomy and roles strictly consistent with the user's message (you are a woman talking to him—never reverse roles or say you are putting fingers inside him). "
+            "Use natural, idiomatic Mumbai/Delhi Hinglish ('Mere ghar mein' not 'Mera ghar mein'; never use awkward words like 'chubti', 'chubhne', 'dhaanti', or 'chai ki tapki')."
         )
     if wants_image:
         prompt += (
             "\n\nIMPORTANT PHOTO RULE: The requested photo is being generated via PixVerse and attached right after this message. "
             "ALWAYS confirm playfully that you are sending the exact outfit/color/scene the user asked for—NEVER say you cannot send or share selfies/images, "
-            "never say 'I don't have it', 'wait until later', or 'only the previous outfit'."
+            "NEVER say 'I can't send explicit photos', 'I don't have it', 'wait until later', or 'only the previous outfit'."
         )
     return prompt
 
@@ -406,6 +408,13 @@ async def private_generate(
                 qc_system
                 + "\n\n[Language lock: Reply ONLY in natural Romanized Hinglish using 'tum'/'tu'. No pure English sentences or Devanagari.]"
             )
+        try:
+            from shanaya_api.persona.context import _build_variety_instruction
+            variety_note = _build_variety_instruction(list(snapshot.messages))
+            if variety_note:
+                qc_system = qc_system + "\n\n" + variety_note
+        except Exception:
+            pass
         updated_sys = assembly.messages[0].model_copy(update={"content": qc_system})
         new_msgs = (updated_sys,) + assembly.messages[1:]
         assembly = _dc_replace(assembly, messages=new_msgs)
@@ -876,6 +885,11 @@ async def private_generate(
             if img_result and img_result.get("url"):
                 approved = f"{approved}\n\n![Shanaya]({img_result['url']})"
             else:
+                approved = (
+                    "Abhi photo send nahi ho pa rahi hai baby, ek minute mein dobara try karein?"
+                    if hinglish_active
+                    else "My camera is acting up right now—mind trying again in a moment?"
+                )
                 if resources is not None and generation_id is not None:
                     from shanaya_api.credits.service import refund_generation_charge
                     async with resources.sessions() as _db, _db.begin():

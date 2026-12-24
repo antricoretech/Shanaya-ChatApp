@@ -319,11 +319,15 @@ export function AccountChat() {
     } satisfies ApiModels['GenerationInput'] });
     if (!alive.current || selected !== selection.current) return;
     const startedAt = performance.now();
+    const jitter = (min: number, max: number) => min + Math.random() * (max - min);
+    const readDelayMs = Math.round(
+      Math.min(3800, 1200 + message.content.trim().length * 18) * jitter(0.85, 1.15)
+    );
     setReadingPhase(true);
     setPacingHold(true);
     const readTimer = window.setTimeout(() => {
       if (alive.current) setReadingPhase(false);
-    }, 1500);
+    }, readDelayMs);
     setAttempt(value); setApprovedText('');
     const controller = new AbortController(); stream.current = controller;
     try {
@@ -346,9 +350,10 @@ export function AccountChat() {
       if (stream.current === controller) stream.current = null;
       if (alive.current && selected === selection.current) {
         const saved = await transport.request<ApiModels['GenerationOutput']>(`/conversations/${conversation.id}/generations/${value.id}`);
-        if (saved.status === 'completed' && saved.assistant_message) {
-          const replyLen = saved.assistant_message.content.length;
-          const targetMs = Math.min(8500, 3800 + replyLen * 24);
+        if (saved.status === 'completed' && saved.assistant_message && !isLikelyPhotoRequest(message.content)) {
+          const cleanReplyLen = saved.assistant_message.content.replace(/!\[[^\]]*\]\([^)]+\)/g, '').trim().length;
+          const typingMs = Math.round((1800 + cleanReplyLen * 42) * jitter(0.85, 1.15));
+          const targetMs = Math.min(16500, Math.max(3500, readDelayMs + typingMs));
           const remaining = targetMs - (performance.now() - startedAt);
           if (remaining > 0) {
             if (alive.current) setReadingPhase(false);

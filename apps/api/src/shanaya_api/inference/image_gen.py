@@ -18,11 +18,19 @@ import httpx
 logger = logging.getLogger("shanaya_api.image_gen")
 
 _PHOTO_PATTERNS = (
-    re.compile(r"(?:\b|bikini|bikni|swimsuit|lingerie|hot|cute|sexy|mirror)(pic|pics|pik|photo|photos|selfie|selfies|selfi|image|images|snap|snaps)\b", re.I),
-    re.compile(r"\b(tasveer|photu|camera)\b|\bclick\s+(?:a|one)\b", re.I),
-    re.compile(r"\b(send|show)\s+(me\s+)?(a\s+|some\s+|your\s+)?(pic|pics|photo|photos|selfie|selfies|image|images|snap|snaps|nude|nudes)\b", re.I),
-    re.compile(r"\b(pic|pics|photo|photos|selfie|selfies|tasveer|photu)\s+(bhejo|bhej|dikhao|dikha)\b", re.I),
-    re.compile(r"\b(bhejo|dikhao)\s+(?:na\s+)?(?:ek\s+)?(?:apni\s+|apna\s+)?(pic|pics|photo|photos|selfie|selfies|tasveer|photu)\b", re.I),
+    re.compile(r"(?:\b|bikini|bikni|swimsuit|lingerie|linglires|hot|cute|sexy|mirror)(pic|pics|pik|phto|photo|photos|foto|fotu|selfie|selfies|selfi|image|images|snap|snaps)\b", re.I),
+    re.compile(r"\b(tasveer|photu|fotu|foto|camera)\b|\bclick\s+(?:a|one)\b", re.I),
+    re.compile(r"\b(send|show)\s+(me\s+)?(a\s+|some\s+|your\s+)?(pic|pics|pik|phto|photo|photos|foto|fotu|selfie|selfies|selfi|image|images|snap|snaps|look|nude|nudes)\b", re.I),
+    re.compile(r"\b(pic|pics|pik|phto|photo|photos|foto|fotu|selfie|selfies|selfi|tasveer|photu)\s+(bhejo|bhejdo|bhej\s*do|bhej|dikhao|dikha\s*do|dikha)\b", re.I),
+    re.compile(r"\b(bhejo|bhejdo|bhej\s*do|dikhao|dikha\s*do)\s+(?:na\s+)?(?:ek\s+)?(?:apni\s+|apna\s+|koi\s+)?(pic|pics|pik|phto|photo|photos|foto|fotu|selfie|selfies|selfi|tasveer|photu)\b", re.I),
+    re.compile(r"\b(show|let)\s+me\s+(?:how\s+you\s+look|you\s+(?:in|wearing)|yourself)\b|\bwant\s+to\s+see\s+you\s+in\b", re.I),
+    re.compile(r"\b(?:pose|look)\s+(?:karke\s+)?(?:dikhao|dikha\s*do|bhejo)\b|\bdekhna\s+cha(?:hta|hti|hata)\b", re.I),
+    re.compile(r"\b(?:bikini|bikni|lingerie|linglires|bra|bralette|panty|panties|saree|dress)\b.*\b(bhejo|bhejdo|bhej|dikhao|dikha|send|dekhna)\b|\b(bhejo|bhejdo|bhej|dikhao|dikha|send)\b.*\b(?:bikini|bikni|lingerie|linglires|bra|bralette|panty|panties)\b", re.I),
+)
+
+_PHOTO_FOLLOWUP_RE = re.compile(
+    r"^\s*(?:ha+n?\s+)?(?:bhejo(?:\s+na)?|bhej\s*do|send\s+(?:it|again|one\s+more)|try\s+again|dobara\s+bhejo|ek\s+aur|one\s+more|another\s+one|same\s+in\s+\w+)\b",
+    re.I,
 )
 
 _DIRECT_VISUAL_CUE_RE = re.compile(
@@ -224,7 +232,8 @@ _SAFE_REWRITE_REPLACEMENTS = (
     (re.compile(r"\b(nude|nudes|naked|topless|undress)\b|without\s+cloth(?:es)?|bina\s+kapd[oe]", re.I), "elegant silk resort-wear and delicate gold jewelry"),
     (re.compile(r"\b(boobs|tits|breasts|nipples|cleavage)\b", re.I), "stylish off-shoulder resort silhouette"),
     (re.compile(r"\b(pussy|chut|choot|gand|gaand|ass|butt)\b", re.I), "glamorous full-figure poolside pose"),
-    (re.compile(r"\b(bra|panty|panties|lingerie)\b", re.I), "luxury satin evening loungewear"),
+    (re.compile(r"\b(bra|bralette|panty|panties|undies|lingerie|linglires)\b", re.I), "luxury satin evening loungewear"),
+    (re.compile(r"\bbikni\b", re.I), "designer resort bikini"),
 )
 
 
@@ -278,7 +287,14 @@ def detect_image_intent(user_message: str, context_text: str | None = None) -> t
     text = (user_message or "").strip()
     if not text:
         return False, ""
-    if not any(pattern.search(text) for pattern in _PHOTO_PATTERNS):
+    matched_direct = any(pattern.search(text) for pattern in _PHOTO_PATTERNS)
+    matched_followup = bool(
+        not matched_direct
+        and context_text
+        and _PHOTO_FOLLOWUP_RE.search(text)
+        and any(pattern.search(context_text) for pattern in _PHOTO_PATTERNS)
+    )
+    if not matched_direct and not matched_followup:
         return False, ""
     if context_text and len(text.split()) <= 8:
         scene = f"{context_text.strip()[:140]}, {text[:60]}"
@@ -340,8 +356,9 @@ async def extract_image_intent(
                             "role": "system",
                             "content": (
                                 "You detect whether the user is asking for a photo/selfie/image of Shanaya "
-                                "(in English, Hinglish, or any language, including follow-ups like 'pic bhejo na') "
+                                "(in English, Hinglish, or any language, including follow-ups like 'pic bhejo na' or 'show me how you look') "
                                 "and extract a clean ENGLISH visual description from the conversation context.\n"
+                                "Set wantsImage to FALSE if the user is ONLY asking in text what you are wearing or to describe something ('kya pehna hai', 'detail mein batao', 'describe') without asking to send/show/see a photo.\n"
                                 "Always specify a concrete outfit, distinct pose/expression, and a fresh South Delhi, Indian heritage, studio, or luxury resort setting. "
                                 "If the user did not specify an outfit or location (e.g. 'candid photo right now'), invent a fresh stylish look (such as an olive linen resort shirt, silk slip dress, embroidered kurti, or poolside swimwear) and a new setting—NEVER describe a New York rooftop cafe, cream knit cardigan, or black tank top unless the user explicitly asked for it.\n"
                                 "Respond ONLY with valid JSON:\n"
