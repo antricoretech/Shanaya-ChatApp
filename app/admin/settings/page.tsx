@@ -248,7 +248,7 @@ export default function AdminSettingsPage() {
     setSuccess(null);
     try {
       const payload: Record<string, { enabled: boolean; audience: string }> = {};
-      for (const [key, cfg] of Object.entries(featureFlags)) {
+      for (const [key, cfg] of Object.entries(featureFlags || {})) {
         payload[key] = { enabled: cfg.enabled, audience: cfg.audience };
       }
       const res = await adminFetch<{ flags: Record<string, FeatureFlagConfig> }>('/settings/feature-flags', {
@@ -782,7 +782,7 @@ export default function AdminSettingsPage() {
               />
             </div>
 
-            {Object.keys(promptPreviews).length > 0 && (
+            {Object.keys(promptPreviews || {}).length > 0 && (
               <div className="rounded-xl border border-[#D5AE78]/30 bg-[#130f1a] p-4 space-y-3">
                 <h3 className="text-xs font-semibold text-[#D5AE78] uppercase tracking-wider">
                   Live Compiled PixVerse Prompt Previews
@@ -819,7 +819,7 @@ export default function AdminSettingsPage() {
           </div>
 
           <div className="grid gap-3 md:grid-cols-2">
-            {Object.entries(featureFlags).map(([key, cfg]) => (
+            {Object.entries(featureFlags || {}).map(([key, cfg]) => (
               <div
                 key={key}
                 className="rounded-xl border border-white/10 bg-[#130f1a] p-4 flex flex-col justify-between gap-3"

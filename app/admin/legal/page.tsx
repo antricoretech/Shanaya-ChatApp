@@ -479,7 +479,7 @@ export default function AdminLegalPoliciesPage() {
                   </div>
                   <textarea
                     rows={3}
-                    value={section.paragraphs.join('\n\n')}
+                    value={Array.isArray(section.paragraphs) ? section.paragraphs.join('\n\n') : ''}
                     onChange={(e) => {
                       const next = [...editing.sections];
                       next[idx] = { ...section, paragraphs: e.target.value.split(/\n{2,}/) };

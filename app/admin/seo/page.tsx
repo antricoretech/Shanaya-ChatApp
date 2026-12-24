@@ -72,9 +72,11 @@ export default function AdminSeoPage() {
 
   const selectItem = (item: SeoConfigItem) => {
     setSelectedKey(item.route_key);
-    setDraft({ ...item, faq_items: [...(item.faq_items || [])], extra_meta: { ...(item.extra_meta || {}) } });
-    setKeywordsText((item.keywords || []).join(', '));
-    setTagsText((item.tags || []).join(', '));
+    const faqList = Array.isArray(item.faq_items) ? item.faq_items : [];
+    const extraMeta = item.extra_meta && typeof item.extra_meta === 'object' ? item.extra_meta : {};
+    setDraft({ ...item, faq_items: [...faqList], extra_meta: { ...extraMeta } });
+    setKeywordsText(Array.isArray(item.keywords) ? item.keywords.join(', ') : '');
+    setTagsText(Array.isArray(item.tags) ? item.tags.join(', ') : '');
   };
 
   useEffect(() => {

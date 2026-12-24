@@ -324,7 +324,7 @@ export default function AdminAiProvidersPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
+          <h1 className="font-serif text-2xl font-semibold text-neutral-900">
             AI Providers &amp; Usage Monitor
           </h1>
           <p className="mt-1 text-sm text-neutral-500">
@@ -354,7 +354,7 @@ export default function AdminAiProvidersPage() {
               }
             }}
             title="Routing Strategy"
-            className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium dark:border-neutral-700 dark:bg-neutral-900"
+            className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium"
           >
             <option value="smart_round_robin">Smart Tiered Round-Robin</option>
             <option value="strict_sequence">Strict Sequence Priority</option>
@@ -362,7 +362,7 @@ export default function AdminAiProvidersPage() {
           <select
             value={range}
             onChange={(e) => setRange(e.target.value as any)}
-            className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium dark:border-neutral-700 dark:bg-neutral-900"
+            className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium"
           >
             <option value="today">Today</option>
             <option value="24h">Last 24 hours</option>
@@ -373,7 +373,7 @@ export default function AdminAiProvidersPage() {
             value={autoRefreshSec}
             onChange={(e) => setAutoRefreshSec(Number(e.target.value))}
             title="Auto-Refresh Interval"
-            className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium dark:border-neutral-700 dark:bg-neutral-900"
+            className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium"
           >
             <option value={0}>Auto: Off</option>
             <option value={10}>Auto: 10s</option>
@@ -381,7 +381,7 @@ export default function AdminAiProvidersPage() {
           </select>
           <button
             onClick={() => void loadData()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium hover:bg-neutral-50"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -422,10 +422,10 @@ export default function AdminAiProvidersPage() {
           ].map((card) => (
             <div
               key={card.label}
-              className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900"
+              className="rounded-xl border border-neutral-200 bg-white p-4"
             >
               <p className="text-[11px] font-medium text-neutral-500">{card.label}</p>
-              <p className="mt-1 truncate font-serif text-lg font-semibold text-neutral-900 dark:text-neutral-100" title={String(card.value)}>
+              <p className="mt-1 truncate font-serif text-lg font-semibold text-neutral-900" title={String(card.value)}>
                 {card.value}
               </p>
               {card.sub && <p className="mt-0.5 truncate text-[11px] text-neutral-500">{card.sub}</p>}
@@ -442,8 +442,8 @@ export default function AdminAiProvidersPage() {
               key={idx}
               className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs ${
                 al.level === 'error'
-                  ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200'
-                  : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200'
+                  ? 'border-rose-300 bg-rose-50 text-rose-800'
+                  : 'border-amber-300 bg-amber-50 text-amber-800'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -455,7 +455,7 @@ export default function AdminAiProvidersPage() {
           ))}
 
           {(dashboard.control_tower.next_up ?? []).length > 0 && (
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="rounded-xl border border-neutral-200 bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold">Live Smart Routing Queue (Next-Up Order)</span>
                 <span className="text-[11px] text-neutral-500">
@@ -471,11 +471,11 @@ export default function AdminAiProvidersPage() {
                         className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
                           item.state === 'ready'
                             ? idx === 0
-                              ? 'border-emerald-400 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-200'
-                              : 'border-neutral-200 bg-neutral-50 text-neutral-800 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200'
+                              ? 'border-emerald-400 bg-emerald-50 text-emerald-800'
+                              : 'border-neutral-200 bg-neutral-50 text-neutral-800'
                             : item.state === 'low_quota'
-                            ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200'
-                            : 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-200'
+                            ? 'border-amber-300 bg-amber-50 text-amber-800'
+                            : 'border-rose-300 bg-rose-50 text-rose-700'
                         }`}
                       >
                         <span className="font-mono text-[10px] opacity-70">#{idx + 1}</span>
@@ -494,7 +494,7 @@ export default function AdminAiProvidersPage() {
           )}
 
           <div className="grid gap-3 lg:grid-cols-3">
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900 lg:col-span-2">
+            <div className="rounded-xl border border-neutral-200 bg-white p-4 lg:col-span-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold">Hourly Calls &amp; Token Activity</span>
                 <span className="text-[11px] text-neutral-500">
@@ -524,7 +524,7 @@ export default function AdminAiProvidersPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="rounded-xl border border-neutral-200 bg-white p-4">
               <p className="text-xs font-semibold">Error Breakdown ({range})</p>
               <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                 {[
@@ -533,7 +533,7 @@ export default function AdminAiProvidersPage() {
                   { label: '5xx Server', val: dashboard.control_tower.error_breakdown?.server_error ?? 0 },
                   { label: 'Timeouts', val: dashboard.control_tower.error_breakdown?.timeout ?? 0 },
                 ].map((e) => (
-                  <div key={e.label} className="rounded-lg bg-neutral-50 px-2.5 py-2 dark:bg-neutral-800/50">
+                  <div key={e.label} className="rounded-lg bg-neutral-50 px-2.5 py-2">
                     <p className="text-[10px] text-neutral-500">{e.label}</p>
                     <p className={`mt-0.5 font-mono text-sm font-semibold ${e.val > 0 ? 'text-rose-600' : ''}`}>{e.val}</p>
                   </div>
@@ -550,39 +550,39 @@ export default function AdminAiProvidersPage() {
           {(dashboard?.providers ?? []).map((grp: any) => (
             <div
               key={`card-${grp.provider}`}
-              className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900"
+              className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Zap className="h-4 w-4 text-[#8f3f5c]" />
                   <h3 className="text-sm font-semibold">{grp.provider}</h3>
                 </div>
-                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
                   {grp.healthy_keys}/{grp.enabled_keys} healthy
                 </span>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs">
-                <div className="rounded-lg bg-neutral-50 p-2.5 dark:bg-neutral-800/50">
+                <div className="rounded-lg bg-neutral-50 p-2.5">
                   <p className="text-[10px] text-neutral-500">Calls (Used / Rem)</p>
                   <p className="mt-0.5 font-semibold">
                     {grp.calls}
                     {grp.has_requests_quota ? ` · ${grp.requests_remaining_total}/${grp.requests_limit_total} rem` : ''}
                   </p>
                 </div>
-                <div className="rounded-lg bg-neutral-50 p-2.5 dark:bg-neutral-800/50">
+                <div className="rounded-lg bg-neutral-50 p-2.5">
                   <p className="text-[10px] text-neutral-500">Tokens (Used / Rem)</p>
                   <p className="mt-0.5 font-semibold">
                     {grp.tokens.toLocaleString()}
                     {grp.has_tokens_quota ? ` · ${Number(grp.tokens_remaining_total).toLocaleString()} rem` : ''}
                   </p>
                 </div>
-                <div className="rounded-lg bg-neutral-50 p-2.5 dark:bg-neutral-800/50">
+                <div className="rounded-lg bg-neutral-50 p-2.5">
                   <p className="text-[10px] text-neutral-500">Success / Latency</p>
                   <p className="mt-0.5 font-semibold">
                     {grp.success_rate}%{grp.avg_latency_ms ? ` · ${grp.avg_latency_ms}ms` : ''}
                   </p>
                 </div>
-                <div className="rounded-lg bg-neutral-50 p-2.5 dark:bg-neutral-800/50">
+                <div className="rounded-lg bg-neutral-50 p-2.5">
                   <p className="text-[10px] text-neutral-500">Failovers / Keys</p>
                   <p className="mt-0.5 font-semibold">
                     {grp.failovers} failovers · {grp.total_keys} keys
@@ -595,11 +595,11 @@ export default function AdminAiProvidersPage() {
                 </p>
               )}
               {grp.provider === 'OpenAI' && (
-                <div className="mt-2 rounded-lg border border-neutral-200/80 bg-neutral-50 px-2.5 py-2 text-[11px] dark:border-neutral-700 dark:bg-neutral-800/40">
+                <div className="mt-2 rounded-lg border border-neutral-200/80 bg-neutral-50 px-2.5 py-2 text-[11px]">
                   {dashboard?.control_tower?.openai_billing?.admin_key_configured ? (
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="font-semibold text-neutral-800 dark:text-neutral-200">
+                        <span className="font-semibold text-neutral-800">
                           Month Spend: ${Number(dashboard.control_tower.openai_billing.spend_month_usd ?? 0).toFixed(4)}
                         </span>
                         {dashboard.control_tower.openai_billing.remaining_usd != null && (
@@ -648,11 +648,11 @@ export default function AdminAiProvidersPage() {
                   )}
                 </div>
               )}
-              <div className="mt-3 flex items-center justify-between gap-2 border-t border-neutral-100 pt-2.5 text-[11px] dark:border-neutral-800">
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-neutral-100 pt-2.5 text-[11px]">
                 <button
                   disabled={testingProvider === grp.provider}
                   onClick={() => void handleTestAllInProvider(grp)}
-                  className="inline-flex items-center gap-1 rounded border border-neutral-300 px-2.5 py-1 font-medium hover:bg-neutral-50 dark:border-neutral-700"
+                  className="inline-flex items-center gap-1 rounded border border-neutral-300 px-2.5 py-1 font-medium hover:bg-neutral-50"
                 >
                   <Play className="h-3 w-3" />
                   {testingProvider === grp.provider ? 'Testing...' : 'Test All Keys'}
@@ -671,13 +671,13 @@ export default function AdminAiProvidersPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1.5 border-b border-neutral-200 pb-2 dark:border-neutral-800">
+      <div className="flex flex-wrap gap-1.5 border-b border-neutral-200 pb-2">
         <button
           onClick={() => setTab('providers')}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
             tab === 'providers'
               ? 'bg-[#8f3f5c] text-white'
-              : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
+              : 'text-neutral-600 hover:bg-neutral-100'
           }`}
         >
           <Cpu className="h-3.5 w-3.5" />
@@ -688,7 +688,7 @@ export default function AdminAiProvidersPage() {
           className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
             tab === 'events'
               ? 'bg-[#8f3f5c] text-white'
-              : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
+              : 'text-neutral-600 hover:bg-neutral-100'
           }`}
         >
           <Activity className="h-3.5 w-3.5" />
@@ -697,58 +697,58 @@ export default function AdminAiProvidersPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700">
           {notice}
         </div>
       )}
 
       {loading && !dashboard ? (
-        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-xs text-neutral-500 dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-xs text-neutral-500">
           Loading AI provider telemetry...
         </div>
       ) : tab === 'providers' ? (
         <div className="space-y-5">
           {(dashboard?.providers ?? []).length === 0 ? (
-            <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-xs text-neutral-500 dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-xs text-neutral-500">
               No provider keys configured yet. Click <strong>Add Provider Key</strong> to add Groq, OpenRouter, OpenAI, Gemini, or Free Model accounts.
             </div>
           ) : (
             (dashboard?.providers ?? []).map((grp: any) => (
               <section
                 key={grp.provider}
-                className="overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
+                className="overflow-hidden rounded-xl border border-neutral-200 bg-white"
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-800/50">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <Zap className="h-4 w-4 text-[#8f3f5c]" />
                     <h2 className="text-sm font-semibold">{grp.provider}</h2>
-                    <span className="rounded-full bg-neutral-200/70 px-2 py-0.5 text-[11px] font-medium dark:bg-neutral-700">
+                    <span className="rounded-full bg-neutral-200/70 px-2 py-0.5 text-[11px] font-medium">
                       {grp.healthy_keys} healthy · {grp.cooldown_keys} cooldown · {grp.total_keys} keys
                     </span>
                     {grp.has_requests_quota && (
-                      <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                      <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
                         Rem Calls: {grp.requests_remaining_total}/{grp.requests_limit_total}
                       </span>
                     )}
                     {grp.has_tokens_quota && (
-                      <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                      <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700">
                         Rem Tokens: {Number(grp.tokens_remaining_total).toLocaleString()}
                       </span>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-500">
-                    <span>Calls: <strong className="text-neutral-900 dark:text-neutral-100">{grp.calls}</strong></span>
-                    <span>Tokens: <strong className="text-neutral-900 dark:text-neutral-100">{grp.tokens.toLocaleString()}</strong></span>
-                    <span>Success: <strong className="text-neutral-900 dark:text-neutral-100">{grp.success_rate}%</strong></span>
+                    <span>Calls: <strong className="text-neutral-900">{grp.calls}</strong></span>
+                    <span>Tokens: <strong className="text-neutral-900">{grp.tokens.toLocaleString()}</strong></span>
+                    <span>Success: <strong className="text-neutral-900">{grp.success_rate}%</strong></span>
                     <button
                       disabled={testingProvider === grp.provider}
                       onClick={() => void handleTestAllInProvider(grp)}
-                      className="rounded border border-neutral-300 px-2 py-0.5 text-[11px] font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200"
+                      className="rounded border border-neutral-300 px-2 py-0.5 text-[11px] font-medium text-neutral-700 hover:bg-neutral-100"
                     >
                       {testingProvider === grp.provider ? 'Testing...' : 'Test All'}
                     </button>
@@ -764,7 +764,7 @@ export default function AdminAiProvidersPage() {
                 {!collapsedProviders[grp.provider] && (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-neutral-200 text-[11px] text-neutral-500 dark:border-neutral-800">
+                    <thead className="border-b border-neutral-200 text-[11px] text-neutral-500">
                       <tr>
                         <th className="px-4 py-2.5">Account / Key</th>
                         <th className="px-4 py-2.5">Model &amp; Order</th>
@@ -774,14 +774,14 @@ export default function AdminAiProvidersPage() {
                         <th className="px-4 py-2.5">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+                    <tbody className="divide-y divide-neutral-200">
                       {grp.accounts.map((acc: any) => {
                         const tel = acc.telemetry || {};
                         const st = acc.stats || {};
                         return (
                           <tr key={acc.id}>
                             <td className="px-4 py-3">
-                              <div className="font-semibold text-neutral-900 dark:text-neutral-100">
+                              <div className="font-semibold text-neutral-900">
                                 {acc.label}
                                 {acc.is_default && (
                                   <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-600">
@@ -852,7 +852,7 @@ export default function AdminAiProvidersPage() {
                                   disabled={testingId === acc.id}
                                   onClick={() => void handleTestAccount(acc)}
                                   title="Test connection & refresh headers"
-                                  className="inline-flex items-center gap-1 rounded border border-neutral-300 px-2 py-1 text-[11px] hover:bg-neutral-50 dark:border-neutral-700"
+                                  className="inline-flex items-center gap-1 rounded border border-neutral-300 px-2 py-1 text-[11px] hover:bg-neutral-50"
                                 >
                                   <Play className="h-3 w-3" />
                                   {testingId === acc.id ? '...' : 'Test'}
@@ -870,7 +870,7 @@ export default function AdminAiProvidersPage() {
                                   <button
                                     onClick={() => void handlePatchQuick(acc, { is_default: true }, `${acc.label} set as default.`)}
                                     title="Set as Default"
-                                    className="rounded border border-neutral-300 p-1 hover:bg-neutral-50 dark:border-neutral-700"
+                                    className="rounded border border-neutral-300 p-1 hover:bg-neutral-50"
                                   >
                                     <Star className="h-3 w-3" />
                                   </button>
@@ -883,14 +883,14 @@ export default function AdminAiProvidersPage() {
                                       `${acc.label} ${acc.enabled ? 'disabled' : 'enabled'}.`
                                     )
                                   }
-                                  className="rounded border border-neutral-300 px-2 py-1 text-[11px] hover:bg-neutral-50 dark:border-neutral-700"
+                                  className="rounded border border-neutral-300 px-2 py-1 text-[11px] hover:bg-neutral-50"
                                 >
                                   {acc.enabled ? 'Disable' : 'Enable'}
                                 </button>
                                 <button
                                   onClick={() => openEditModal(acc)}
                                   title="Edit"
-                                  className="rounded border border-neutral-300 p-1 hover:bg-neutral-50 dark:border-neutral-700"
+                                  className="rounded border border-neutral-300 p-1 hover:bg-neutral-50"
                                 >
                                   <Edit3 className="h-3 w-3" />
                                 </button>
@@ -921,7 +921,7 @@ export default function AdminAiProvidersPage() {
               <select
                 value={filterProvider}
                 onChange={(e) => setFilterProvider(e.target.value)}
-                className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-900"
+                className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
               >
                 <option value="">All Providers</option>
                 {presets.map((p) => (
@@ -931,7 +931,7 @@ export default function AdminAiProvidersPage() {
               <select
                 value={filterOutcome}
                 onChange={(e) => setFilterOutcome(e.target.value)}
-                className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-900"
+                className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
               >
                 <option value="">All Outcomes</option>
                 <option value="success">Success</option>
@@ -951,16 +951,16 @@ export default function AdminAiProvidersPage() {
             </div>
             <a
               href="/api/v1/admin/ai-providers/events/export"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium hover:bg-neutral-50"
             >
               <Download className="h-3.5 w-3.5" />
               Export CSV
             </a>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500 dark:border-neutral-800 dark:bg-neutral-800/50">
+              <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500">
                 <tr>
                   <th className="px-4 py-3">Time</th>
                   <th className="px-4 py-3">Provider · Key</th>
@@ -971,7 +971,7 @@ export default function AdminAiProvidersPage() {
                   <th className="px-4 py-3">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+              <tbody className="divide-y divide-neutral-200">
                 {events.map((ev) => (
                   <tr key={ev.id}>
                     <td className="px-4 py-2.5 font-mono text-[11px]">{new Date(ev.created_at).toLocaleString()}</td>
@@ -1045,7 +1045,7 @@ export default function AdminAiProvidersPage() {
                 setOaSyncing(false);
               }
             }}
-            className="w-full max-w-md space-y-4 rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
+            className="w-full max-w-md space-y-4 rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl"
           >
             <h3 className="font-serif text-xl font-semibold">OpenAI Organization Billing</h3>
             <p className="text-xs text-neutral-500">
@@ -1058,7 +1058,7 @@ export default function AdminAiProvidersPage() {
                 value={oaAdminKey}
                 onChange={(e) => setOaAdminKey(e.target.value)}
                 placeholder={dashboard?.control_tower?.openai_billing?.admin_key_configured ? '•••••••• (unchanged)' : 'sk-admin-...'}
-                className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs"
               />
             </label>
             <label className="block text-xs">
@@ -1070,7 +1070,7 @@ export default function AdminAiProvidersPage() {
                 value={oaCurrentBalanceUsd}
                 onChange={(e) => setOaCurrentBalanceUsd(e.target.value)}
                 placeholder="e.g. 9.67 (auto-decrements with new spend)"
-                className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs"
               />
             </label>
             <label className="block text-xs">
@@ -1082,14 +1082,14 @@ export default function AdminAiProvidersPage() {
                 value={oaBudgetUsd}
                 onChange={(e) => setOaBudgetUsd(e.target.value)}
                 placeholder="e.g. 100.00"
-                className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs"
               />
             </label>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setOaModalOpen(false)}
-                className="rounded-lg border border-neutral-300 px-4 py-2 text-xs font-medium dark:border-neutral-700"
+                className="rounded-lg border border-neutral-300 px-4 py-2 text-xs font-medium"
               >
                 Cancel
               </button>
@@ -1109,7 +1109,7 @@ export default function AdminAiProvidersPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <form
             onSubmit={handleSaveAccount}
-            className="w-full max-w-lg space-y-4 rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
+            className="w-full max-w-lg space-y-4 rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl"
           >
             <h3 className="font-serif text-xl font-semibold">
               {editingId ? 'Edit Provider Key' : 'Add AI Provider Key'}
@@ -1120,7 +1120,7 @@ export default function AdminAiProvidersPage() {
                 <select
                   value={form.provider}
                   onChange={(e) => handleProviderPresetChange(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
                 >
                   {presets.map((p) => (
                     <option key={p.id} value={p.id}>{p.label}</option>
@@ -1134,7 +1134,7 @@ export default function AdminAiProvidersPage() {
                   value={form.label}
                   onChange={(e) => setForm({ ...form, label: e.target.value })}
                   placeholder="e.g. Groq Key 2 / OpenRouter Free"
-                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
                 />
               </label>
               <label className="block text-xs">
@@ -1143,7 +1143,7 @@ export default function AdminAiProvidersPage() {
                   value={form.account_email}
                   onChange={(e) => setForm({ ...form, account_email: e.target.value })}
                   placeholder="owner@example.com"
-                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
                 />
               </label>
               <label className="block text-xs">
@@ -1154,7 +1154,7 @@ export default function AdminAiProvidersPage() {
                   max={999}
                   value={form.sequence}
                   onChange={(e) => setForm({ ...form, sequence: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
                 />
               </label>
               <label className="block text-xs sm:col-span-2">
@@ -1164,7 +1164,7 @@ export default function AdminAiProvidersPage() {
                   value={form.base_url}
                   onChange={(e) => setForm({ ...form, base_url: e.target.value })}
                   placeholder="https://api.groq.com/openai/v1"
-                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs"
                 />
               </label>
               <label className="block text-xs sm:col-span-2">
@@ -1176,7 +1176,7 @@ export default function AdminAiProvidersPage() {
                     value={form.api_key}
                     onChange={(e) => setForm({ ...form, api_key: e.target.value })}
                     placeholder={editingId ? '•••••••• (unchanged)' : 'Paste API key'}
-                    className="flex-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                    className="flex-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs"
                   />
                   <button
                     type="button"
@@ -1198,7 +1198,7 @@ export default function AdminAiProvidersPage() {
                     <select
                       value={form.model}
                       onChange={(e) => setForm({ ...form, model: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                      className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs"
                     >
                       {fetchedModels.map((m) => (
                         <option key={m} value={m}>{m}</option>
@@ -1210,7 +1210,7 @@ export default function AdminAiProvidersPage() {
                       value={form.model}
                       onChange={(e) => setForm({ ...form, model: e.target.value })}
                       placeholder="e.g. qwen/qwen3.8-27b"
-                      className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                      className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs"
                     />
                   )}
                 </label>
@@ -1221,7 +1221,7 @@ export default function AdminAiProvidersPage() {
                         type="button"
                         key={m}
                         onClick={() => setForm({ ...form, model: m })}
-                        className="rounded border border-neutral-200 px-2 py-0.5 font-mono text-[10px] hover:border-[#8f3f5c] dark:border-neutral-700"
+                        className="rounded border border-neutral-200 px-2 py-0.5 font-mono text-[10px] hover:border-[#8f3f5c]"
                       >
                         {m}
                       </button>
@@ -1252,7 +1252,7 @@ export default function AdminAiProvidersPage() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg border border-neutral-300 px-4 py-2 text-xs font-medium dark:border-neutral-700"
+                className="rounded-lg border border-neutral-300 px-4 py-2 text-xs font-medium"
               >
                 Cancel
               </button>

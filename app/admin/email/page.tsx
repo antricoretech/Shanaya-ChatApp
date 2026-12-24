@@ -185,7 +185,7 @@ export default function AdminEmailPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
+          <h1 className="font-serif text-2xl font-semibold text-neutral-900">
             Email &amp; SMTP Management
           </h1>
           <p className="mt-1 text-sm text-neutral-500">
@@ -194,14 +194,14 @@ export default function AdminEmailPage() {
         </div>
         <button
           onClick={() => void loadTab()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium hover:bg-neutral-50"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           Refresh
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 border-b border-neutral-200 pb-2 dark:border-neutral-800">
+      <div className="flex flex-wrap gap-1.5 border-b border-neutral-200 pb-2">
         {tabs.map((item) => {
           const Icon = item.icon;
           const active = tab === item.key;
@@ -212,7 +212,7 @@ export default function AdminEmailPage() {
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 active
                   ? 'bg-[#8f3f5c] text-white'
-                  : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                  : 'text-neutral-600 hover:bg-neutral-100'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -223,46 +223,46 @@ export default function AdminEmailPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700">
           {notice}
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-xs text-neutral-500 dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-xs text-neutral-500">
           Loading email data...
         </div>
       ) : tab === 'overview' && overview ? (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="rounded-xl border border-neutral-200 bg-white p-4">
               <p className="text-[11px] text-neutral-500">SMTP Status</p>
               <p className="mt-1 font-serif text-xl font-semibold">
                 {overview.health.configured ? 'Configured' : 'Not Configured'}
               </p>
             </div>
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="rounded-xl border border-neutral-200 bg-white p-4">
               <p className="text-[11px] text-neutral-500">24h Success Rate</p>
               <p className="mt-1 font-serif text-xl font-semibold">{overview.health.success_rate_24h}%</p>
             </div>
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="rounded-xl border border-neutral-200 bg-white p-4">
               <p className="text-[11px] text-neutral-500">Sent Today / Quota</p>
               <p className="mt-1 font-serif text-xl font-semibold">
                 {overview.health.usage.sent_today} / {overview.health.usage.unlimited ? 'Unlimited' : overview.health.usage.daily_quota}
               </p>
             </div>
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="rounded-xl border border-neutral-200 bg-white p-4">
               <p className="text-[11px] text-neutral-500">Outbox Queue</p>
               <p className="mt-1 font-serif text-xl font-semibold">{overview.health.queued_outbox}</p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="rounded-xl border border-neutral-200 bg-white p-5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold">
                 {overview.health.usage.unlimited
@@ -276,7 +276,7 @@ export default function AdminEmailPage() {
               </span>
             </div>
             {!overview.health.usage.unlimited && (
-              <div className="mt-2.5 h-3 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+              <div className="mt-2.5 h-3 w-full overflow-hidden rounded-full bg-neutral-100">
                 <div
                   className={`h-full transition-all ${
                     overview.health.usage.usage_percent >= 90
@@ -324,7 +324,7 @@ export default function AdminEmailPage() {
                 setSavingSmtp(false);
               }
             }}
-            className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900"
+            className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold">SMTP Mailbox Configuration</h3>
@@ -340,7 +340,7 @@ export default function AdminEmailPage() {
                   value={smtpForm.host}
                   onChange={(e) => setSmtpForm({ ...smtpForm, host: e.target.value })}
                   placeholder="quietchat.in"
-                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
                 />
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -353,7 +353,7 @@ export default function AdminEmailPage() {
                     max={65535}
                     value={smtpForm.port}
                     onChange={(e) => setSmtpForm({ ...smtpForm, port: e.target.value })}
-                    className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                    className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
                   />
                 </label>
                 <label className="block text-xs">
@@ -361,7 +361,7 @@ export default function AdminEmailPage() {
                   <select
                     value={smtpForm.encryption}
                     onChange={(e) => setSmtpForm({ ...smtpForm, encryption: e.target.value })}
-                    className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                    className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-xs"
                   >
                     <option value="ssl">SSL/TLS (465)</option>
                     <option value="starttls">STARTTLS (587)</option>
@@ -375,7 +375,7 @@ export default function AdminEmailPage() {
                   value={smtpForm.username}
                   onChange={(e) => setSmtpForm({ ...smtpForm, username: e.target.value })}
                   placeholder="shanaya@quietchat.in"
-                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
                 />
               </label>
               <label className="block text-xs">
@@ -386,7 +386,7 @@ export default function AdminEmailPage() {
                     value={smtpForm.password}
                     onChange={(e) => setSmtpForm({ ...smtpForm, password: e.target.value })}
                     placeholder={smtpConfig.password_configured ? '•••••••• (unchanged)' : 'Enter mailbox password'}
-                    className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 pr-14 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                    className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 pr-14 text-xs"
                   />
                   <button
                     type="button"
@@ -405,7 +405,7 @@ export default function AdminEmailPage() {
                   value={smtpForm.sender_email}
                   onChange={(e) => setSmtpForm({ ...smtpForm, sender_email: e.target.value })}
                   placeholder="shanaya@quietchat.in"
-                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
                 />
               </label>
               <label className="block text-xs">
@@ -415,7 +415,7 @@ export default function AdminEmailPage() {
                   value={smtpForm.sender_name}
                   onChange={(e) => setSmtpForm({ ...smtpForm, sender_name: e.target.value })}
                   placeholder="Shanaya"
-                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
                 />
               </label>
             </div>
@@ -432,7 +432,7 @@ export default function AdminEmailPage() {
                 onClick={async () => {
                   setDiagResult(await adminFetch('/email/smtp/test-connection', { method: 'POST' }));
                 }}
-                className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium hover:bg-neutral-50 dark:border-neutral-700"
+                className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium hover:bg-neutral-50"
               >
                 Test Connection &amp; TLS
               </button>
@@ -441,7 +441,7 @@ export default function AdminEmailPage() {
                 onClick={async () => {
                   setDiagResult(await adminFetch('/email/smtp/test-auth', { method: 'POST' }));
                 }}
-                className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium hover:bg-neutral-50 dark:border-neutral-700"
+                className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium hover:bg-neutral-50"
               >
                 Test Authentication
               </button>
@@ -453,7 +453,7 @@ export default function AdminEmailPage() {
             )}
           </form>
 
-          <div className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5">
             <h3 className="text-sm font-semibold">Send Test Email</h3>
             <p className="text-xs text-neutral-500">
               Dispatch a live diagnostic email through the configured SMTP server to verify end-to-end delivery.
@@ -464,7 +464,7 @@ export default function AdminEmailPage() {
                 value={testRecipient}
                 onChange={(e) => setTestRecipient(e.target.value)}
                 placeholder="recipient@example.com"
-                className="flex-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                className="flex-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
               />
               <button
                 onClick={async () => {
@@ -499,12 +499,12 @@ export default function AdminEmailPage() {
                 value={logSearch}
                 onChange={(e) => setLogSearch(e.target.value)}
                 placeholder="Search recipient or subject..."
-                className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-900"
+                className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
               />
               <select
                 value={logStatus}
                 onChange={(e) => setLogStatus(e.target.value)}
-                className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-900"
+                className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
               >
                 <option value="">All statuses</option>
                 <option value="accepted">Accepted</option>
@@ -515,23 +515,23 @@ export default function AdminEmailPage() {
               </select>
               <button
                 onClick={() => void loadTab()}
-                className="rounded-lg bg-neutral-900 px-3 py-2 text-xs font-medium text-white dark:bg-neutral-100 dark:text-neutral-900"
+                className="rounded-lg bg-neutral-900 px-3 py-2 text-xs font-medium text-white"
               >
                 Filter
               </button>
             </div>
             <a
               href="/api/v1/admin/email/logs/export"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium hover:bg-neutral-50"
             >
               <Download className="h-3.5 w-3.5" />
               Export CSV
             </a>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500 dark:border-neutral-800 dark:bg-neutral-800/50">
+              <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500">
                 <tr>
                   <th className="px-4 py-3">Time</th>
                   <th className="px-4 py-3">Type</th>
@@ -541,7 +541,7 @@ export default function AdminEmailPage() {
                   <th className="px-4 py-3">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+              <tbody className="divide-y divide-neutral-200">
                 {logs.map((row) => (
                   <tr key={row.id}>
                     <td className="px-4 py-2.5 font-mono text-[11px]">{new Date(row.created_at).toLocaleString()}</td>
@@ -585,7 +585,7 @@ export default function AdminEmailPage() {
         </div>
       ) : tab === 'templates' ? (
         <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-          <div className="space-y-1.5 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="space-y-1.5 rounded-xl border border-neutral-200 bg-white p-3">
             <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
               Templates ({templates.length})
             </p>
@@ -596,7 +596,7 @@ export default function AdminEmailPage() {
                 className={`w-full rounded-lg px-3 py-2 text-left text-xs transition ${
                   selectedKey === tpl.template_key
                     ? 'bg-[#8f3f5c] font-semibold text-white'
-                    : 'hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                    : 'hover:bg-neutral-100'
                 }`}
               >
                 <div>{tpl.name}</div>
@@ -607,13 +607,13 @@ export default function AdminEmailPage() {
             ))}
           </div>
 
-          <div className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">Edit Template: {selectedKey}</h3>
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleRestoreTemplate}
-                  className="inline-flex items-center gap-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs hover:bg-neutral-50 dark:border-neutral-700"
+                  className="inline-flex items-center gap-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs hover:bg-neutral-50"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Restore Default
@@ -632,7 +632,7 @@ export default function AdminEmailPage() {
               <input
                 value={editSubject}
                 onChange={(e) => setEditSubject(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
               />
             </label>
 
@@ -643,7 +643,7 @@ export default function AdminEmailPage() {
                   rows={10}
                   value={editHtml}
                   onChange={(e) => setEditHtml(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white p-3 font-mono text-[11px] dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white p-3 font-mono text-[11px]"
                 />
               </label>
               <label className="block text-xs">
@@ -652,12 +652,12 @@ export default function AdminEmailPage() {
                   rows={10}
                   value={editText}
                   onChange={(e) => setEditText(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white p-3 font-mono text-[11px] dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white p-3 font-mono text-[11px]"
                 />
               </label>
             </div>
 
-            <div className="space-y-2 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+            <div className="space-y-2 border-t border-neutral-200 pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold">Live Preview</span>
                 <div className="flex items-center gap-2">
@@ -675,7 +675,7 @@ export default function AdminEmailPage() {
                   </button>
                 </div>
               </div>
-              <div className="flex justify-center rounded-xl bg-neutral-100 p-4 dark:bg-neutral-950">
+              <div className="flex justify-center rounded-xl bg-neutral-100 p-4">
                 <iframe
                   title="Email Template Preview"
                   srcDoc={previewHtml}
@@ -686,14 +686,14 @@ export default function AdminEmailPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-4">
               <div className="flex items-center gap-2">
                 <input
                   type="email"
                   value={tplTestEmail}
                   onChange={(e) => setTplTestEmail(e.target.value)}
                   placeholder="Send template test to..."
-                  className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                  className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs"
                 />
                 <button
                   onClick={handleSendTemplateTest}

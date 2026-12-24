@@ -120,7 +120,7 @@ export default function AdminAuthenticationPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
+          <h1 className="font-serif text-2xl font-semibold text-neutral-900">
             Authentication Management
           </h1>
           <p className="mt-1 text-sm text-neutral-500">
@@ -132,7 +132,7 @@ export default function AdminAuthenticationPage() {
             <select
               value={range}
               onChange={(e) => setRange(e.target.value as 'today' | '7d' | '30d')}
-              className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium dark:border-neutral-700 dark:bg-neutral-900"
+              className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium"
             >
               <option value="today">Today</option>
               <option value="7d">Last 7 days</option>
@@ -141,7 +141,7 @@ export default function AdminAuthenticationPage() {
           )}
           <button
             onClick={() => void loadTab()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium hover:bg-neutral-50"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -149,7 +149,7 @@ export default function AdminAuthenticationPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 border-b border-neutral-200 pb-2 dark:border-neutral-800">
+      <div className="flex flex-wrap gap-1.5 border-b border-neutral-200 pb-2">
         {tabs.map((item) => {
           const Icon = item.icon;
           const active = tab === item.key;
@@ -160,7 +160,7 @@ export default function AdminAuthenticationPage() {
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 active
                   ? 'bg-[#8f3f5c] text-white'
-                  : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                  : 'text-neutral-600 hover:bg-neutral-100'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -171,12 +171,12 @@ export default function AdminAuthenticationPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-700">
           {notice}
         </div>
       )}
@@ -188,11 +188,11 @@ export default function AdminAuthenticationPage() {
             value={searchEmail}
             onChange={(e) => setSearchEmail(e.target.value)}
             placeholder="Filter by email..."
-            className="w-full max-w-xs rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full max-w-xs rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
           />
           <button
             onClick={() => void loadTab()}
-            className="rounded-lg bg-neutral-900 px-3 py-2 text-xs font-medium text-white dark:bg-neutral-100 dark:text-neutral-900"
+            className="rounded-lg bg-neutral-900 px-3 py-2 text-xs font-medium text-white"
           >
             Search
           </button>
@@ -200,7 +200,7 @@ export default function AdminAuthenticationPage() {
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-xs text-neutral-500 dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-xs text-neutral-500">
           Loading authentication data...
         </div>
       ) : tab === 'overview' && overview ? (
@@ -220,10 +220,10 @@ export default function AdminAuthenticationPage() {
             ].map((card) => (
               <div
                 key={card.label}
-                className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900"
+                className="rounded-xl border border-neutral-200 bg-white p-4"
               >
                 <p className="text-[11px] font-medium text-neutral-500">{card.label}</p>
-                <p className="mt-1 font-serif text-xl font-semibold text-neutral-900 dark:text-neutral-100">
+                <p className="mt-1 font-serif text-xl font-semibold text-neutral-900">
                   {card.value}
                 </p>
               </div>
@@ -231,20 +231,20 @@ export default function AdminAuthenticationPage() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="rounded-xl border border-neutral-200 bg-white p-5">
               <h3 className="text-sm font-semibold">7-Day Authentication Trend</h3>
               <div className="mt-4 space-y-2.5">
                 {(overview.trend ?? []).map((day: any) => (
                   <div key={day.date} className="grid grid-cols-[64px_1fr_auto] items-center gap-3 text-xs">
                     <span className="text-neutral-500">{day.date}</span>
-                    <div className="flex h-2.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+                    <div className="flex h-2.5 overflow-hidden rounded-full bg-neutral-100">
                       <div
                         className="bg-[#8f3f5c]"
                         style={{ width: `${Math.min(100, (day.otps || 0) * 10)}%` }}
                         title={`OTPs: ${day.otps}`}
                       />
                     </div>
-                    <span className="font-mono text-[11px] text-neutral-600 dark:text-neutral-300">
+                    <span className="font-mono text-[11px] text-neutral-600">
                       {day.registrations} reg · {day.otps} otp · {day.logins} login
                     </span>
                   </div>
@@ -252,16 +252,16 @@ export default function AdminAuthenticationPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-neutral-900">
+            <div className="rounded-xl border border-neutral-200 bg-white p-5">
               <h3 className="text-sm font-semibold">Registration Conversion Funnel</h3>
               <div className="mt-4 space-y-3">
                 {(overview.funnel ?? []).map((f: any) => (
-                  <div key={f.stage} className="flex items-center justify-between rounded-lg bg-neutral-50 px-3.5 py-2.5 text-xs dark:bg-neutral-800/60">
+                  <div key={f.stage} className="flex items-center justify-between rounded-lg bg-neutral-50 px-3.5 py-2.5 text-xs">
                     <span>{f.stage}</span>
                     <span className="font-mono font-semibold">{f.count}</span>
                   </div>
                 ))}
-                <div className="flex items-center justify-between rounded-lg bg-neutral-50 px-3.5 py-2.5 text-xs dark:bg-neutral-800/60">
+                <div className="flex items-center justify-between rounded-lg bg-neutral-50 px-3.5 py-2.5 text-xs">
                   <span>Password Resets (Requested / Completed)</span>
                   <span className="font-mono font-semibold">
                     {overview.metrics.reset_requested} / {overview.metrics.reset_completed}
@@ -272,9 +272,9 @@ export default function AdminAuthenticationPage() {
           </div>
         </div>
       ) : tab === 'otp' ? (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500 dark:border-neutral-800 dark:bg-neutral-800/50">
+            <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500">
               <tr>
                 <th className="px-4 py-3">Time</th>
                 <th className="px-4 py-3">Email</th>
@@ -284,7 +284,7 @@ export default function AdminAuthenticationPage() {
                 <th className="px-4 py-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+            <tbody className="divide-y divide-neutral-200">
               {otpRows.map((row) => (
                 <tr key={row.id}>
                   <td className="px-4 py-2.5 font-mono text-[11px]">{new Date(row.created_at).toLocaleString()}</td>
@@ -310,9 +310,9 @@ export default function AdminAuthenticationPage() {
           </table>
         </div>
       ) : tab === 'logins' ? (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500 dark:border-neutral-800 dark:bg-neutral-800/50">
+            <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500">
               <tr>
                 <th className="px-4 py-3">Time</th>
                 <th className="px-4 py-3">User</th>
@@ -320,7 +320,7 @@ export default function AdminAuthenticationPage() {
                 <th className="px-4 py-3">IP Hash</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+            <tbody className="divide-y divide-neutral-200">
               {loginRows.map((row) => (
                 <tr key={row.id}>
                   <td className="px-4 py-2.5 font-mono text-[11px]">{new Date(row.created_at).toLocaleString()}</td>
@@ -342,9 +342,9 @@ export default function AdminAuthenticationPage() {
           </table>
         </div>
       ) : tab === 'resets' ? (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500 dark:border-neutral-800 dark:bg-neutral-800/50">
+            <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500">
               <tr>
                 <th className="px-4 py-3">Requested</th>
                 <th className="px-4 py-3">Email</th>
@@ -353,7 +353,7 @@ export default function AdminAuthenticationPage() {
                 <th className="px-4 py-3">Password Reset</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+            <tbody className="divide-y divide-neutral-200">
               {resetRows.map((row) => (
                 <tr key={row.id}>
                   <td className="px-4 py-2.5 font-mono text-[11px]">{new Date(row.created_at).toLocaleString()}</td>
@@ -370,9 +370,9 @@ export default function AdminAuthenticationPage() {
           </table>
         </div>
       ) : tab === 'events' ? (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500 dark:border-neutral-800 dark:bg-neutral-800/50">
+            <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500">
               <tr>
                 <th className="px-4 py-3">Time</th>
                 <th className="px-4 py-3">User</th>
@@ -380,7 +380,7 @@ export default function AdminAuthenticationPage() {
                 <th className="px-4 py-3">Risk Delta</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+            <tbody className="divide-y divide-neutral-200">
               {eventRows.map((row) => (
                 <tr key={row.id}>
                   <td className="px-4 py-2.5 font-mono text-[11px]">{new Date(row.created_at).toLocaleString()}</td>
@@ -396,9 +396,9 @@ export default function AdminAuthenticationPage() {
           </table>
         </div>
       ) : tab === 'sessions' ? (
-        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500 dark:border-neutral-800 dark:bg-neutral-800/50">
+            <thead className="border-b border-neutral-200 bg-neutral-50 text-neutral-500">
               <tr>
                 <th className="px-4 py-3">User</th>
                 <th className="px-4 py-3">Last Seen</th>
@@ -407,7 +407,7 @@ export default function AdminAuthenticationPage() {
                 <th className="px-4 py-3">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+            <tbody className="divide-y divide-neutral-200">
               {sessionRows.map((row) => (
                 <tr key={row.id}>
                   <td className="px-4 py-2.5">{row.email}</td>
@@ -431,7 +431,7 @@ export default function AdminAuthenticationPage() {
           </table>
         </div>
       ) : tab === 'settings' && settingsForm ? (
-        <form onSubmit={handleSaveSettings} className="max-w-2xl space-y-4 rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
+        <form onSubmit={handleSaveSettings} className="max-w-2xl space-y-4 rounded-xl border border-neutral-200 bg-white p-6">
           <h3 className="text-sm font-semibold">Authentication, OTP &amp; Quota Policies</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             {[
@@ -445,14 +445,14 @@ export default function AdminAuthenticationPage() {
               { key: 'email_quota_reserved_reset', label: 'Reserved Reset Quota', min: 0, max: 5000 },
             ].map((field) => (
               <label key={field.key} className="block text-xs">
-                <span className="font-medium text-neutral-700 dark:text-neutral-300">{field.label}</span>
+                <span className="font-medium text-neutral-700">{field.label}</span>
                 <input
                   type="number"
                   min={field.min}
                   max={field.max}
                   value={settingsForm[field.key] ?? ''}
                   onChange={(e) => setSettingsForm({ ...settingsForm, [field.key]: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs"
                 />
               </label>
             ))}
