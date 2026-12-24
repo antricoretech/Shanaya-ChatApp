@@ -312,6 +312,33 @@ export default function AdminAiProvidersPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
+            value={summary?.routing_mode ?? 'smart_round_robin'}
+            onChange={async (e) => {
+              const mode = e.target.value;
+              setError('');
+              setNotice('');
+              try {
+                await adminFetch('/ai-providers/routing-mode', {
+                  method: 'PATCH',
+                  body: JSON.stringify({ routing_mode: mode }),
+                });
+                setNotice(
+                  mode === 'smart_round_robin'
+                    ? 'Routing mode set to Smart Tiered Round-Robin (rotates healthy keys within Tier 1 + skips low-quota keys).'
+                    : 'Routing mode set to Strict Sequence Priority.'
+                );
+                void loadData();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to update routing mode');
+              }
+            }}
+            title="Routing Strategy"
+            className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium dark:border-neutral-700 dark:bg-neutral-900"
+          >
+            <option value="smart_round_robin">Smart Tiered Round-Robin</option>
+            <option value="strict_sequence">Strict Sequence Priority</option>
+          </select>
+          <select
             value={range}
             onChange={(e) => setRange(e.target.value as any)}
             className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium dark:border-neutral-700 dark:bg-neutral-900"

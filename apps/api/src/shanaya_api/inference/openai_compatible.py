@@ -197,8 +197,8 @@ class OpenAICompatibleAdapter:
         if preset.get("supports_stream_options", True):
             result["stream_options"] = {"include_usage": True}
         if self.is_cloud:
-            result["frequency_penalty"] = 0.2
-            result["presence_penalty"] = 0.2
+            result["frequency_penalty"] = 0.55
+            result["presence_penalty"] = 0.50
         if request.settings.seed is not None and preset.get("supports_seed", True):
             result["seed"] = request.settings.seed
         options = self.profile.options

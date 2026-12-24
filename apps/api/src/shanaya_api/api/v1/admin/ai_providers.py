@@ -13,7 +13,7 @@ from sqlalchemy import case, func, select
 
 from shanaya_api.auth.admin_security import AdminIdentity, log_admin_action, require_admin
 from shanaya_api.core.errors import ApiError
-from shanaya_api.db.models import LlmProviderEvent, utcnow
+from shanaya_api.db.models import AppRuntimeSetting, LlmProviderEvent, utcnow
 from shanaya_api.inference.key_pool import (
     _resolve_raw_accounts,
     build_new_account_record,
@@ -25,7 +25,7 @@ from shanaya_api.inference.key_pool import (
     serialize_pool_for_admin,
 )
 from shanaya_api.inference.provider_presets import PROVIDER_PRESETS, get_provider_preset
-from shanaya_api.runtime_settings import decrypt_secret, encrypt_secret, mask_secret
+from shanaya_api.runtime_settings import apply_runtime_settings_to_app, decrypt_secret, encrypt_secret, mask_secret
 
 router = APIRouter(prefix="/ai-providers")
 
@@ -59,6 +59,10 @@ class AiProviderFetchModelsInput(BaseModel):
     base_url: str = Field(default="", max_length=300)
     api_key: str = Field(default="", max_length=512)
     account_id: str | None = None
+
+
+class AiProviderRoutingModePatch(BaseModel):
+    routing_mode: str = Field(..., pattern="^(smart_round_robin|strict_sequence)$")
 
 
 def _window_start(range_name: str):
@@ -326,10 +330,43 @@ async def ai_providers_dashboard(
                 "success_rate": round((total_success / total_calls) * 100.0, 1) if total_calls else 100.0,
                 "avg_latency_ms": int(round(sum(latencies) / len(latencies))) if latencies else None,
                 "active_default": f"{default_acc['provider']} · {default_acc['label']}" if default_acc else "None (.env fallback)",
+                "routing_mode": getattr(s, "llm_routing_mode", "smart_round_robin"),
             },
             "providers": list(providers_map.values()),
             "accounts": accounts,
         }
+
+
+@router.patch("/routing-mode")
+async def update_routing_mode(
+    request: Request,
+    body: AiProviderRoutingModePatch,
+    admin: AdminIdentity = Depends(require_admin("settings:write")),
+):
+    now = utcnow()
+    async with request.app.state.resources.sessions() as db, db.begin():
+        row = await db.get(AppRuntimeSetting, "llm_routing_mode")
+        if row:
+            row.value_json = {"value": body.routing_mode}
+            row.updated_at = now
+            row.updated_by_admin_id = admin.admin_id
+        else:
+            db.add(
+                AppRuntimeSetting(
+                    key="llm_routing_mode",
+                    category="llm",
+                    value_json={"value": body.routing_mode},
+                    is_secret=False,
+                    updated_at=now,
+                    updated_by_admin_id=admin.admin_id,
+                )
+            )
+        await log_admin_action(
+            db, admin, "ai_routing_mode_update", "settings", "llm_routing_mode",
+            {"routing_mode": body.routing_mode}, request,
+        )
+        await apply_runtime_settings_to_app(request.app, db)
+    return {"routing_mode": body.routing_mode}
 
 
 @router.post("/accounts", status_code=201)

@@ -12,6 +12,7 @@ from shanaya_api.inference.key_pool import (
     mark_account_cooldown,
     set_cached_llm_accounts,
     smart_cooldown_seconds,
+    update_account_telemetry,
 )
 from shanaya_api.inference.provider_presets import (
     PROVIDER_PRESETS,
@@ -74,8 +75,26 @@ def test_multi_provider_multi_key_ordering_and_cooldown():
     assert ":free" in resolved[2].model
 
     set_cached_llm_accounts(resolved)
+    s.llm_routing_mode = "strict_sequence"
     cands = get_ordered_llm_candidates(s)
     assert [c.id for c in cands[:3]] == ["g1", "g2", "or1"]
+
+    # Smart round-robin rotates within Groq keys while keeping OpenRouter after Groq
+    s.llm_routing_mode = "smart_round_robin"
+    first_pass = [c.id for c in get_ordered_llm_candidates(s)[:3]]
+    second_pass = [c.id for c in get_ordered_llm_candidates(s)[:3]]
+    assert first_pass[2] == "or1"
+    assert second_pass[2] == "or1"
+    assert {first_pass[0], second_pass[0]} == {"g1", "g2"}
+
+    # Proactive low-quota skip: g1 has 0 requests left and future reset -> g2 goes first even in strict mode
+    from datetime import timedelta
+    from shanaya_api.db.models import utcnow
+    s.llm_routing_mode = "strict_sequence"
+    update_account_telemetry("g1", requests_remaining=0, requests_reset_at=(utcnow() + timedelta(minutes=2)).isoformat())
+    cands_lq = get_ordered_llm_candidates(s)
+    assert cands_lq[0].id == "g2"
+    update_account_telemetry("g1", requests_remaining=100, requests_reset_at="")
 
     # Put Groq 1 into cooldown -> Groq 2 becomes first candidate, then OpenRouter
     mark_account_cooldown("g1", "http_429", seconds=120)

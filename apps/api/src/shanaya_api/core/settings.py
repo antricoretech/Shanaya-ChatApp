@@ -111,6 +111,7 @@ class Settings(BaseSettings):
     llm_base_url: str = Field(default="https://api.groq.com/openai/v1", validation_alias=AliasChoices("SHANAYA_LLM_BASE_URL", "LLM_BASE_URL", "llm_base_url"))
     llm_model: str = Field(default="", validation_alias=AliasChoices("SHANAYA_LLM_MODEL", "LLM_MODEL", "llm_model"))
     llm_api_key: SecretStr | None = None
+    llm_routing_mode: Literal["smart_round_robin", "strict_sequence"] = "smart_round_robin"
     image_provider_mode: Literal["disabled", "pixverse", "mock", "free_test", "production"] = "disabled"
     pixverse_image_model: str = "seedream-4.0"
     pixverse_relax_mode: bool = True

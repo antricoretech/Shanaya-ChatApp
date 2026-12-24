@@ -42,6 +42,7 @@ class ResolvedLLMAccount:
 _CACHED_ACCOUNTS: list[ResolvedLLMAccount] = []
 _COOLDOWNS: dict[str, tuple[float, str]] = {}
 _TELEMETRY: dict[str, dict[str, Any]] = {}
+_RR_CURSOR: int = 0
 
 
 def set_cached_llm_accounts(accounts: list[ResolvedLLMAccount]) -> None:
@@ -223,8 +224,36 @@ def build_new_account_record(
     }
 
 
+def _is_low_quota(account_id: str) -> bool:
+    """Return True when recent provider headers show exhausted quota whose reset time is still ahead."""
+    tel = _TELEMETRY.get(account_id)
+    if not tel:
+        return False
+    now = utcnow()
+    req_rem = tel.get("requests_remaining")
+    req_reset = tel.get("requests_reset_at")
+    if req_rem is not None and int(req_rem) <= 1 and req_reset:
+        try:
+            from datetime import datetime
+            if datetime.fromisoformat(str(req_reset)) > now:
+                return True
+        except Exception:
+            pass
+    tok_rem = tel.get("tokens_remaining")
+    tok_reset = tel.get("tokens_reset_at")
+    if tok_rem is not None and int(tok_rem) < 1500 and tok_reset:
+        try:
+            from datetime import datetime
+            if datetime.fromisoformat(str(tok_reset)) > now:
+                return True
+        except Exception:
+            pass
+    return False
+
+
 def get_ordered_llm_candidates(settings: Settings) -> list[ResolvedLLMAccount]:
-    """Return enabled accounts ordered by Default first, then ascending Sequence number."""
+    """Return enabled accounts ordered by Smart Tiered Round-Robin or Strict Sequence."""
+    global _RR_CURSOR
     enabled_pool = [a for a in _CACHED_ACCOUNTS if a.enabled and a.api_key]
     enabled_pool.sort(key=lambda a: (0 if a.is_default else 1, a.sequence, a.label.lower()))
 
@@ -246,10 +275,35 @@ def get_ordered_llm_candidates(settings: Settings) -> list[ResolvedLLMAccount]:
             )
         )
 
-    healthy = [a for a in enabled_pool if not get_account_cooldown(a.id)["in_cooldown"]]
+    healthy = [a for a in enabled_pool if not get_account_cooldown(a.id)["in_cooldown"] and not _is_low_quota(a.id)]
+    low_quota = [a for a in enabled_pool if not get_account_cooldown(a.id)["in_cooldown"] and _is_low_quota(a.id)]
     cooling = [a for a in enabled_pool if get_account_cooldown(a.id)["in_cooldown"]]
-    # Always try healthy keys first, then cooling keys as last resort
-    return healthy + cooling
+
+    routing_mode = getattr(settings, "llm_routing_mode", "smart_round_robin")
+    if routing_mode == "smart_round_robin" and len(healthy) > 1:
+        # Group healthy accounts by provider in priority order, rotating keys within each provider group
+        provider_groups: list[list[ResolvedLLMAccount]] = []
+        by_provider: dict[str, list[ResolvedLLMAccount]] = {}
+        for acc in healthy:
+            p = acc.provider.lower()
+            if p not in by_provider:
+                by_provider[p] = []
+                provider_groups.append(by_provider[p])
+            by_provider[p].append(acc)
+
+        cursor = _RR_CURSOR
+        _RR_CURSOR = (_RR_CURSOR + 1) % 1_000_000
+        rotated_healthy: list[ResolvedLLMAccount] = []
+        for grp in provider_groups:
+            if len(grp) > 1:
+                offset = cursor % len(grp)
+                rotated_healthy.extend(grp[offset:] + grp[:offset])
+            else:
+                rotated_healthy.extend(grp)
+        healthy = rotated_healthy
+
+    # Try healthy -> proactively skipped low_quota -> cooling keys as last resort
+    return healthy + low_quota + cooling
 
 
 async def record_llm_event(
