@@ -86,28 +86,53 @@ async def lock_identity(db, identity, settings, *, recent=False):
 
 
 def user_output(user):
-    return UserOutput(id=user.id, email=user.email, display_name=user.display_name,
-                      email_verified=user.email_verified_at is not None, status=user.status, created_at=user.created_at)
+    return UserOutput(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        email_verified=user.email_verified_at is not None,
+        status=user.status,
+        created_at=user.created_at,
+        last_login_at=getattr(user, "last_login_at", None),
+        password_changed_at=getattr(user, "password_changed_at", None),
+    )
 
 
 def session_output(session, current_id):
-    return SessionOutput(id=session.id, created_at=session.created_at, last_seen_at=session.last_seen_at,
-                         expires_at=session.expires_at, is_current=session.id == current_id)
+    return SessionOutput(
+        id=session.id,
+        created_at=session.created_at,
+        last_seen_at=session.last_seen_at,
+        expires_at=session.expires_at,
+        is_current=session.id == current_id,
+        user_agent=getattr(session, "user_agent", None),
+        remember_me=bool(getattr(session, "remember_me", False)),
+    )
 
 
 async def revoke_all(db, user_id):
     await db.execute(update(Session).where(Session.user_id == user_id, Session.revoked_at.is_(None)).values(revoked_at=utcnow()))
 
 
-async def new_session(db, settings, response, *, user=None, old_id=None):
+async def new_session(db, settings, response, *, user=None, old_id=None, remember_me: bool = False, user_agent: str | None = None, ip_hash: str | None = None):
     if old_id:
         await db.execute(update(Session).where(Session.id == old_id).values(revoked_at=utcnow()))
     raw = random_token()
-    lifetime = settings.session_absolute_seconds if user else settings.preauth_seconds
-    session = Session(token_digest=token_digest(raw), user_id=user.id if user else None,
-                      kind="authenticated" if user else "preauth", csrf_secret=random_token(),
-                      expires_at=utcnow() + timedelta(seconds=lifetime),
-                      reauthenticated_at=utcnow() if user else None)
+    if user:
+        lifetime = settings.remember_me_seconds if remember_me else settings.session_absolute_seconds
+    else:
+        lifetime = settings.preauth_seconds
+    session = Session(
+        token_digest=token_digest(raw),
+        user_id=user.id if user else None,
+        kind="authenticated" if user else "preauth",
+        csrf_secret=random_token(),
+        expires_at=utcnow() + timedelta(seconds=lifetime),
+        reauthenticated_at=utcnow() if user else None,
+        user_agent=user_agent[:255] if user_agent else None,
+        ip_hash=ip_hash,
+        remember_me=bool(remember_me and user is not None),
+    )
     db.add(session)
     await db.flush()
     response.set_cookie(settings.cookie_name, raw, max_age=lifetime, httponly=True,

@@ -27,6 +27,7 @@ import { useAuth } from '../../../lib/auth-context';
 import { FollowShanayaCard } from '../FollowShanayaCard';
 import type { ApiModels, AccountUser } from '../../../lib/api/account-client';
 import { Modal } from '../Modal';
+import { OtpInput } from './OtpInput';
 
 export function AccountProfile() {
   const { user, transport, refresh, logout, clear } = useAuth();
@@ -37,6 +38,13 @@ export function AccountProfile() {
   const [currentPwd, setCurrentPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
   const [showNewPwd, setShowNewPwd] = useState(false);
+
+  const [verifyOtpStep, setVerifyOtpStep] = useState<'idle' | 'otp'>('idle');
+  const [verifyOtpCode, setVerifyOtpCode] = useState('');
+  const [changeEmailStep, setChangeEmailStep] = useState<'idle' | 'request' | 'otp'>('idle');
+  const [newEmailInput, setNewEmailInput] = useState('');
+  const [emailChangePassword, setEmailChangePassword] = useState('');
+  const [emailChangeOtp, setEmailChangeOtp] = useState('');
 
   const [password, setPassword] = useState('');
   const [confirmDisableMode, setConfirmDisableMode] = useState<'deactivate' | 'delete' | null>(null);
@@ -160,10 +168,22 @@ export function AccountProfile() {
             <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-white/25 bg-white/15 font-serif text-2xl font-bold text-white shadow-lg">
               {initial}
             </div>
-            <div className="min-w-0 space-y-0.5">
-              <h2 className="truncate font-serif text-2xl font-semibold text-white sm:text-3xl">
-                {user.display_name}
-              </h2>
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="truncate font-serif text-2xl font-semibold text-white sm:text-3xl">
+                  {user.display_name}
+                </h2>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                    user.email_verified
+                      ? 'border border-emerald-400/40 bg-emerald-500/20 text-emerald-200'
+                      : 'border border-amber-300/40 bg-amber-500/20 text-amber-100'
+                  }`}
+                >
+                  <CheckCircle2 size={11} />
+                  {user.email_verified ? 'Verified' : 'Unverified email'}
+                </span>
+              </div>
               <p className="truncate text-xs text-white/75">
                 {user.email}
                 {memberSince ? ` · Since ${memberSince}` : ''}
@@ -215,6 +235,36 @@ export function AccountProfile() {
           </div>
         </div>
       </section>
+
+      {/* Non-disruptive verification reminder for existing unverified accounts */}
+      {!user.email_verified && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-xs">
+          <div>
+            <p className="font-semibold text-text">Verify your email address</p>
+            <p className="text-muted">
+              Confirm <span className="font-mono text-text">{user.email}</span> to protect account recovery and security alerts.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              void perform(async () => {
+                const res = await transport.request<ApiModels['Accepted']>('/auth/email/verification/request', {
+                  method: 'POST',
+                });
+                setVerifyOtpStep('otp');
+                setVerifyOtpCode('');
+                setActiveSheet('security');
+                setMessage(res.message);
+              })
+            }
+            className="rounded-xl bg-[#C77D96] px-3.5 py-2 text-xs font-semibold text-[#17131E] transition hover:brightness-105 disabled:opacity-50"
+          >
+            Verify email
+          </button>
+        </section>
+      )}
 
       {/* Option 2: 2x2 Quick Action Tiles (Tap to Open) */}
       <section aria-label="Quick profile shortcuts" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -358,6 +408,186 @@ export function AccountProfile() {
           <div className="flex items-center gap-2.5">
             <KeyRound size={18} className="text-accent" />
             <h3 className="font-serif text-2xl text-text">Security &amp; password</h3>
+          </div>
+
+          {/* Email verification & Change email */}
+          <div className="space-y-3 rounded-2xl border border-border bg-bg/50 p-3.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-semibold text-text">Registered Email</p>
+                <p className="font-mono text-muted">{user.email}</p>
+              </div>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                  user.email_verified
+                    ? 'bg-emerald-500/15 text-emerald-400'
+                    : 'bg-amber-500/15 text-amber-400'
+                }`}
+              >
+                {user.email_verified ? 'Verified' : 'Unverified'}
+              </span>
+            </div>
+
+            {!user.email_verified && (
+              <div className="space-y-2.5 pt-1">
+                {verifyOtpStep === 'idle' ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void perform(async () => {
+                        const res = await transport.request<ApiModels['Accepted']>(
+                          '/auth/email/verification/request',
+                          { method: 'POST' }
+                        );
+                        setVerifyOtpStep('otp');
+                        setVerifyOtpCode('');
+                        setMessage(res.message);
+                      })
+                    }
+                    className="btn btn-primary w-full text-xs"
+                  >
+                    Send 6-digit verification code
+                  </button>
+                ) : (
+                  <div className="space-y-3">
+                    <OtpInput value={verifyOtpCode} onChange={setVerifyOtpCode} disabled={busy} />
+                    <button
+                      type="button"
+                      disabled={busy || verifyOtpCode.length !== 6}
+                      onClick={() =>
+                        void perform(async () => {
+                          await transport.request<AccountUser>('/auth/email/verification/confirm', {
+                            method: 'POST',
+                            body: { otp: verifyOtpCode },
+                          });
+                          await refresh();
+                          setVerifyOtpStep('idle');
+                          setVerifyOtpCode('');
+                          setMessage('Email address verified.');
+                        })
+                      }
+                      className="btn btn-primary w-full text-xs"
+                    >
+                      Confirm verification code
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {user.email_verified && (
+              <div className="space-y-2.5 border-t border-border pt-2.5">
+                {changeEmailStep === 'idle' ? (
+                  <button
+                    type="button"
+                    onClick={() => setChangeEmailStep('request')}
+                    className="text-xs font-medium text-accent hover:underline"
+                  >
+                    Change registered email
+                  </button>
+                ) : changeEmailStep === 'request' ? (
+                  <div className="space-y-2">
+                    <input
+                      type="email"
+                      className="input !h-10 !text-xs"
+                      placeholder="New email address"
+                      value={newEmailInput}
+                      onChange={e => setNewEmailInput(e.target.value)}
+                    />
+                    <input
+                      type="password"
+                      className="input !h-10 !text-xs"
+                      placeholder="Confirm current password"
+                      value={emailChangePassword}
+                      onChange={e => setEmailChangePassword(e.target.value)}
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={busy || !newEmailInput || !emailChangePassword}
+                        onClick={() =>
+                          void perform(async () => {
+                            const res = await transport.request<ApiModels['Accepted']>(
+                              '/me/email/change/request',
+                              {
+                                method: 'POST',
+                                body: {
+                                  new_email: newEmailInput.trim(),
+                                  current_password: emailChangePassword,
+                                },
+                              }
+                            );
+                            setEmailChangeOtp('');
+                            setChangeEmailStep('otp');
+                            setMessage(res.message);
+                          })
+                        }
+                        className="btn btn-primary flex-1 text-xs"
+                      >
+                        Send OTP to new email
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setChangeEmailStep('idle')}
+                        className="btn btn-outline text-xs"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <p className="text-muted">
+                      Enter the 6-digit code sent to <strong className="text-text">{newEmailInput}</strong>
+                    </p>
+                    <OtpInput value={emailChangeOtp} onChange={setEmailChangeOtp} disabled={busy} />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={busy || emailChangeOtp.length !== 6}
+                        onClick={() =>
+                          void perform(async () => {
+                            await transport.request<AccountUser>('/me/email/change/confirm', {
+                              method: 'POST',
+                              body: {
+                                new_email: newEmailInput.trim(),
+                                otp: emailChangeOtp,
+                              },
+                            });
+                            await refresh();
+                            setChangeEmailStep('idle');
+                            setNewEmailInput('');
+                            setEmailChangePassword('');
+                            setEmailChangeOtp('');
+                            setMessage('Registered email updated and verified.');
+                          })
+                        }
+                        className="btn btn-primary flex-1 text-xs"
+                      >
+                        Verify &amp; update email
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setChangeEmailStep('idle')}
+                        className="btn btn-outline text-xs"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(user as AccountUser & { last_login_at?: string | null }).last_login_at && (
+              <p className="border-t border-border pt-2 text-[11px] text-muted">
+                Last sign-in:{' '}
+                {new Date(
+                  (user as AccountUser & { last_login_at?: string | null }).last_login_at!
+                ).toLocaleString()}
+              </p>
+            )}
           </div>
           <form onSubmit={submitPasswordChange} className="space-y-3 border-b border-border pb-5">
             <label className="block text-xs text-muted">

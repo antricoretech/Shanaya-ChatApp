@@ -98,6 +98,8 @@ def extract_client_signals(request: Request, settings: Settings) -> tuple[str | 
     xff = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
     x_real = (request.headers.get("x-real-ip") or "").strip()
     client_ip = x_real or xff or (request.client.host if request.client else None)
+    if client_ip in {"127.0.0.1", "::1", "localhost"}:
+        client_ip = None
 
     device_raw = (
         (request.headers.get("x-device-id") or "").strip()

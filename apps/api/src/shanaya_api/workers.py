@@ -5,6 +5,8 @@ import json
 import logging
 from datetime import timedelta
 from email.message import EmailMessage
+from email.utils import formataddr, make_msgid
+from uuid import UUID
 
 import aiosmtplib
 from sqlalchemy import delete, select, update
@@ -13,9 +15,11 @@ from shanaya_api.auth.email import cipher
 from shanaya_api.core.logging import configure_logging
 from shanaya_api.core.resources import build_resources
 from shanaya_api.core.settings import load_settings
-from shanaya_api.db.models import (AccountDeletionRequest, AuthToken, EmailOutbox,
-    MembershipSubscription, ReleaseReminder, Session, User, utcnow)
+from shanaya_api.db.models import (AccountDeletionRequest, AuthToken, EmailDeliveryLog, EmailOutbox,
+    MembershipSubscription, OtpChallenge, PasswordResetAuthorization, PendingRegistration, ReleaseReminder, Session, User, utcnow)
+from shanaya_api.email.service import _smtp_kwargs, classify_smtp_error
 from shanaya_api.membership.service import ensure_subscription
+from shanaya_api.runtime_settings import build_effective_settings
 
 logger = logging.getLogger("shanaya_api.worker")
 
@@ -26,6 +30,7 @@ async def deliver(resources, settings, *, sender=aiosmtplib.send, batch_size=20)
     # multiple workers; SMTP is at-least-once if a worker dies after delivery.
     for _ in range(min(batch_size, 100)):
         async with resources.sessions() as db, db.begin():
+            eff_settings, _ = await build_effective_settings(settings, db)
             row = await db.scalar(select(EmailOutbox).where(EmailOutbox.next_attempt_at <= utcnow())
                                   .order_by(EmailOutbox.next_attempt_at, EmailOutbox.id).with_for_update(skip_locked=True).limit(1))
             if row is None:
@@ -36,35 +41,78 @@ async def deliver(resources, settings, *, sender=aiosmtplib.send, batch_size=20)
                     if reminder:
                         reminder.status = "failed"
                         reminder.attempts = row.attempts
+                if row.delivery_log_id:
+                    dlog = await db.get(EmailDeliveryLog, row.delivery_log_id)
+                    if dlog and dlog.status == "queued":
+                        dlog.status = "expired" if row.expires_at <= utcnow() else "failed"
+                        dlog.failure_category = "expired_before_delivery" if row.expires_at <= utcnow() else "max_retries_exceeded"
                 await db.delete(row)
                 continue
             token = await db.get(AuthToken, row.token_id) if row.token_id else None
             if row.token_id and (token is None or token.revoked_at or token.consumed_at):
                 await db.delete(row)
                 continue
+            dlog = await db.get(EmailDeliveryLog, row.delivery_log_id) if row.delivery_log_id else None
+            chal_id = None
             try:
-                value = json.loads(cipher(settings).decrypt(row.encrypted_payload.encode()))
+                value = json.loads(cipher(eff_settings).decrypt(row.encrypted_payload.encode()))
+                chal_id = value.get("otp_challenge_id")
                 message = EmailMessage()
-                message["From"], message["To"], message["Subject"] = settings.smtp_sender, value["to"], value["subject"]
-                message.set_content(value["body"])
-                await sender(message, hostname=settings.smtp_host, port=settings.smtp_port,
-                             start_tls=settings.smtp_start_tls, username=settings.smtp_username,
-                             password=settings.smtp_password.get_secret_value() if settings.smtp_password else None,
-                             timeout=settings.smtp_timeout)
+                sender_name = (getattr(eff_settings, "smtp_from_name", None) or "Shanaya").strip()
+                message["From"] = formataddr((sender_name, eff_settings.smtp_sender)) if sender_name else eff_settings.smtp_sender
+                message["To"] = value["to"]
+                message["Subject"] = value["subject"]
+                domain = eff_settings.smtp_sender.split("@", 1)[1] if "@" in eff_settings.smtp_sender else "quietchat.in"
+                msg_id = make_msgid(domain=domain)
+                message["Message-ID"] = msg_id
+                message.set_content(value.get("body", ""))
+                if value.get("html"):
+                    message.add_alternative(value["html"], subtype="html")
+                smtp_kw = _smtp_kwargs(eff_settings)
+                if sender is aiosmtplib.send:
+                    await sender(message, **smtp_kw)
+                else:
+                    await sender(message, hostname=eff_settings.smtp_host, port=eff_settings.smtp_port,
+                                 start_tls=eff_settings.smtp_start_tls, username=eff_settings.smtp_username,
+                                 password=eff_settings.smtp_password.get_secret_value() if eff_settings.smtp_password else None,
+                                 timeout=eff_settings.smtp_timeout)
                 if row.reminder_id:
                     reminder = await db.get(ReleaseReminder, row.reminder_id)
                     if reminder:
                         reminder.status = "sent"
                         reminder.attempts = row.attempts + 1
+                if dlog:
+                    dlog.status = "accepted"
+                    dlog.provider_message_id = msg_id
+                    dlog.smtp_accepted_at = utcnow()
+                    dlog.failure_category = None
+                    dlog.failure_reason = None
+                if chal_id:
+                    await db.execute(
+                        update(OtpChallenge)
+                        .where(OtpChallenge.id == UUID(chal_id))
+                        .values(delivery_status="accepted", failure_reason=None)
+                    )
                 await db.delete(row)
                 sent += 1
             except Exception as exc:
-                import traceback
-                print(f"DEBUG: DELIVER FAILED: {type(exc).__name__}: {exc}", flush=True)
-                traceback.print_exc()
+                cat, reason, transient = classify_smtp_error(exc)
                 # Never log SMTP responses, recipients or payloads.
                 row.attempts += 1
-                if row.attempts >= 5:
+                if dlog:
+                    dlog.retry_count = row.attempts
+                    dlog.last_retry_at = utcnow()
+                    dlog.failure_category = cat
+                    dlog.failure_reason = reason
+                if not transient or row.attempts >= 5:
+                    if dlog:
+                        dlog.status = "failed"
+                    if chal_id:
+                        await db.execute(
+                            update(OtpChallenge)
+                            .where(OtpChallenge.id == UUID(chal_id))
+                            .values(delivery_status="failed", failure_reason=reason[:255])
+                        )
                     if row.reminder_id:
                         reminder = await db.get(ReleaseReminder, row.reminder_id)
                         if reminder:
@@ -105,6 +153,9 @@ async def cleanup(resources, settings):
         await db.execute(delete(Session).where((Session.kind == "preauth") & (Session.expires_at < now)))
         await db.execute(delete(Session).where((Session.expires_at < cutoff) | (Session.revoked_at < cutoff)))
         await db.execute(delete(AuthToken).where(AuthToken.expires_at < cutoff))
+        await db.execute(delete(PendingRegistration).where(PendingRegistration.expires_at < now, PendingRegistration.completed_at.is_(None)))
+        await db.execute(delete(OtpChallenge).where(OtpChallenge.expires_at < cutoff))
+        await db.execute(delete(PasswordResetAuthorization).where(PasswordResetAuthorization.expires_at < cutoff))
         await db.execute(delete(AccountDeletionRequest).where(AccountDeletionRequest.expires_at <= now))
         expired_reminders = (await db.scalars(select(EmailOutbox.reminder_id).where(
             EmailOutbox.reminder_id.is_not(None), EmailOutbox.expires_at < now

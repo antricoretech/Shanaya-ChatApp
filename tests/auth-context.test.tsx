@@ -29,23 +29,11 @@ describe('authentication request lifecycle', () => {
       if (path.endsWith('/auth/csrf')) return csrf.promise;
       if (path.endsWith('/auth/register')) {
         return response(200, {
-          user: {
-            id: '00000000-0000-0000-0000-000000000001',
-            email: 'new-user@example.com',
-            display_name: 'Niraj',
-            email_verified: true,
-            status: 'active',
-            eligibility: 'self_attested',
-            created_at: new Date().toISOString(),
-          },
-          session: {
-            id: '00000000-0000-0000-0000-000000000002',
-            created_at: new Date().toISOString(),
-            last_seen_at: new Date().toISOString(),
-            expires_at: new Date(Date.now() + 86400000).toISOString(),
-            is_current: true,
-          },
-          csrf_token: 'synthetic-csrf-token',
+          pending_id: '00000000-0000-0000-0000-000000000001',
+          email: 'new-user@example.com',
+          expires_in_seconds: 300,
+          resend_cooldown_seconds: 60,
+          message: 'We sent a 6-digit verification code to your email.',
         });
       }
       throw new Error(`Unexpected request: ${path}`);
@@ -57,11 +45,12 @@ describe('authentication request lifecycle', () => {
     await user.type(screen.getByLabelText('Your Name'), 'Niraj');
     await user.type(screen.getByLabelText('Email (User ID)'), 'new-user@example.com');
     await user.type(screen.getByLabelText('Password'), 'SecurePass123');
+    await user.type(screen.getByPlaceholderText('Re-enter your password'), 'SecurePass123');
     const checkboxes = screen.getAllByRole('checkbox') as HTMLInputElement[];
     for (const box of checkboxes) {
       if (!box.checked) await user.click(box);
     }
-    await user.click(await screen.findByRole('button', { name: 'Create Account' }));
+    await user.click(await screen.findByRole('button', { name: 'Send Verification Code' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/csrf', expect.anything()));
     me.resolve(response(401, { error: { code: 'authentication_required', message: 'Sign in required.' } }));

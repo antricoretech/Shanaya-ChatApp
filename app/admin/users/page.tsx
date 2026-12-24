@@ -109,6 +109,7 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [verificationFilter, setVerificationFilter] = useState<'all' | 'verified' | 'unverified'>('all');
   const [riskFilter, setRiskFilter] = useState<'all' | 'high' | 'frozen'>('all');
   const [selectedUser, setSelectedUser] = useState<UserDetail | null>(null);
   const [actionUser, setActionUser] = useState<{
@@ -204,6 +205,7 @@ export default function AdminUsersPage() {
     const params = new URLSearchParams();
     if (search.trim()) params.set('search', search.trim());
     if (statusFilter) params.set('status', statusFilter);
+    if (verificationFilter !== 'all') params.set('verification_status', verificationFilter);
     if (riskFilter !== 'all') params.set('risk_filter', riskFilter);
 
     Promise.all([
@@ -223,7 +225,7 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     fetchUsers();
-  }, [statusFilter, riskFilter]);
+  }, [statusFilter, verificationFilter, riskFilter]);
 
   const handleToggleBonusFreeze = async (user: UserDetail) => {
     setActionLoading(true);
@@ -598,6 +600,17 @@ export default function AdminUsersPage() {
             ]}
           />
           <AdminSelect
+            ariaLabel="Filter users by verification"
+            value={verificationFilter}
+            onChange={(val) => setVerificationFilter(val as 'all' | 'verified' | 'unverified')}
+            className="min-w-[155px]"
+            options={[
+              { value: 'all', label: 'All Verification' },
+              { value: 'verified', label: 'Verified Only' },
+              { value: 'unverified', label: 'Unverified Only' },
+            ]}
+          />
+          <AdminSelect
             ariaLabel="Filter users by risk"
             value={riskFilter}
             onChange={(val) => setRiskFilter(val as 'all' | 'high' | 'frozen')}
@@ -608,6 +621,12 @@ export default function AdminUsersPage() {
               { value: 'frozen', label: 'Bonus Frozen' },
             ]}
           />
+          <a
+            href="/api/v1/admin/users/export"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-ivory hover:bg-white/10"
+          >
+            <span>Export CSV</span>
+          </a>
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
@@ -778,6 +797,25 @@ export default function AdminUsersPage() {
                             <span>Password</span>
                           </button>
 
+                          {!u.email_verified_at && (
+                            <button
+                              onClick={async () => {
+                                setError(null);
+                                setSuccess(null);
+                                try {
+                                  await adminFetch(`/users/${u.id}/send-verification`, { method: 'POST' });
+                                  setSuccess(`Sent verification code to ${u.email}.`);
+                                } catch (err: any) {
+                                  setError(err?.message || 'Failed to send verification email.');
+                                }
+                              }}
+                              title="Send verification OTP"
+                              className="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs border border-amber-500/30 inline-flex items-center gap-1"
+                            >
+                              <CheckCircle size={12} />
+                              <span>Send Verify</span>
+                            </button>
+                          )}
                           {isPending && (
                             <button
                               onClick={() => handleActivateUser(u)}

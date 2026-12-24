@@ -1,25 +1,46 @@
 """Token digests are authoritative; only encrypted outbox payloads contain links."""
 import json
 from datetime import timedelta
-from cryptography.fernet import Fernet
 from sqlalchemy import update
 
 from shanaya_api.auth.security import random_token, token_digest
 from shanaya_api.core.errors import ApiError
-from shanaya_api.db.models import AuthToken, EmailOutbox, utcnow
+from shanaya_api.db.models import AuthToken, EmailDeliveryLog, EmailOutbox, utcnow
+from shanaya_api.email.service import outbox_cipher
 
 
 def cipher(settings):
     if settings.outbox_key is None:
         raise ApiError(503, "mail_unavailable", "Email delivery is temporarily unavailable.")
-    return Fernet(settings.outbox_key.get_secret_value().encode())
+    return outbox_cipher(settings)
 
 
-async def queue_email(db, settings, user, subject, body, *, token=None, expires=None, reminder_id=None):
-    payload = cipher(settings).encrypt(json.dumps({"to": user.email, "subject": subject, "body": body}).encode()).decode()
-    db.add(EmailOutbox(user_id=user.id, token_id=token.id if token else None,
-                      reminder_id=reminder_id, encrypted_payload=payload,
-                      expires_at=expires or utcnow() + timedelta(days=1)))
+async def queue_email(db, settings, user, subject, body, *, token=None, expires=None, reminder_id=None, html=None, email_type="legacy"):
+    log = EmailDeliveryLog(
+        email_type=email_type,
+        recipient_email=user.email,
+        user_id=user.id,
+        subject=subject[:255],
+        status="queued",
+    )
+    db.add(log)
+    await db.flush()
+    payload_data = {"to": user.email, "subject": subject, "body": body, "delivery_log_id": str(log.id)}
+    if html:
+        payload_data["html"] = html
+    payload = cipher(settings).encrypt(json.dumps(payload_data).encode()).decode()
+    outbox = EmailOutbox(
+        user_id=user.id,
+        token_id=token.id if token else None,
+        reminder_id=reminder_id,
+        encrypted_payload=payload,
+        expires_at=expires or utcnow() + timedelta(days=1),
+        delivery_log_id=log.id,
+        email_type=email_type,
+    )
+    db.add(outbox)
+    await db.flush()
+    log.outbox_id = outbox.id
 
 
 async def issue_token(db, settings, user, purpose):

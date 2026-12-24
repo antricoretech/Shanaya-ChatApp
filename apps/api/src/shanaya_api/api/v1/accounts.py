@@ -5,17 +5,21 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, select
 
-from shanaya_api.auth.security import hash_password, random_token, token_digest, validated_password, verify_password
+from shanaya_api.auth.anti_abuse import canonicalize_email, extract_client_signals, is_disposable_email, record_security_event
+from shanaya_api.auth.otp import create_otp_challenge, verify_and_consume_otp
+from shanaya_api.auth.security import hash_password, normalize_email, random_token, token_digest, validated_password, verify_password
 from shanaya_api.auth.sessions import authenticated, mutation, lock_identity, user_output, clear_cookie, revoke_all
 from shanaya_api.core.errors import ApiError
 from shanaya_api.db.models import (AccountDeletionRequest, Acknowledgement, CatalogMedia,
     Conversation, Generation, MediaFavorite, MediaUnlock, MembershipEvent,
     MembershipSubscription, Message, Release, ReleaseInterest, ReleaseReminder,
     PrivateMemory, Session, User, UserPreferences, utcnow)
+from shanaya_api.email.service import queue_transactional_email
 from shanaya_api.membership.service import ensure_subscription, membership_output
 from shanaya_api.private_memory.crypto import decrypt as decrypt_memory
-from shanaya_api.schemas.accounts import (Accepted, AppearanceInput, AppearanceOutput, ChangePasswordInput,
-    DeletionStatusOutput, PreferencesOutput, ProfileInput, ProfileSummaryOutput, UserOutput)
+from shanaya_api.schemas.accounts import (Accepted, AppearanceInput, AppearanceOutput, ChangeEmailConfirmInput,
+    ChangeEmailRequestInput, ChangePasswordInput, DeletionStatusOutput, PreferencesOutput, ProfileInput,
+    ProfileSummaryOutput, UserOutput)
 
 router = APIRouter(prefix="/me", tags=["Account"])
 
@@ -67,18 +71,152 @@ async def summary(request: Request, identity=Depends(authenticated)):
 
 @router.post("/password", response_model=Accepted)
 async def change_password(body: ChangePasswordInput, request: Request, identity=Depends(mutation)):
+    settings = request.app.state.settings
+    ip_hash, device_hash = extract_client_signals(request, settings)
+    now = utcnow()
     async with request.app.state.resources.sessions() as db, db.begin():
-        user, _ = await lock_identity(db, identity, request.app.state.settings)
+        user, _ = await lock_identity(db, identity, settings)
         matched = await verify_password(body.current_password.get_secret_value(), user.password_hash)
         if not matched:
             raise ApiError(401, "invalid_credentials", "Current password is incorrect.")
         new_raw = validated_password(body.new_password.get_secret_value(), user.email_normalized)
         user.password_hash = await hash_password(new_raw)
         user.credential_version += 1
-        user.updated_at = utcnow()
+        user.password_changed_at = now
+        user.updated_at = now
         from sqlalchemy import delete
         await db.execute(delete(Session).where(Session.user_id == user.id, Session.id != identity.session_id))
+        await record_security_event(
+            db,
+            user_id=user.id,
+            event_type="password_changed",
+            ip_hash=ip_hash,
+            device_hash=device_hash,
+            risk_delta=0,
+        )
+        await queue_transactional_email(
+            db,
+            settings,
+            recipient=user.email,
+            template_key="password_changed",
+            variables={"display_name": user.display_name, "changed_at": now.strftime("%d %b %Y, %H:%M UTC")},
+            user_id=user.id,
+            deliver_immediately=True,
+        )
     return Accepted(message="Password updated. Other sessions have been signed out.")
+
+
+@router.post("/email/change/request", response_model=Accepted, status_code=202)
+async def request_email_change(body: ChangeEmailRequestInput, request: Request, identity=Depends(mutation)):
+    settings = request.app.state.settings
+    new_norm = normalize_email(body.new_email)
+    if getattr(settings, "block_disposable_emails", True) and is_disposable_email(
+        new_norm, getattr(settings, "disposable_email_domains", "")
+    ):
+        raise ApiError(400, "disposable_email_blocked", "Temporary or disposable email addresses are not permitted.")
+    ip_hash, _ = extract_client_signals(request, settings)
+    expiry_minutes = max(1, int(settings.otp_expiry_seconds // 60))
+
+    async with request.app.state.resources.sessions() as db, db.begin():
+        user, _ = await lock_identity(db, identity, settings)
+        if user.email_verified_at is None:
+            raise ApiError(
+                403,
+                "email_verification_required",
+                "Please verify your current email address before changing your registered email.",
+            )
+        if user.email_normalized == new_norm:
+            raise ApiError(422, "same_email", "Enter a different email address.")
+        matched = await verify_password(body.current_password.get_secret_value(), user.password_hash)
+        if not matched:
+            raise ApiError(401, "invalid_credentials", "Current password is incorrect.")
+        existing = await db.scalar(select(User).where(User.email_normalized == new_norm))
+        if existing and existing.id != user.id:
+            raise ApiError(409, "email_in_use", "An account with this email already exists.")
+
+        challenge, code = await create_otp_challenge(
+            db,
+            settings,
+            email=str(body.new_email).strip(),
+            purpose="email_change",
+            user_id=user.id,
+            session_id=identity.session_id,
+            ip_hash=ip_hash,
+            enforce_cooldown=True,
+        )
+        await queue_transactional_email(
+            db,
+            settings,
+            recipient=str(body.new_email).strip(),
+            template_key="email_change_otp",
+            variables={
+                "display_name": user.display_name,
+                "otp_code": code,
+                "expiry_minutes": str(expiry_minutes),
+            },
+            user_id=user.id,
+            otp_challenge_id=challenge.id,
+            expires_at=challenge.expires_at,
+            dedupe_key=f"otp:{challenge.id}",
+            deliver_immediately=True,
+        )
+    return Accepted(message="Verification code sent to your new email address.")
+
+
+@router.post("/email/change/confirm", response_model=UserOutput)
+async def confirm_email_change(body: ChangeEmailConfirmInput, request: Request, identity=Depends(mutation)):
+    settings = request.app.state.settings
+    new_norm = normalize_email(body.new_email)
+    ip_hash, device_hash = extract_client_signals(request, settings)
+    now = utcnow()
+
+    async with request.app.state.resources.sessions() as db, db.begin():
+        user, _ = await lock_identity(db, identity, settings)
+        if user.email_verified_at is None:
+            raise ApiError(
+                403,
+                "email_verification_required",
+                "Please verify your current email address before changing your registered email.",
+            )
+        existing = await db.scalar(select(User).where(User.email_normalized == new_norm))
+        if existing and existing.id != user.id:
+            raise ApiError(409, "email_in_use", "An account with this email already exists.")
+
+        await verify_and_consume_otp(
+            db,
+            settings,
+            email=str(body.new_email).strip(),
+            purpose="email_change",
+            code=body.otp,
+            session_id=identity.session_id,
+            user_id=user.id,
+        )
+        old_email = user.email
+        user.email = str(body.new_email).strip()
+        user.email_normalized = new_norm
+        user.canonical_email = canonicalize_email(new_norm)
+        user.email_verified_at = now
+        user.updated_at = now
+
+        await record_security_event(
+            db,
+            user_id=user.id,
+            event_type="email_changed",
+            ip_hash=ip_hash,
+            device_hash=device_hash,
+            risk_delta=0,
+            details={"new_email": user.email},
+        )
+        await queue_transactional_email(
+            db,
+            settings,
+            recipient=old_email,
+            template_key="email_changed",
+            variables={"display_name": user.display_name, "new_email": user.email},
+            user_id=user.id,
+            deliver_immediately=True,
+        )
+        return user_output(user)
 
 
 @router.get("/appearance", response_model=AppearanceOutput)

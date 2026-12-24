@@ -55,19 +55,44 @@ async def list_users(
     request: Request,
     search: str | None = None,
     status: str | None = None,
+    verification_status: str | None = Query(default=None, pattern="^(all|verified|unverified)$"),
     risk_filter: str | None = Query(default=None, pattern="^(all|high|frozen)$"),
+    date_from: str | None = None,
+    date_to: str | None = None,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     admin: AdminIdentity = Depends(require_admin("users:read")),
 ):
     async with request.app.state.resources.sessions() as db:
         query = select(User).order_by(User.created_at.desc())
-        if status:
+        if status and status != "all":
             query = query.where(User.status == status)
+        if verification_status == "verified":
+            query = query.where(User.email_verified_at.is_not(None))
+        elif verification_status == "unverified":
+            query = query.where(User.email_verified_at.is_(None))
         if risk_filter == "high":
             query = query.where(User.risk_score >= 40)
         elif risk_filter == "frozen":
             query = query.where(User.bonus_frozen == True)  # noqa: E712
+        if date_from:
+            from datetime import UTC, datetime
+            try:
+                dt_from = datetime.fromisoformat(date_from)
+                if dt_from.tzinfo is None:
+                    dt_from = dt_from.replace(tzinfo=UTC)
+                query = query.where(User.created_at >= dt_from)
+            except ValueError:
+                pass
+        if date_to:
+            from datetime import UTC, datetime
+            try:
+                dt_to = datetime.fromisoformat(date_to)
+                if dt_to.tzinfo is None:
+                    dt_to = dt_to.replace(tzinfo=UTC)
+                query = query.where(User.created_at <= dt_to)
+            except ValueError:
+                pass
         if search:
             s = f"%{search.strip().lower()}%"
             query = query.where(
@@ -493,7 +518,10 @@ async def suspend_user(
             raise ApiError(404, "user_not_found", "User not found.")
 
         user.status = "deactivated"
+        user.suspended_at = now
+        user.suspended_reason = payload.reason
         user.updated_at = now
+        await revoke_all(db, user.id)
 
         await log_admin_action(
             db, admin, "user_suspend", "user", str(user_id),
@@ -516,6 +544,8 @@ async def restore_user(
             raise ApiError(404, "user_not_found", "User not found.")
 
         user.status = "active"
+        user.suspended_at = None
+        user.suspended_reason = None
         user.updated_at = now
 
         await log_admin_action(
@@ -523,6 +553,195 @@ async def restore_user(
             {"reason": payload.reason, "user_email": user.email}, request
         )
     return {"status": "restored", "user_id": str(user_id)}
+
+
+@router.get("/users/export")
+async def export_users_csv(
+    request: Request,
+    search: str | None = None,
+    status: str | None = None,
+    verification_status: str | None = Query(default=None, pattern="^(all|verified|unverified)$"),
+    admin: AdminIdentity = Depends(require_admin("users:read")),
+):
+    import csv
+    import io
+    from fastapi.responses import Response
+
+    async with request.app.state.resources.sessions() as db:
+        q = select(User).order_by(User.created_at.desc()).limit(2000)
+        if status and status != "all":
+            q = q.where(User.status == status)
+        if verification_status == "verified":
+            q = q.where(User.email_verified_at.is_not(None))
+        elif verification_status == "unverified":
+            q = q.where(User.email_verified_at.is_(None))
+        if search:
+            s = f"%{search.strip().lower()}%"
+            q = q.where(User.email_normalized.ilike(s) | User.display_name.ilike(s))
+        rows = (await db.scalars(q)).all()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "email", "display_name", "status", "email_verified_at", "last_login_at", "created_at"])
+    for u in rows:
+        writer.writerow([
+            str(u.id),
+            u.email,
+            u.display_name,
+            u.status,
+            u.email_verified_at.isoformat() if u.email_verified_at else "",
+            u.last_login_at.isoformat() if getattr(u, "last_login_at", None) else "",
+            u.created_at.isoformat(),
+        ])
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=shanaya-users.csv"},
+    )
+
+
+@router.get("/users/{user_id}/auth-history")
+async def get_user_auth_history(
+    request: Request,
+    user_id: UUID,
+    admin: AdminIdentity = Depends(require_admin("users:read")),
+):
+    from shanaya_api.db.models import EmailDeliveryLog, OtpChallenge
+
+    async with request.app.state.resources.sessions() as db:
+        user = await db.get(User, user_id)
+        if not user:
+            raise ApiError(404, "user_not_found", "User not found.")
+        otps = (
+            await db.scalars(
+                select(OtpChallenge)
+                .where(OtpChallenge.email_normalized == user.email_normalized)
+                .order_by(OtpChallenge.created_at.desc())
+                .limit(25)
+            )
+        ).all()
+        events = (
+            await db.scalars(
+                select(UserSecurityEvent)
+                .where(UserSecurityEvent.user_id == user_id)
+                .order_by(UserSecurityEvent.created_at.desc())
+                .limit(25)
+            )
+        ).all()
+        emails = (
+            await db.scalars(
+                select(EmailDeliveryLog)
+                .where(EmailDeliveryLog.user_id == user_id)
+                .order_by(EmailDeliveryLog.created_at.desc())
+                .limit(25)
+            )
+        ).all()
+        sessions = (
+            await db.scalars(
+                select(Session)
+                .where(Session.user_id == user_id, Session.revoked_at.is_(None), Session.expires_at > utcnow())
+                .order_by(Session.last_seen_at.desc())
+            )
+        ).all()
+        return {
+            "user": {
+                "id": str(user.id),
+                "email": user.email,
+                "email_verified_at": user.email_verified_at.isoformat() if user.email_verified_at else None,
+                "last_login_at": user.last_login_at.isoformat() if getattr(user, "last_login_at", None) else None,
+                "last_failed_login_at": user.last_failed_login_at.isoformat() if getattr(user, "last_failed_login_at", None) else None,
+                "password_changed_at": user.password_changed_at.isoformat() if getattr(user, "password_changed_at", None) else None,
+                "suspended_at": user.suspended_at.isoformat() if getattr(user, "suspended_at", None) else None,
+                "suspended_reason": getattr(user, "suspended_reason", None),
+            },
+            "otps": [
+                {
+                    "id": str(o.id),
+                    "purpose": o.purpose,
+                    "delivery_status": o.delivery_status,
+                    "attempt_count": o.attempt_count,
+                    "verified_at": o.verified_at.isoformat() if o.verified_at else None,
+                    "created_at": o.created_at.isoformat(),
+                }
+                for o in otps
+            ],
+            "security_events": [
+                {
+                    "id": str(e.id),
+                    "event_type": e.event_type,
+                    "risk_delta": e.risk_delta,
+                    "created_at": e.created_at.isoformat(),
+                }
+                for e in events
+            ],
+            "emails": [
+                {
+                    "id": str(m.id),
+                    "email_type": m.email_type,
+                    "status": m.status,
+                    "subject": m.subject,
+                    "created_at": m.created_at.isoformat(),
+                }
+                for m in emails
+            ],
+            "active_sessions": [
+                {
+                    "id": str(s.id),
+                    "user_agent": s.user_agent,
+                    "remember_me": s.remember_me,
+                    "last_seen_at": s.last_seen_at.isoformat(),
+                    "expires_at": s.expires_at.isoformat(),
+                }
+                for s in sessions
+            ],
+        }
+
+
+@router.post("/users/{user_id}/send-verification")
+async def admin_send_verification(
+    request: Request,
+    user_id: UUID,
+    admin: AdminIdentity = Depends(require_admin("users:write")),
+):
+    from shanaya_api.auth.otp import create_otp_challenge
+    from shanaya_api.email.service import queue_transactional_email
+
+    s = request.app.state.settings
+    expiry_minutes = max(1, int(s.otp_expiry_seconds // 60))
+    async with request.app.state.resources.sessions() as db, db.begin():
+        user = await db.get(User, user_id)
+        if not user:
+            raise ApiError(404, "user_not_found", "User not found.")
+        if user.email_verified_at is not None:
+            return {"status": "already_verified", "message": "User email is already verified."}
+        challenge, code = await create_otp_challenge(
+            db,
+            s,
+            email=user.email,
+            purpose="existing_verify",
+            user_id=user.id,
+            enforce_cooldown=False,
+        )
+        log, ok = await queue_transactional_email(
+            db,
+            s,
+            recipient=user.email,
+            template_key="existing_verify_otp",
+            variables={
+                "display_name": user.display_name,
+                "otp_code": code,
+                "expiry_minutes": str(expiry_minutes),
+            },
+            user_id=user.id,
+            otp_challenge_id=challenge.id,
+            expires_at=challenge.expires_at,
+            dedupe_key=f"otp:{challenge.id}",
+            deliver_immediately=True,
+        )
+        await log_admin_action(
+            db, admin, "user_send_verification", "user", str(user_id),
+            {"status": log.status, "ok": ok}, request,
+        )
+        return {"status": log.status, "ok": ok}
 
 
 @router.post("/users", response_model=ConsumerUserSummary, status_code=201)

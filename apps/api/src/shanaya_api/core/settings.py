@@ -61,18 +61,34 @@ class Settings(BaseSettings):
     rate_limit_prefix: str = "shanaya:auth"
     auth_rate_limit: int = Field(default=10, ge=1)
     auth_rate_window: int = Field(default=900, ge=1)
-    email_rate_limit: int = Field(default=3, ge=1)
+    email_rate_limit: int = Field(default=5, ge=1)
     email_rate_window: int = Field(default=3600, ge=1)
+    email_provider: Literal["smtp"] = Field(default="smtp", validation_alias=AliasChoices("SHANAYA_EMAIL_PROVIDER", "EMAIL_PROVIDER", "email_provider"))
+    email_verification_required: bool = Field(default=True, validation_alias=AliasChoices("SHANAYA_EMAIL_VERIFICATION_REQUIRED", "EMAIL_VERIFICATION_REQUIRED", "email_verification_required"))
+    otp_length: int = Field(default=6, ge=6, le=8, validation_alias=AliasChoices("SHANAYA_OTP_LENGTH", "OTP_LENGTH", "otp_length"))
+    otp_expiry_seconds: int = Field(default=300, ge=60, le=1800, validation_alias=AliasChoices("SHANAYA_OTP_EXPIRY_SECONDS", "OTP_EXPIRY_SECONDS", "otp_expiry_seconds"))
+    otp_resend_cooldown_seconds: int = Field(default=60, ge=15, le=600, validation_alias=AliasChoices("SHANAYA_OTP_RESEND_COOLDOWN_SECONDS", "OTP_RESEND_COOLDOWN_SECONDS", "otp_resend_cooldown_seconds"))
+    otp_max_attempts: int = Field(default=5, ge=3, le=10, validation_alias=AliasChoices("SHANAYA_OTP_MAX_ATTEMPTS", "OTP_MAX_ATTEMPTS", "otp_max_attempts"))
+    otp_max_requests_per_hour: int = Field(default=5, ge=1, le=20, validation_alias=AliasChoices("SHANAYA_OTP_MAX_REQUESTS_PER_HOUR", "OTP_MAX_REQUESTS_PER_HOUR", "otp_max_requests_per_hour"))
+    email_daily_quota: int = Field(default=0, ge=0, le=1000000, validation_alias=AliasChoices("SHANAYA_EMAIL_DAILY_QUOTA", "EMAIL_DAILY_QUOTA", "email_daily_quota"))
+    email_quota_reserved_reset: int = Field(default=0, ge=0, le=10000, validation_alias=AliasChoices("SHANAYA_EMAIL_QUOTA_RESERVED_RESET", "EMAIL_QUOTA_RESERVED_RESET", "email_quota_reserved_reset"))
+    email_alert_thresholds: str = Field(default="70,90,100", validation_alias=AliasChoices("SHANAYA_EMAIL_ALERT_THRESHOLDS", "EMAIL_ALERT_THRESHOLDS", "email_alert_thresholds"))
+    login_max_failures: int = Field(default=10, ge=3, le=50, validation_alias=AliasChoices("SHANAYA_LOGIN_MAX_FAILURES", "LOGIN_MAX_FAILURES", "login_max_failures"))
+    remember_me_seconds: int = Field(default=2592000, ge=86400, le=7776000, validation_alias=AliasChoices("SHANAYA_REMEMBER_ME_SECONDS", "REMEMBER_ME_SECONDS", "remember_me_seconds"))
+    send_welcome_email: bool = Field(default=True, validation_alias=AliasChoices("SHANAYA_SEND_WELCOME_EMAIL", "SEND_WELCOME_EMAIL", "send_welcome_email"))
+    existing_user_verify_reminder: bool = Field(default=True, validation_alias=AliasChoices("SHANAYA_EXISTING_USER_VERIFY_REMINDER", "EXISTING_USER_VERIFY_REMINDER", "existing_user_verify_reminder"))
     cors_credentials: bool = True
     cors_methods: list[str] = Field(default_factory=lambda: ["GET", "POST", "PUT", "PATCH", "DELETE"])
-    smtp_host: str = "127.0.0.1"
-    smtp_port: int = Field(default=1025, ge=1, le=65535)
-    smtp_start_tls: bool = False
-    smtp_username: str | None = None
-    smtp_password: SecretStr | None = None
-    smtp_sender: str = "no-reply@shanaya.local"
+    smtp_host: str = Field(default="127.0.0.1", validation_alias=AliasChoices("SHANAYA_SMTP_HOST", "SMTP_HOST", "smtp_host"))
+    smtp_port: int = Field(default=1025, ge=1, le=65535, validation_alias=AliasChoices("SHANAYA_SMTP_PORT", "SMTP_PORT", "smtp_port"))
+    smtp_encryption: Literal["ssl", "starttls", "none"] = Field(default="none", validation_alias=AliasChoices("SHANAYA_SMTP_ENCRYPTION", "SMTP_ENCRYPTION", "smtp_encryption"))
+    smtp_start_tls: bool = Field(default=False, validation_alias=AliasChoices("SHANAYA_SMTP_START_TLS", "SMTP_START_TLS", "smtp_start_tls"))
+    smtp_username: str | None = Field(default=None, validation_alias=AliasChoices("SHANAYA_SMTP_USERNAME", "SMTP_USERNAME", "smtp_username"))
+    smtp_password: SecretStr | None = Field(default=None, validation_alias=AliasChoices("SHANAYA_SMTP_PASSWORD", "SMTP_PASSWORD", "smtp_password"))
+    smtp_sender: str = Field(default="no-reply@shanaya.local", validation_alias=AliasChoices("SHANAYA_SMTP_SENDER", "SMTP_FROM_EMAIL", "SMTP_SENDER", "smtp_sender"))
+    smtp_from_name: str = Field(default="Shanaya", validation_alias=AliasChoices("SHANAYA_SMTP_FROM_NAME", "SMTP_FROM_NAME", "smtp_from_name"))
     media_storage_dir: Path = Field(default_factory=lambda: Path.home() / "Library" / "Application Support" / "Shanaya" / "media")
-    smtp_timeout: float = Field(default=5, gt=0, le=30)
+    smtp_timeout: float = Field(default=10, gt=0, le=30, validation_alias=AliasChoices("SHANAYA_SMTP_TIMEOUT", "SMTP_TIMEOUT", "smtp_timeout"))
     policy_version: str = "development-v1"
     persona_release: Literal['baseline','instructions','compact','stabilization','grounded','romantic-noir','sensual-romance','all-modes'] = 'baseline'
     persona_history_messages: int = Field(default=40, ge=1, le=100)
@@ -275,7 +291,7 @@ class Settings(BaseSettings):
                 raise ValueError("Local billing and private memory gates must never be enabled in production")
             if not self.public_origin.startswith("https://") or any(not origin.startswith("https://") for origin in self.cors_origins):
                 raise ValueError("Production requires HTTPS origins")
-            if not self.smtp_start_tls or self.smtp_sender.endswith(".local"):
+            if (not self.smtp_start_tls and self.smtp_encryption not in {"ssl", "starttls"}) or self.smtp_sender.endswith(".local"):
                 raise ValueError("Production requires configured TLS SMTP and sender domain")
         return self
 

@@ -27,6 +27,7 @@ import {
   previewReferralInvite,
 } from '../../../lib/api/growth-client';
 import type { ApiModels } from '../../../lib/api/account-client';
+import { OtpInput } from './OtpInput';
 
 export type AuthScreen =
   | 'sign-in'
@@ -47,9 +48,9 @@ const titles: Record<AuthScreen, string> = {
 
 const subtitles: Record<AuthScreen, string> = {
   'sign-in': 'Sign in with your email and password to pick up right where you left off with Shanaya.',
-  register: 'Join in seconds with your name, email, and password—start chatting immediately.',
+  register: 'Create your account and verify your email with a 6-digit code to unlock your space.',
   'verify-email': 'Complete your profile and accept the space guidelines to enter.',
-  'forgot-password': 'Enter your account email and we will send a password reset link.',
+  'forgot-password': 'Enter your account email to receive a 6-digit recovery verification code.',
   'reset-password': 'Set a fresh password (8+ characters) for your private account.',
   reactivate: 'Re-activate your account and return to your saved conversations.',
 };
@@ -79,9 +80,19 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [name, setName] = useState('');
   const [token, setToken] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [regStep, setRegStep] = useState<'form' | 'otp'>('form');
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [editingRegEmail, setEditingRegEmail] = useState(false);
+  const [newRegEmail, setNewRegEmail] = useState('');
+  const [forgotStep, setForgotStep] = useState<'email' | 'otp' | 'new-password'>('email');
+  const [resetToken, setResetToken] = useState('');
+  const [resendSeconds, setResendSeconds] = useState(0);
   const [acknowledged, setAcknowledged] = useState(true);
   const [adult, setAdult] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -137,11 +148,88 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
   }, []);
 
   useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const t = window.setInterval(() => {
+      setResendSeconds(prev => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [resendSeconds]);
+
+  useEffect(() => {
     const timer = window.setInterval(() => {
       setLookIndex(prev => (prev + 1) % SHOWCASE_LOOKS.length);
     }, 5500);
     return () => window.clearInterval(timer);
   }, []);
+
+  const handleResendOtp = async () => {
+    if (busy || resendSeconds > 0) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      if (screen === 'register') {
+        const res = await transport.request<{
+          pending_id: string;
+          email: string;
+          resend_cooldown_seconds: number;
+          message: string;
+        }>('/auth/register/resend-otp', {
+          method: 'POST',
+          body: { email },
+        });
+        setPendingId(res.pending_id);
+        setResendSeconds(res.resend_cooldown_seconds || 60);
+        setOtpCode('');
+        setMessage(res.message);
+      } else if (screen === 'forgot-password') {
+        const res = await transport.request<ApiModels['Accepted']>('/auth/password/reset/request', {
+          method: 'POST',
+          body: { email },
+        });
+        setResendSeconds(60);
+        setOtpCode('');
+        setMessage(res.message);
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to resend verification code.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleChangeRegEmail = async () => {
+    if (busy || !newRegEmail.trim()) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const res = await transport.request<{
+        pending_id: string;
+        email: string;
+        resend_cooldown_seconds: number;
+        message: string;
+      }>('/auth/register/change-email', {
+        method: 'POST',
+        body: {
+          current_email: email,
+          new_email: newRegEmail.trim(),
+          pending_id: pendingId,
+        },
+      });
+      setEmail(res.email);
+      setPendingId(res.pending_id);
+      setNewRegEmail('');
+      setEditingRegEmail(false);
+      setOtpCode('');
+      setResendSeconds(res.resend_cooldown_seconds || 60);
+      setMessage(res.message);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to update email address.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -152,33 +240,62 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
       if (screen === 'sign-in') {
         const result = await transport.request<ApiModels['AuthOutput']>('/auth/login', {
           method: 'POST',
-          body: { email, password } satisfies ApiModels['LoginInput'],
+          body: { email, password, remember_me: rememberMe },
         });
         accept(result);
         trackEvent('login', { method: 'email' });
         router.push('/chat');
       } else if (screen === 'register') {
-        if (!adult || !acknowledged) {
-          throw new Error('Confirm 18+ eligibility and accept the space notices to continue.');
+        if (regStep === 'form') {
+          if (!adult || !acknowledged) {
+            throw new Error('Confirm 18+ eligibility and accept the space notices to continue.');
+          }
+          if (password !== confirmPassword) {
+            throw new Error('Password and confirmation password do not match.');
+          }
+          const body = {
+            email,
+            display_name: name.trim(),
+            password,
+            confirm_password: confirmPassword,
+            adult_attested: true,
+            terms_version: policy,
+            privacy_version: policy,
+            ai_disclosure_version: policy,
+            ...(referralCode ? { referral_code: referralCode } : {}),
+          };
+          const pending = await transport.request<{
+            pending_id: string;
+            email: string;
+            resend_cooldown_seconds: number;
+            message: string;
+          }>('/auth/register', {
+            method: 'POST',
+            body,
+          });
+          setPendingId(pending.pending_id);
+          setEmail(pending.email);
+          setOtpCode('');
+          setResendSeconds(pending.resend_cooldown_seconds || 60);
+          setRegStep('otp');
+          setMessage(pending.message);
+        } else {
+          if (otpCode.trim().length !== 6) {
+            throw new Error('Enter the 6-digit verification code sent to your email.');
+          }
+          const result = await transport.request<ApiModels['AuthOutput']>('/auth/register/verify-otp', {
+            method: 'POST',
+            body: {
+              email,
+              otp: otpCode.trim(),
+              pending_id: pendingId,
+            },
+          });
+          clearStoredReferralCode();
+          accept(result);
+          trackEvent('sign_up', { method: 'email' });
+          router.push('/chat');
         }
-        const body: ApiModels['RegisterInput'] & { referral_code?: string } = {
-          email,
-          display_name: name.trim(),
-          password,
-          adult_attested: true,
-          terms_version: policy,
-          privacy_version: policy,
-          ai_disclosure_version: policy,
-          ...(referralCode ? { referral_code: referralCode } : {}),
-        };
-        const result = await transport.request<ApiModels['AuthOutput']>('/auth/register', {
-          method: 'POST',
-          body,
-        });
-        clearStoredReferralCode();
-        accept(result);
-        trackEvent('sign_up', { method: 'email' });
-        router.push('/chat');
       } else if (screen === 'verify-email') {
         if (!adult || !acknowledged) {
           throw new Error('Confirm eligibility and review the development notices.');
@@ -200,12 +317,16 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
         );
         router.push('/chat');
       } else if (screen === 'reset-password') {
+        if (confirmPassword && password !== confirmPassword) {
+          throw new Error('Password and confirmation password do not match.');
+        }
         const result = await transport.request<ApiModels['Accepted']>('/auth/password/reset/confirm', {
           method: 'POST',
-          body: { token, new_password: password } satisfies ApiModels['ResetInput'],
+          body: { token, new_password: password, ...(confirmPassword ? { confirm_password: confirmPassword } : {}) },
         });
         clear(true);
         setPassword('');
+        setConfirmPassword('');
         setToken('');
         setMessage(result.message);
       } else if (screen === 'reactivate' && token) {
@@ -216,10 +337,49 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
           })
         );
         router.push('/chat');
+      } else if (screen === 'forgot-password') {
+        if (forgotStep === 'email') {
+          const result = await transport.request<ApiModels['Accepted']>('/auth/password/reset/request', {
+            method: 'POST',
+            body: { email } satisfies ApiModels['EmailInput'],
+          });
+          setOtpCode('');
+          setResendSeconds(60);
+          setForgotStep('otp');
+          setMessage(result.message);
+        } else if (forgotStep === 'otp') {
+          if (otpCode.trim().length !== 6) {
+            throw new Error('Enter the 6-digit recovery code sent to your email.');
+          }
+          const res = await transport.request<{ reset_token: string; message: string }>(
+            '/auth/password/reset/verify-otp',
+            {
+              method: 'POST',
+              body: { email, otp: otpCode.trim() },
+            }
+          );
+          setResetToken(res.reset_token);
+          setPassword('');
+          setConfirmPassword('');
+          setForgotStep('new-password');
+          setMessage(res.message);
+        } else {
+          if (password !== confirmPassword) {
+            throw new Error('Password and confirmation password do not match.');
+          }
+          const result = await transport.request<ApiModels['Accepted']>('/auth/password/reset/confirm', {
+            method: 'POST',
+            body: { token: resetToken, new_password: password, confirm_password: confirmPassword },
+          });
+          clear(true);
+          setPassword('');
+          setConfirmPassword('');
+          setResetToken('');
+          setForgotStep('email');
+          setMessage(result.message);
+        }
       } else {
-        const path =
-          screen === 'reactivate' ? '/auth/reactivation/request' : '/auth/password/reset/request';
-        const result = await transport.request<ApiModels['Accepted']>(path, {
+        const result = await transport.request<ApiModels['Accepted']>('/auth/reactivation/request', {
           method: 'POST',
           body: { email } satisfies ApiModels['EmailInput'],
         });
@@ -234,17 +394,28 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
     }
   };
 
+  const inOtpStep =
+    (screen === 'register' && regStep === 'otp') ||
+    (screen === 'forgot-password' && forgotStep === 'otp');
   const hasPassword =
     screen === 'sign-in' ||
-    screen === 'register' ||
+    (screen === 'register' && regStep === 'form') ||
     screen === 'verify-email' ||
     screen === 'reset-password' ||
+    (screen === 'forgot-password' && forgotStep === 'new-password') ||
     (screen === 'reactivate' && !!token);
   const isNewPassword =
-    screen === 'register' || screen === 'verify-email' || screen === 'reset-password';
+    (screen === 'register' && regStep === 'form') ||
+    screen === 'verify-email' ||
+    screen === 'reset-password' ||
+    (screen === 'forgot-password' && forgotStep === 'new-password');
+  const showConfirmPassword =
+    (screen === 'register' && regStep === 'form') ||
+    screen === 'reset-password' ||
+    (screen === 'forgot-password' && forgotStep === 'new-password');
   const linkScreen = screen === 'verify-email' || screen === 'reset-password';
-  const showNameField = screen === 'register' || screen === 'verify-email';
-  const showConsent = screen === 'register' || screen === 'verify-email';
+  const showNameField = (screen === 'register' && regStep === 'form') || screen === 'verify-email';
+  const showConsent = (screen === 'register' && regStep === 'form') || screen === 'verify-email';
 
   const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const pwdLen = password.length;
@@ -442,7 +613,7 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
               </label>
             )}
 
-            {!linkScreen && !(screen === 'reactivate' && token) && (
+            {!linkScreen && !inOtpStep && !(screen === 'forgot-password' && forgotStep === 'new-password') && !(screen === 'reactivate' && token) && (
               <label className="block text-xs font-medium text-text">
                 Email (User ID)
                 <div className="relative mt-1.5">
@@ -468,6 +639,65 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                   )}
                 </div>
               </label>
+            )}
+
+            {inOtpStep && (
+              <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--raised)]/60 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    <p className="font-medium text-[var(--text)]">Enter 6-digit verification code</p>
+                    <p className="mt-0.5 text-[var(--muted)]">
+                      Sent to <strong className="text-[var(--text)]">{email}</strong> (expires in 5 min)
+                    </p>
+                  </div>
+                  {screen === 'register' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingRegEmail(prev => !prev);
+                        setNewRegEmail(email);
+                      }}
+                      className="font-medium text-[var(--accent)] hover:underline"
+                    >
+                      {editingRegEmail ? 'Cancel' : 'Change email'}
+                    </button>
+                  )}
+                </div>
+
+                {screen === 'register' && editingRegEmail && (
+                  <div className="flex gap-2">
+                    <input
+                      type="email"
+                      className="input !h-10 flex-1 !text-xs"
+                      placeholder="new@example.com"
+                      value={newRegEmail}
+                      onChange={e => setNewRegEmail(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleChangeRegEmail}
+                      disabled={busy}
+                      className="rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[#17131E] hover:brightness-105 disabled:opacity-50"
+                    >
+                      Update
+                    </button>
+                  </div>
+                )}
+
+                <OtpInput value={otpCode} onChange={setOtpCode} disabled={busy} error={!!error} />
+
+                <div className="flex items-center justify-between text-xs text-[var(--muted)]">
+                  <span>Didn&apos;t receive the code?</span>
+                  <button
+                    type="button"
+                    disabled={busy || resendSeconds > 0}
+                    onClick={handleResendOtp}
+                    className="font-medium text-champagne hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {resendSeconds > 0 ? `Resend in ${resendSeconds}s` : 'Resend code'}
+                  </button>
+                </div>
+              </div>
             )}
 
             {hasPassword && (
@@ -540,6 +770,39 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                     </div>
                   </div>
                 )}
+                {showConfirmPassword && (
+                  <label className="mt-2 block text-xs font-medium text-text">
+                    Confirm Password
+                    <div className="relative mt-1.5">
+                      <Lock
+                        size={16}
+                        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lavender/70"
+                      />
+                      <input
+                        className="input !h-11 !pl-11 !pr-11 !text-sm transition focus:shadow-[0_0_0_3px_rgba(199,125,150,0.16)]"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="Re-enter your password"
+                        value={confirmPassword}
+                        onChange={e => setConfirmPassword(e.target.value)}
+                        autoComplete="new-password"
+                        minLength={8}
+                        maxLength={128}
+                        required
+                      />
+                    </div>
+                  </label>
+                )}
+                {screen === 'sign-in' && (
+                  <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-[var(--muted)]">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={e => setRememberMe(e.target.checked)}
+                      className="accent-[#C77D96]"
+                    />
+                    <span>Remember me for 30 days</span>
+                  </label>
+                )}
               </div>
             )}
 
@@ -600,7 +863,15 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                 <>
                   <span>
                     {screen === 'register'
-                      ? 'Create Account'
+                      ? regStep === 'otp'
+                        ? 'Verify & Create Account'
+                        : 'Send Verification Code'
+                      : screen === 'forgot-password'
+                      ? forgotStep === 'email'
+                        ? 'Send Recovery Code'
+                        : forgotStep === 'otp'
+                        ? 'Verify Code'
+                        : 'Reset Password'
                       : hasPassword
                       ? 'Continue'
                       : 'Send Reset Link'}

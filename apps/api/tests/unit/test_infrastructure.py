@@ -112,6 +112,9 @@ def test_empty_metadata_and_single_baseline_revision():
         "payment_provider_configs", "subscription_plans", "subscription_period_allowances",
         "content_packs", "content_pack_items", "content_pack_unlocks", "discover_user_interactions",
         "moment_collections", "moment_collection_items",
+        "user_security_events", "referrals", "daily_checkins", "promo_campaigns", "promo_redemptions",
+        "pending_registrations", "otp_challenges", "password_reset_authorizations",
+        "email_delivery_logs", "email_templates", "email_template_versions",
     }
     assert set(Base.metadata.tables) == APP_TABLES
     assert expected_heads() in (
@@ -133,4 +136,7 @@ def test_empty_metadata_and_single_baseline_revision():
         {"0027_discover_user_interactions"},
         {"0028_moment_collections"},
         {"0029_reconcile_v2_indexes"},
+        {"0030_anti_abuse_and_growth"},
+        {"0031_legal_documents"},
+        {"0032_auth_otp_email_system"},
     )

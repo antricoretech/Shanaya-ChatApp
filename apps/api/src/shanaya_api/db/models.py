@@ -17,7 +17,7 @@ class User(Base):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint("status IN ('pending_verification','active','deactivated','deletion_pending')", name="ck_user_status"),
-        CheckConstraint("status = 'pending_verification' OR (password_hash IS NOT NULL AND email_verified_at IS NOT NULL)", name="ck_verified_credentials"),
+        CheckConstraint("status = 'pending_verification' OR password_hash IS NOT NULL", name="ck_verified_credentials"),
     )
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     email: Mapped[str] = mapped_column(String(320))
@@ -28,6 +28,14 @@ class User(Base):
     credential_version: Mapped[int] = mapped_column(Integer, default=1)
     status: Mapped[str] = mapped_column(String(25), default="pending_verification", index=True)
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_login_ip_hash: Mapped[str | None] = mapped_column(String(64))
+    last_failed_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    suspended_reason: Mapped[str | None] = mapped_column(String(500))
+    registration_completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    registration_benefits_granted: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     signup_ip_hash: Mapped[str | None] = mapped_column(String(64), index=True)
     signup_device_hash: Mapped[str | None] = mapped_column(String(64), index=True)
     last_ip_hash: Mapped[str | None] = mapped_column(String(64))
@@ -220,6 +228,9 @@ class Session(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     reauthenticated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    user_agent: Mapped[str | None] = mapped_column(String(255))
+    ip_hash: Mapped[str | None] = mapped_column(String(64))
+    remember_me: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
 
 class AuthToken(Base):
@@ -240,13 +251,16 @@ class EmailOutbox(Base):
     __tablename__ = "email_outbox"
     __table_args__ = (Index("uq_email_outbox_reminder", "reminder_id", unique=True, postgresql_where=text("reminder_id IS NOT NULL")),)
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
-    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     token_id: Mapped[UUID | None] = mapped_column(ForeignKey("auth_tokens.id", ondelete="CASCADE"))
     reminder_id: Mapped[UUID | None] = mapped_column(ForeignKey("release_reminders.id", ondelete="CASCADE"))
     encrypted_payload: Mapped[str] = mapped_column(Text)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    delivery_log_id: Mapped[UUID | None] = mapped_column(Uuid)
+    email_type: Mapped[str | None] = mapped_column(String(48))
+    dedupe_key: Mapped[str | None] = mapped_column(String(128), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -857,6 +871,125 @@ class DailyCheckin(Base):
     grace_used_month: Mapped[str | None] = mapped_column(String(7))
     total_checkins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class PendingRegistration(Base):
+    __tablename__ = "pending_registrations"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    email: Mapped[str] = mapped_column(String(320))
+    email_normalized: Mapped[str] = mapped_column(String(320), index=True)
+    canonical_email: Mapped[str | None] = mapped_column(String(320), index=True)
+    display_name: Mapped[str] = mapped_column(String(60))
+    password_hash: Mapped[str] = mapped_column(Text)
+    referral_code: Mapped[str | None] = mapped_column(String(24))
+    terms_version: Mapped[str] = mapped_column(String(40))
+    privacy_version: Mapped[str] = mapped_column(String(40))
+    ai_disclosure_version: Mapped[str] = mapped_column(String(40))
+    adult_attested: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    ip_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    device_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    session_id: Mapped[UUID | None] = mapped_column(Uuid, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class OtpChallenge(Base):
+    __tablename__ = "otp_challenges"
+    __table_args__ = (
+        CheckConstraint(
+            "purpose IN ('register_verify','existing_verify','password_reset','email_change')",
+            name="ck_otp_challenge_purpose",
+        ),
+        CheckConstraint(
+            "delivery_status IN ('queued','accepted','failed','expired','rate_limited')",
+            name="ck_otp_delivery_status",
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    pending_registration_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("pending_registrations.id", ondelete="CASCADE"), index=True
+    )
+    email: Mapped[str] = mapped_column(String(320))
+    email_normalized: Mapped[str] = mapped_column(String(320), index=True)
+    purpose: Mapped[str] = mapped_column(String(32), index=True)
+    otp_hash: Mapped[str] = mapped_column(String(128))
+    session_id: Mapped[UUID | None] = mapped_column(Uuid, index=True)
+    ip_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    max_attempts: Mapped[int] = mapped_column(Integer, default=5, server_default="5")
+    resend_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    last_sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    delivery_status: Mapped[str] = mapped_column(String(32), default="queued", server_default="queued")
+    failure_reason: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class PasswordResetAuthorization(Base):
+    __tablename__ = "password_reset_authorizations"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    otp_challenge_id: Mapped[UUID] = mapped_column(ForeignKey("otp_challenges.id", ondelete="CASCADE"))
+    token_digest: Mapped[str] = mapped_column(String(64), unique=True)
+    session_id: Mapped[UUID | None] = mapped_column(Uuid, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class EmailDeliveryLog(Base):
+    __tablename__ = "email_delivery_logs"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    email_type: Mapped[str] = mapped_column(String(48), index=True)
+    recipient_email: Mapped[str] = mapped_column(String(320), index=True)
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    otp_challenge_id: Mapped[UUID | None] = mapped_column(Uuid, index=True)
+    outbox_id: Mapped[UUID | None] = mapped_column(Uuid, index=True)
+    subject: Mapped[str] = mapped_column(String(255))
+    status: Mapped[str] = mapped_column(String(32), default="queued", server_default="queued", index=True)
+    failure_category: Mapped[str | None] = mapped_column(String(64))
+    failure_reason: Mapped[str | None] = mapped_column(String(500))
+    provider_message_id: Mapped[str | None] = mapped_column(String(255))
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    last_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    smtp_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class EmailTemplate(Base):
+    __tablename__ = "email_templates"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    template_key: Mapped[str] = mapped_column(String(64), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    subject: Mapped[str] = mapped_column(String(255))
+    html_body: Mapped[str] = mapped_column(Text)
+    text_body: Mapped[str] = mapped_column(Text)
+    required_placeholders: Mapped[list] = mapped_column(JSONB, default=list)
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    updated_by_admin_id: Mapped[UUID | None] = mapped_column(Uuid)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class EmailTemplateVersion(Base):
+    __tablename__ = "email_template_versions"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    template_id: Mapped[UUID] = mapped_column(ForeignKey("email_templates.id", ondelete="CASCADE"), index=True)
+    template_key: Mapped[str] = mapped_column(String(64), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    subject: Mapped[str] = mapped_column(String(255))
+    html_body: Mapped[str] = mapped_column(Text)
+    text_body: Mapped[str] = mapped_column(Text)
+    edited_by_admin_id: Mapped[UUID | None] = mapped_column(Uuid)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 APP_TABLES = set(Base.metadata.tables)

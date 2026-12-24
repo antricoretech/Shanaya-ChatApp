@@ -26,7 +26,9 @@ import {
   ShieldCheck,
   Coins,
   Wallet,
-  FileText
+  FileText,
+  KeyRound,
+  Mail
 } from 'lucide-react';
 import { adminFetch, AdminUser } from '../../lib/admin-client';
 
@@ -42,6 +44,7 @@ const NAV_GROUPS = [
     title: 'Users & Access',
     items: [
       { href: '/admin/users', label: 'Users & Wallets', icon: Users },
+      { href: '/admin/authentication', label: 'Authentication', icon: KeyRound },
       { href: '/admin/operators', label: 'Operators & MFA', icon: ShieldCheck },
     ],
   },
@@ -65,6 +68,7 @@ const NAV_GROUPS = [
   {
     title: 'Platform & Operations',
     items: [
+      { href: '/admin/email', label: 'Email & Templates', icon: Mail },
       { href: '/admin/seo', label: 'SEO & Metadata', icon: Globe },
       { href: '/admin/legal', label: 'Legal & Policies', icon: FileText },
       { href: '/admin/settings', label: 'Settings & APIs', icon: Sliders },
