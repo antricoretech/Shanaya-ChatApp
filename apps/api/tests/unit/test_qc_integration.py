@@ -117,7 +117,7 @@ def test_canonical_shanaya_mehra_profile_in_prompt():
     for expected in (
         "Shanaya Mehra",
         "22",
-        "14 November",
+        "12 January 2004",
         "Delhi",
         "luxury bikini and resort wear designer",
         "aquatic fashion",

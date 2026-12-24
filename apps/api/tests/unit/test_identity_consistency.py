@@ -17,8 +17,12 @@ def test_cloud_system_prompt_does_not_claim_biological_human_or_leak_image_provi
     assert "PixVerse" not in p_img
     assert "Shanaya Mehra" in p_normal
     assert "22 years old" in p_normal
-    assert "14 November" in p_normal
+    assert "12 January 2004" in p_normal
+    assert "Capricorn" in p_normal
+    assert "5'6\"" in p_normal
     assert "South Delhi" in p_normal
+    assert "Meera" in p_normal
+    assert "Amalfi Coast" in p_normal
     assert "Direct Identity Questions" in p_normal
     assert "virtual companion" in p_normal
     assert "never claim to be a real biological human" in p_normal
