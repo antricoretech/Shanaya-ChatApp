@@ -45,6 +45,8 @@ def create_app(settings: Settings | None = None,
         await asyncio.to_thread(dummy_hash)
         resources = resource_factory(settings)
         app.state.resources = resources
+        if hasattr(app.state.inference_adapter, "resources"):
+            app.state.inference_adapter.resources = resources
         try:
             from shanaya_api.runtime_settings import apply_runtime_settings_to_app
             from shanaya_api.persona_admin import apply_persona_override_to_app

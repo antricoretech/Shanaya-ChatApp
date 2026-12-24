@@ -28,7 +28,8 @@ import {
   Wallet,
   FileText,
   KeyRound,
-  Mail
+  Mail,
+  Cpu
 } from 'lucide-react';
 import { adminFetch, AdminUser } from '../../lib/admin-client';
 
@@ -68,6 +69,7 @@ const NAV_GROUPS = [
   {
     title: 'Platform & Operations',
     items: [
+      { href: '/admin/ai-providers', label: 'AI Providers Monitor', icon: Cpu },
       { href: '/admin/email', label: 'Email & Templates', icon: Mail },
       { href: '/admin/seo', label: 'SEO & Metadata', icon: Globe },
       { href: '/admin/legal', label: 'Legal & Policies', icon: FileText },

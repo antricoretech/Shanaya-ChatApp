@@ -233,7 +233,7 @@ async def apply_runtime_settings_to_app(app: Any, session: AsyncSession) -> Sett
             except Exception:
                 pass
         app.state.inference_adapter = (
-            OpenAICompatibleAdapter(effective) if effective.llm_enabled else DisabledInferenceAdapter()
+            OpenAICompatibleAdapter(effective, resources=getattr(app.state, "resources", None)) if effective.llm_enabled else DisabledInferenceAdapter()
         )
     return effective
 

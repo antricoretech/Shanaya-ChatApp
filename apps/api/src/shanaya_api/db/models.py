@@ -992,4 +992,29 @@ class EmailTemplateVersion(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class LlmProviderEvent(Base):
+    __tablename__ = "llm_provider_events"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    account_id: Mapped[str] = mapped_column(String(64), index=True)
+    account_label: Mapped[str] = mapped_column(String(120))
+    provider: Mapped[str] = mapped_column(String(48), index=True)
+    model: Mapped[str] = mapped_column(String(120))
+    status_code: Mapped[int | None] = mapped_column(Integer)
+    outcome: Mapped[str] = mapped_column(String(32), index=True)
+    is_failover: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", index=True)
+    failover_from_id: Mapped[str | None] = mapped_column(String(64))
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    prompt_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    completion_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    total_tokens: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    rate_limit_requests_limit: Mapped[int | None] = mapped_column(Integer)
+    rate_limit_requests_remaining: Mapped[int | None] = mapped_column(Integer)
+    rate_limit_requests_reset: Mapped[str | None] = mapped_column(String(64))
+    rate_limit_tokens_limit: Mapped[int | None] = mapped_column(Integer)
+    rate_limit_tokens_remaining: Mapped[int | None] = mapped_column(Integer)
+    rate_limit_tokens_reset: Mapped[str | None] = mapped_column(String(64))
+    error_message: Mapped[str | None] = mapped_column(String(400))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
 APP_TABLES = set(Base.metadata.tables)

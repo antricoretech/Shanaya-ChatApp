@@ -1,6 +1,7 @@
 """Admin REST API router package for Shanaya Admin Panel V1."""
 from fastapi import APIRouter
 
+from shanaya_api.api.v1.admin.ai_providers import router as ai_providers_router
 from shanaya_api.api.v1.admin.analytics import router as analytics_router
 from shanaya_api.api.v1.admin.auth import router as auth_router
 from shanaya_api.api.v1.admin.auth_email import router as auth_email_router
@@ -22,6 +23,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 router.include_router(auth_router)
 router.include_router(auth_email_router)
 router.include_router(dashboard_router)
+router.include_router(ai_providers_router)
 router.include_router(analytics_router)
 router.include_router(users_router)
 router.include_router(operators_router)
