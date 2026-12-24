@@ -7,6 +7,7 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from shanaya_api.core.errors import error_response, request_id_context
+from shanaya_api.core.infra_telemetry import record_api_outcome
 
 logger = logging.getLogger("shanaya_api.requests")
 
@@ -52,7 +53,15 @@ class RequestContextMiddleware:
             await self.app(scope, receive, capture)
         finally:
             route = getattr(scope.get("route"), "path", "unmatched")
+            duration_ms = round((perf_counter() - started_at) * 1000, 2)
+            record_api_outcome(
+                method=scope.get("method", "GET"),
+                path=scope.get("path", "/"),
+                route=route,
+                status=status,
+                duration_ms=duration_ms,
+            )
             logger.info("request.completed", extra={"request_id": request_id,
                         "method": scope["method"], "route": route, "status": status,
-                        "duration_ms": round((perf_counter() - started_at) * 1000, 2)})
+                        "duration_ms": duration_ms})
             request_id_context.reset(token)

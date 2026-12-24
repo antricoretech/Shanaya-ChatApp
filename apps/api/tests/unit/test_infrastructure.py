@@ -115,7 +115,7 @@ def test_empty_metadata_and_single_baseline_revision():
         "user_security_events", "referrals", "daily_checkins", "promo_campaigns", "promo_redemptions",
         "pending_registrations", "otp_challenges", "password_reset_authorizations",
         "email_delivery_logs", "email_templates", "email_template_versions",
-        "llm_provider_events",
+        "llm_provider_events", "image_generation_events",
     }
     assert set(Base.metadata.tables) == APP_TABLES
     assert expected_heads() in (
@@ -141,4 +141,6 @@ def test_empty_metadata_and_single_baseline_revision():
         {"0031_legal_documents"},
         {"0032_auth_otp_email_system"},
         {"0033_llm_provider_telemetry"},
+        {"0034_image_generation_telemetry"},
+        {"0035_backfill_image_events"},
     )

@@ -107,6 +107,21 @@ class AdminDashboardOutput(BaseModel):
     emails_pending: int = 0
     failed_admin_logins_24h: int = 0
     rate_limit_events_24h: int = 0
+    window: str = "7d"
+    user_messages_today: int = 0
+    payment_mode: str = "Cashfree"
+    alerts: list[dict[str, Any]] = []
+    ai_summary: dict[str, Any] = {}
+    email_auth_summary: dict[str, Any] = {}
+    trends: list[dict[str, Any]] = []
+    live_feeds: dict[str, list[dict[str, Any]]] = {}
+    online_now: int = 0
+    active_streams: int = 0
+    vip_subscribers: int = 0
+    credits_sold_total: int = 0
+    infra_health: dict[str, Any] = {}
+    api_monitor: dict[str, Any] = {}
+    image_summary: dict[str, Any] = {}
 
 
 class ConsumerUserSummary(BaseModel):

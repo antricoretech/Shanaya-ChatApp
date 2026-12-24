@@ -1,12 +1,14 @@
 """In-chat photo intent detection and async image generation (PixVerse / REST / Mock)."""
 
 import asyncio
+from contextlib import asynccontextmanager
 import json
 import logging
 import os
 from pathlib import Path
 import re
 import shutil
+import time
 from typing import Any
 from urllib.parse import quote
 from uuid import UUID, uuid4
@@ -53,7 +55,160 @@ _PIXVERSE_FALLBACK_MODELS = (
     "gemini-3.1-flash-lite",
 )
 _PIXVERSE_GLAMOUR_MODELS = ("seedream-4.0", "qwen-image")
-_PIXVERSE_SEMAPHORE = asyncio.Semaphore(4)
+
+
+class _PixverseConcurrencyGate:
+    """Priority-aware concurrency gate for PixVerse CLI requests.
+
+    - Interactive `chat` (priority 0) > `admin` (priority 1) > background `discover`/`moments` crons (priority 2).
+    - Reserves at least 1 slot for interactive `chat` whenever `max_slots >= 2`.
+    - Enforces 1 active PixVerse request per `user_id` to prevent slot monopolization.
+    - Applies bounded queue wait timeouts so requests fail fast instead of hanging.
+    """
+
+    def __init__(self, max_slots: int = 4) -> None:
+        self.max_slots = max(1, max_slots)
+        self._cond = asyncio.Condition()
+        self._in_flight_chat = 0
+        self._in_flight_other = 0
+        self._waiting: list[tuple[int, int]] = []  # (priority, seq)
+        self._seq = 0
+        self._active_users: set[str] = set()
+
+    @property
+    def in_flight_total(self) -> int:
+        return self._in_flight_chat + self._in_flight_other
+
+    def snapshot(self) -> dict[str, Any]:
+        return {
+            "max_slots": self.max_slots,
+            "in_flight_total": self.in_flight_total,
+            "in_flight_chat": self._in_flight_chat,
+            "in_flight_cron": self._in_flight_other,
+            "waiting_chat": sum(1 for p, _ in self._waiting if p == 0),
+            "waiting_cron": sum(1 for p, _ in self._waiting if p >= 1),
+            "active_users_count": len(self._active_users),
+        }
+
+    def _can_acquire(self, priority: int, my_token: tuple[int, int]) -> bool:
+        if self.in_flight_total >= self.max_slots:
+            return False
+        # Reserve 1 slot for live user chat when max_slots >= 2
+        if priority >= 2 and self.max_slots >= 2 and self.in_flight_total >= self.max_slots - 1:
+            return False
+        # Respect priority ordering among waiters
+        for p, s in self._waiting:
+            if (p, s) < my_token:
+                # Only allow lower-priority waiter if higher-priority waiter is blocked by cron reserve (impossible since chat has p=0)
+                return False
+        return True
+
+    @asynccontextmanager
+    async def acquire(
+        self,
+        *,
+        channel: str,
+        user_id: UUID | None = None,
+        timeout_sec: float = 45.0,
+    ):
+        priority = 0 if channel == "chat" else (1 if channel == "admin" else 2)
+        user_key = str(user_id) if user_id is not None else None
+        t0 = time.monotonic()
+
+        async with self._cond:
+            if user_key and user_key in self._active_users:
+                raise RuntimeError("rate_limited: You already have a photo request in progress. Please wait a moment.")
+            self._seq += 1
+            token = (priority, self._seq)
+            self._waiting.append(token)
+            if user_key:
+                self._active_users.add(user_key)
+            try:
+                deadline = t0 + timeout_sec
+                while not self._can_acquire(priority, token):
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError("queue_timeout: PixVerse queue is busy right now. Please try again in a moment.")
+                    try:
+                        await asyncio.wait_for(self._cond.wait(), timeout=remaining)
+                    except TimeoutError:
+                        raise TimeoutError("queue_timeout: PixVerse queue is busy right now. Please try again in a moment.")
+                self._waiting.remove(token)
+                if priority == 0:
+                    self._in_flight_chat += 1
+                else:
+                    self._in_flight_other += 1
+            except BaseException:
+                if token in self._waiting:
+                    self._waiting.remove(token)
+                if user_key and user_key in self._active_users:
+                    self._active_users.discard(user_key)
+                self._cond.notify_all()
+                raise
+
+        wait_ms = int((time.monotonic() - t0) * 1000)
+        try:
+            yield wait_ms
+        finally:
+            async with self._cond:
+                if priority == 0:
+                    self._in_flight_chat = max(0, self._in_flight_chat - 1)
+                else:
+                    self._in_flight_other = max(0, self._in_flight_other - 1)
+                if user_key:
+                    self._active_users.discard(user_key)
+                self._cond.notify_all()
+
+
+_PIXVERSE_GATE = _PixverseConcurrencyGate(max_slots=4)
+
+
+def get_pixverse_queue_snapshot() -> dict[str, Any]:
+    return _PIXVERSE_GATE.snapshot()
+
+
+async def _record_image_event(
+    resources: Any,
+    *,
+    user_id: UUID | None,
+    conversation_id: UUID | None,
+    source: str,
+    provider: str,
+    model_requested: str,
+    model_used: str | None,
+    aspect_ratio: str,
+    relax_mode: bool,
+    status: str,
+    credits_charged: int = 0,
+    latency_ms: int | None = None,
+    queue_wait_ms: int = 0,
+    error_message: str | None = None,
+) -> None:
+    if resources is None:
+        return
+    try:
+        from shanaya_api.db.models import ImageGenerationEvent
+
+        async with resources.sessions() as db, db.begin():
+            db.add(
+                ImageGenerationEvent(
+                    user_id=user_id,
+                    conversation_id=conversation_id,
+                    source=source[:24],
+                    provider=provider[:32],
+                    model_requested=model_requested[:64],
+                    model_used=model_used[:64] if model_used else None,
+                    aspect_ratio=aspect_ratio[:16],
+                    relax_mode=relax_mode,
+                    status=status[:32],
+                    credits_charged=max(0, int(credits_charged)),
+                    latency_ms=latency_ms,
+                    queue_wait_ms=max(0, int(queue_wait_ms)),
+                    error_message=error_message[:400] if error_message else None,
+                )
+            )
+    except Exception as err:
+        logger.debug("image_event_persist_skipped", extra={"error": str(err)})
 _INTIMATE_OR_SWIMWEAR_RE = re.compile(
     r"\b(bikini|bikni|swimsuit|swimwear|lingerie|bra|panty|panties|nude|nudes|naked|topless|"
     r"boobs|tits|breasts|cleavage|pussy|chut|choot|gand|gaand|ass|butt|undress|boudoir)\b|"
@@ -306,6 +461,9 @@ async def generate_chat_image(
     conversation_id: UUID,
     aspect_ratio: str = "3:4",
     channel: str = "chat",
+    user_id: UUID | None = None,
+    resources: Any = None,
+    credits_charged: int = 0,
 ) -> dict[str, str] | None:
     """Generate an image according to SHANAYA_IMAGE_PROVIDER_MODE and persist it locally."""
     mode = getattr(settings, "image_provider_mode", "disabled")
@@ -313,10 +471,28 @@ async def generate_chat_image(
         return None
 
     media_root = Path(getattr(settings, "media_storage_dir", Path.cwd() / "var/media"))
+    started_at = time.monotonic()
+    primary = getattr(settings, "pixverse_image_model", "seedream-4.0")
+    relax = bool(getattr(settings, "pixverse_relax_mode", True))
+    queue_wait_ms = 0
 
     try:
         if mode == "mock":
             filename = await _save_remote_or_mock_image(None, media_root, conversation_id)
+            await _record_image_event(
+                resources,
+                user_id=user_id,
+                conversation_id=conversation_id,
+                source=channel,
+                provider="mock",
+                model_requested="mock",
+                model_used="mock",
+                aspect_ratio=aspect_ratio,
+                relax_mode=relax,
+                status="completed",
+                credits_charged=credits_charged,
+                latency_ms=int((time.monotonic() - started_at) * 1000),
+            )
             return {
                 "filename": filename,
                 "url": f"/api/v1/conversations/{conversation_id}/generated-images/{filename}",
@@ -325,8 +501,6 @@ async def generate_chat_image(
 
         if mode == "pixverse":
             cli_bin = _resolve_pixverse_bin(settings)
-            primary = getattr(settings, "pixverse_image_model", "seedream-4.0")
-            relax = bool(getattr(settings, "pixverse_relax_mode", True))
             default_asset = Path(__file__).resolve().parents[1] / "persona" / "assets" / "shanaya_face_ref.png"
             ref_image = (
                 getattr(settings, "persona_face_ref", None)
@@ -348,11 +522,28 @@ async def generate_chat_image(
             candidate_pool = _PIXVERSE_GLAMOUR_MODELS if is_glamour else _PIXVERSE_FALLBACK_MODELS
             order = [primary] + [m for m in candidate_pool if m != primary]
             last_err: Exception | None = None
-            async with _PIXVERSE_SEMAPHORE:
+            wait_budget = 45.0 if channel in ("chat", "admin") else 120.0
+            async with _PIXVERSE_GATE.acquire(channel=channel, user_id=user_id, timeout_sec=wait_budget) as waited:
+                queue_wait_ms = waited
                 for model in order:
                     try:
                         remote_url = await _run_pixverse_cli(cli_bin, model, final_prompt, relax, ref_image, aspect_ratio=aspect_ratio)
                         filename = await _save_remote_or_mock_image(remote_url, media_root, conversation_id)
+                        await _record_image_event(
+                            resources,
+                            user_id=user_id,
+                            conversation_id=conversation_id,
+                            source=channel,
+                            provider="pixverse",
+                            model_requested=primary,
+                            model_used=model,
+                            aspect_ratio=aspect_ratio,
+                            relax_mode=relax,
+                            status="completed",
+                            credits_charged=credits_charged,
+                            latency_ms=int((time.monotonic() - started_at) * 1000),
+                            queue_wait_ms=queue_wait_ms,
+                        )
                         return {
                             "filename": filename,
                             "url": f"/api/v1/conversations/{conversation_id}/generated-images/{filename}",
@@ -379,6 +570,21 @@ async def generate_chat_image(
                                     aspect_ratio=aspect_ratio,
                                 )
                                 filename = await _save_remote_or_mock_image(remote_url, media_root, conversation_id)
+                                await _record_image_event(
+                                    resources,
+                                    user_id=user_id,
+                                    conversation_id=conversation_id,
+                                    source=channel,
+                                    provider="pixverse",
+                                    model_requested=primary,
+                                    model_used=f"{model}:editorial_soft",
+                                    aspect_ratio=aspect_ratio,
+                                    relax_mode=relax,
+                                    status="completed",
+                                    credits_charged=credits_charged,
+                                    latency_ms=int((time.monotonic() - started_at) * 1000),
+                                    queue_wait_ms=queue_wait_ms,
+                                )
                                 return {
                                     "filename": filename,
                                     "url": f"/api/v1/conversations/{conversation_id}/generated-images/{filename}",
@@ -397,6 +603,21 @@ async def generate_chat_image(
                             f"?width=768&height=1024&nologo=true&seed={uuid4().int % 1000000}"
                         )
                         filename = await _save_remote_or_mock_image(pollinations_url, media_root, conversation_id)
+                        await _record_image_event(
+                            resources,
+                            user_id=user_id,
+                            conversation_id=conversation_id,
+                            source=channel,
+                            provider="pollinations_fallback",
+                            model_requested=primary,
+                            model_used="pollinations_fallback",
+                            aspect_ratio=aspect_ratio,
+                            relax_mode=relax,
+                            status="completed",
+                            credits_charged=credits_charged,
+                            latency_ms=int((time.monotonic() - started_at) * 1000),
+                            queue_wait_ms=queue_wait_ms,
+                        )
                         return {
                             "filename": filename,
                             "url": f"/api/v1/conversations/{conversation_id}/generated-images/{filename}",
@@ -446,7 +667,34 @@ async def generate_chat_image(
                 "model_used": "production",
             }
     except Exception as exc:
-        logger.warning("chat_image_generation_failed", extra={"mode": mode, "error": str(exc)})
+        err_msg = str(exc)
+        low_err = err_msg.lower()
+        status = "failed"
+        if "rate_limited:" in low_err:
+            status = "rate_limited"
+        elif "queue_timeout:" in low_err:
+            status = "queue_timeout"
+        elif _MODERATION_ERR_RE.search(err_msg):
+            status = "moderated"
+        elif "timed out" in low_err or "timeout" in low_err:
+            status = "timeout"
+        await _record_image_event(
+            resources,
+            user_id=user_id,
+            conversation_id=conversation_id,
+            source=channel,
+            provider=mode,
+            model_requested=primary,
+            model_used=None,
+            aspect_ratio=aspect_ratio,
+            relax_mode=relax,
+            status=status,
+            credits_charged=credits_charged,
+            latency_ms=int((time.monotonic() - started_at) * 1000),
+            queue_wait_ms=queue_wait_ms,
+            error_message=err_msg,
+        )
+        logger.warning("chat_image_generation_failed", extra={"mode": mode, "status": status, "error": err_msg})
         return None
 
     return None

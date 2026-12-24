@@ -1017,4 +1017,23 @@ class LlmProviderEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
 
+class ImageGenerationEvent(Base):
+    __tablename__ = "image_generation_events"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    conversation_id: Mapped[UUID | None] = mapped_column(Uuid, index=True)
+    source: Mapped[str] = mapped_column(String(24), default="chat", server_default="chat", index=True)
+    provider: Mapped[str] = mapped_column(String(32), default="pixverse", server_default="pixverse", index=True)
+    model_requested: Mapped[str] = mapped_column(String(64), default="seedream-4.0", server_default="seedream-4.0")
+    model_used: Mapped[str | None] = mapped_column(String(64))
+    aspect_ratio: Mapped[str] = mapped_column(String(16), default="3:4", server_default="3:4")
+    relax_mode: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    status: Mapped[str] = mapped_column(String(32), index=True)
+    credits_charged: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    queue_wait_ms: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    error_message: Mapped[str | None] = mapped_column(String(400))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
 APP_TABLES = set(Base.metadata.tables)

@@ -51,6 +51,13 @@ export default function AdminAiProvidersPage() {
   const [fetchedModels, setFetchedModels] = useState<string[]>([]);
   const [fetchingModels, setFetchingModels] = useState(false);
   const [fetchModelsMsg, setFetchModelsMsg] = useState('');
+  const [autoRefreshSec, setAutoRefreshSec] = useState<number>(0);
+  const [elapsedSec, setElapsedSec] = useState<number>(0);
+  const [oaModalOpen, setOaModalOpen] = useState(false);
+  const [oaAdminKey, setOaAdminKey] = useState('');
+  const [oaBudgetUsd, setOaBudgetUsd] = useState('');
+  const [oaCurrentBalanceUsd, setOaCurrentBalanceUsd] = useState('');
+  const [oaSyncing, setOaSyncing] = useState(false);
 
   const [form, setForm] = useState({
     provider: 'Groq',
@@ -74,6 +81,7 @@ export default function AdminAiProvidersPage() {
       ]);
       setPresets(presetList);
       setDashboard(dash);
+      setElapsedSec(0);
 
       if (tab === 'events') {
         const params = new URLSearchParams({ limit: '150' });
@@ -92,6 +100,19 @@ export default function AdminAiProvidersPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    const t = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    if (!autoRefreshSec) return;
+    const t = window.setInterval(() => {
+      void loadData();
+    }, autoRefreshSec * 1000);
+    return () => window.clearInterval(t);
+  }, [autoRefreshSec, loadData]);
 
   const openCreateModal = (presetId = 'Groq') => {
     const p = presets.find((x) => x.id === presetId) ?? presets[0];
@@ -348,6 +369,16 @@ export default function AdminAiProvidersPage() {
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
           </select>
+          <select
+            value={autoRefreshSec}
+            onChange={(e) => setAutoRefreshSec(Number(e.target.value))}
+            title="Auto-Refresh Interval"
+            className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium dark:border-neutral-700 dark:bg-neutral-900"
+          >
+            <option value={0}>Auto: Off</option>
+            <option value={10}>Auto: 10s</option>
+            <option value={30}>Auto: 30s</option>
+          </select>
           <button
             onClick={() => void loadData()}
             className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900"
@@ -384,7 +415,9 @@ export default function AdminAiProvidersPage() {
             {
               label: 'Success / Latency',
               value: `${summary.success_rate}%`,
-              sub: summary.avg_latency_ms ? `Avg ${summary.avg_latency_ms}ms` : 'No probes yet',
+              sub: summary.avg_latency_ms
+                ? `Avg ${summary.avg_latency_ms}ms${summary.p95_latency_ms ? ` · P95 ${summary.p95_latency_ms}ms` : ''}`
+                : 'No probes yet',
             },
           ].map((card) => (
             <div
@@ -398,6 +431,116 @@ export default function AdminAiProvidersPage() {
               {card.sub && <p className="mt-0.5 truncate text-[11px] text-neutral-500">{card.sub}</p>}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Control Tower Alerts + Live Next-Up Route Preview + Hourly & Error Breakdown */}
+      {dashboard?.control_tower && (
+        <div className="space-y-4">
+          {(dashboard.control_tower.alerts ?? []).map((al: any, idx: number) => (
+            <div
+              key={idx}
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs ${
+                al.level === 'error'
+                  ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200'
+                  : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <ShieldAlert className="h-4 w-4 shrink-0" />
+                <span className="font-semibold">{al.title}</span>
+                <span className="opacity-85">— {al.detail}</span>
+              </div>
+            </div>
+          ))}
+
+          {(dashboard.control_tower.next_up ?? []).length > 0 && (
+            <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold">Live Smart Routing Queue (Next-Up Order)</span>
+                <span className="text-[11px] text-neutral-500">
+                  Mode: {summary?.routing_mode === 'strict_sequence' ? 'Strict Sequence' : 'Smart Tiered Round-Robin'}
+                </span>
+              </div>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+                {dashboard.control_tower.next_up.map((item: any, idx: number) => {
+                  const cdLeft = item.cooldown_seconds_left ? Math.max(0, item.cooldown_seconds_left - elapsedSec) : 0;
+                  return (
+                    <React.Fragment key={item.id}>
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                          item.state === 'ready'
+                            ? idx === 0
+                              ? 'border-emerald-400 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-200'
+                              : 'border-neutral-200 bg-neutral-50 text-neutral-800 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200'
+                            : item.state === 'low_quota'
+                            ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200'
+                            : 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-200'
+                        }`}
+                      >
+                        <span className="font-mono text-[10px] opacity-70">#{idx + 1}</span>
+                        <span>{item.provider} · {item.label}</span>
+                        {item.state === 'low_quota' && <span className="text-[10px]">(Low Quota)</span>}
+                        {item.state === 'cooldown' && <span className="text-[10px]">({cdLeft}s)</span>}
+                      </span>
+                      {idx < dashboard.control_tower.next_up.length - 1 && (
+                        <span className="text-neutral-400">→</span>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-3 lg:grid-cols-3">
+            <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900 lg:col-span-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold">Hourly Calls &amp; Token Activity</span>
+                <span className="text-[11px] text-neutral-500">
+                  Free-tier tokens: {(dashboard.control_tower.free_vs_paid_tokens?.free_tokens ?? 0).toLocaleString()} · Paid tokens:{' '}
+                  {(dashboard.control_tower.free_vs_paid_tokens?.paid_tokens ?? 0).toLocaleString()}
+                </span>
+              </div>
+              <div className="mt-3 flex h-20 items-end gap-1.5">
+                {(dashboard.control_tower.hourly_trend ?? []).length === 0 ? (
+                  <p className="my-auto w-full text-center text-[11px] text-neutral-400">No hourly activity in selected window yet.</p>
+                ) : (
+                  (() => {
+                    const maxCalls = Math.max(1, ...(dashboard.control_tower.hourly_trend as any[]).map((b) => b.calls || 0));
+                    return (dashboard.control_tower.hourly_trend as any[]).map((b) => (
+                      <div key={b.hour} className="flex flex-1 flex-col items-center gap-1" title={`${b.hour}: ${b.calls} calls, ${b.tokens} tokens, ${b.failovers} failovers`}>
+                        <div className="flex w-full items-end justify-center h-14">
+                          <div
+                            className={`w-full max-w-[26px] rounded-t ${b.failovers > 0 ? 'bg-amber-500' : 'bg-[#8f3f5c]'}`}
+                            style={{ height: `${Math.max(8, Math.round((b.calls / maxCalls) * 100))}%` }}
+                          />
+                        </div>
+                        <span className="font-mono text-[9px] text-neutral-500">{b.hour.slice(0, 2)}h</span>
+                      </div>
+                    ));
+                  })()
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+              <p className="text-xs font-semibold">Error Breakdown ({range})</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                {[
+                  { label: '429 Rate Limit', val: dashboard.control_tower.error_breakdown?.rate_limited ?? 0 },
+                  { label: '401/402/403 Auth', val: dashboard.control_tower.error_breakdown?.auth_error ?? 0 },
+                  { label: '5xx Server', val: dashboard.control_tower.error_breakdown?.server_error ?? 0 },
+                  { label: 'Timeouts', val: dashboard.control_tower.error_breakdown?.timeout ?? 0 },
+                ].map((e) => (
+                  <div key={e.label} className="rounded-lg bg-neutral-50 px-2.5 py-2 dark:bg-neutral-800/50">
+                    <p className="text-[10px] text-neutral-500">{e.label}</p>
+                    <p className={`mt-0.5 font-mono text-sm font-semibold ${e.val > 0 ? 'text-rose-600' : ''}`}>{e.val}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -450,6 +593,60 @@ export default function AdminAiProvidersPage() {
                 <p className="mt-2 text-[11px] font-medium text-emerald-600">
                   Combined OpenRouter Credits Remaining: ${Number(grp.openrouter_credits_remaining).toFixed(4)}
                 </p>
+              )}
+              {grp.provider === 'OpenAI' && (
+                <div className="mt-2 rounded-lg border border-neutral-200/80 bg-neutral-50 px-2.5 py-2 text-[11px] dark:border-neutral-700 dark:bg-neutral-800/40">
+                  {dashboard?.control_tower?.openai_billing?.admin_key_configured ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="font-semibold text-neutral-800 dark:text-neutral-200">
+                          Month Spend: ${Number(dashboard.control_tower.openai_billing.spend_month_usd ?? 0).toFixed(4)}
+                        </span>
+                        {dashboard.control_tower.openai_billing.remaining_usd != null && (
+                          <span className="ml-2 font-semibold text-emerald-600">
+                            · Rem: ${Number(dashboard.control_tower.openai_billing.remaining_usd).toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          disabled={oaSyncing}
+                          onClick={async () => {
+                            setOaSyncing(true);
+                            try {
+                              await adminFetch('/ai-providers/openai-billing/sync', { method: 'POST' });
+                              setNotice('Synced OpenAI organization spend.');
+                              void loadData();
+                            } catch (err) {
+                              setError(err instanceof Error ? err.message : 'Sync failed');
+                            } finally {
+                              setOaSyncing(false);
+                            }
+                          }}
+                          className="font-medium text-[#8f3f5c] hover:underline"
+                        >
+                          {oaSyncing ? 'Syncing...' : 'Sync $'}
+                        </button>
+                        <button
+                          onClick={() => {
+                            setOaBudgetUsd(String(dashboard?.control_tower?.openai_billing?.budget_usd ?? ''));
+                            setOaModalOpen(true);
+                          }}
+                          className="text-neutral-500 hover:underline"
+                        >
+                          Edit
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setOaModalOpen(true)}
+                      className="font-medium text-[#8f3f5c] hover:underline"
+                    >
+                      + Add OpenAI Org Admin Key for $ Spend &amp; Balance
+                    </button>
+                  )}
+                </div>
               )}
               <div className="mt-3 flex items-center justify-between gap-2 border-t border-neutral-100 pt-2.5 text-[11px] dark:border-neutral-800">
                 <button
@@ -607,7 +804,7 @@ export default function AdminAiProvidersPage() {
                                 <div className="space-y-0.5">
                                   <span className="inline-flex items-center gap-1 text-amber-600 font-medium">
                                     <Clock className="h-3.5 w-3.5" />
-                                    Cooldown ({acc.cooldown_seconds_left}s)
+                                    Cooldown ({Math.max(0, (acc.cooldown_seconds_left ?? 0) - elapsedSec)}s)
                                   </span>
                                   {acc.last_error && (
                                     <div className="max-w-[180px] truncate text-[10px] text-rose-500" title={acc.last_error}>
@@ -615,6 +812,11 @@ export default function AdminAiProvidersPage() {
                                     </div>
                                   )}
                                 </div>
+                              ) : acc.low_quota ? (
+                                <span className="inline-flex items-center gap-1 text-amber-600 font-medium">
+                                  <ShieldAlert className="h-3.5 w-3.5" />
+                                  Skipped: Low Quota
+                                </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
                                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -809,6 +1011,97 @@ export default function AdminAiProvidersPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {oaModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setOaSyncing(true);
+              setError('');
+              setNotice('');
+              try {
+                const payload: Record<string, unknown> = {};
+                if (oaAdminKey.trim()) payload.admin_key = oaAdminKey.trim();
+                if (oaBudgetUsd.trim()) payload.budget_usd = Number(oaBudgetUsd);
+                if (oaCurrentBalanceUsd.trim()) payload.current_balance_usd = Number(oaCurrentBalanceUsd);
+                const res = await adminFetch<any>('/ai-providers/openai-billing', {
+                  method: 'PATCH',
+                  body: JSON.stringify(payload),
+                });
+                setOaModalOpen(false);
+                setOaAdminKey('');
+                if (res.ok) {
+                  setNotice(`OpenAI billing synced: $${Number(res.spend_month_usd ?? 0).toFixed(4)} spent this month.`);
+                } else {
+                  setError(`OpenAI Admin Key saved, but sync returned: ${res.error}`);
+                }
+                void loadData();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to save OpenAI Org Admin Key');
+              } finally {
+                setOaSyncing(false);
+              }
+            }}
+            className="w-full max-w-md space-y-4 rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
+          >
+            <h3 className="font-serif text-xl font-semibold">OpenAI Organization Billing</h3>
+            <p className="text-xs text-neutral-500">
+              Add your OpenAI Organization Admin Key (<code>sk-admin-...</code>) to sync live month-to-date USD spend and remaining credit balance.
+            </p>
+            <label className="block text-xs">
+              <span className="font-medium">Organization Admin Key</span>
+              <input
+                type="password"
+                value={oaAdminKey}
+                onChange={(e) => setOaAdminKey(e.target.value)}
+                placeholder={dashboard?.control_tower?.openai_billing?.admin_key_configured ? '•••••••• (unchanged)' : 'sk-admin-...'}
+                className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-950"
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="font-medium">Current Credit Balance ($) — from OpenAI Billing</span>
+              <input
+                type="number"
+                step="0.01"
+                min={0}
+                value={oaCurrentBalanceUsd}
+                onChange={(e) => setOaCurrentBalanceUsd(e.target.value)}
+                placeholder="e.g. 9.67 (auto-decrements with new spend)"
+                className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-950"
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="font-medium">Monthly Spend Limit ($) (optional)</span>
+              <input
+                type="number"
+                step="0.01"
+                min={0}
+                value={oaBudgetUsd}
+                onChange={(e) => setOaBudgetUsd(e.target.value)}
+                placeholder="e.g. 100.00"
+                className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-950"
+              />
+            </label>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setOaModalOpen(false)}
+                className="rounded-lg border border-neutral-300 px-4 py-2 text-xs font-medium dark:border-neutral-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={oaSyncing}
+                className="rounded-lg bg-[#8f3f5c] px-4 py-2 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-50"
+              >
+                {oaSyncing ? 'Syncing...' : 'Save & Sync $'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

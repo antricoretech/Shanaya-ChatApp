@@ -189,6 +189,7 @@ def serialize_pool_for_admin(raw_accounts: list[dict[str, Any]]) -> list[dict[st
             "enabled": bool(a.get("enabled", True)),
             "in_cooldown": cd["in_cooldown"],
             "cooldown_seconds_left": cd["cooldown_seconds_left"],
+            "low_quota": _is_low_quota(acc_id),
             "last_error": cd["last_error"] or tel.get("last_error"),
             "telemetry": tel,
         })
@@ -306,6 +307,52 @@ def get_ordered_llm_candidates(settings: Settings) -> list[ResolvedLLMAccount]:
     return healthy + low_quota + cooling
 
 
+def peek_routing_decision(settings: Settings) -> list[dict[str, Any]]:
+    """Return read-only preview of the current routing order and skip reasons without advancing _RR_CURSOR."""
+    enabled_pool = [a for a in _CACHED_ACCOUNTS if a.enabled and a.api_key]
+    enabled_pool.sort(key=lambda a: (0 if a.is_default else 1, a.sequence, a.label.lower()))
+
+    healthy = [a for a in enabled_pool if not get_account_cooldown(a.id)["in_cooldown"] and not _is_low_quota(a.id)]
+    low_quota = [a for a in enabled_pool if not get_account_cooldown(a.id)["in_cooldown"] and _is_low_quota(a.id)]
+    cooling = [a for a in enabled_pool if get_account_cooldown(a.id)["in_cooldown"]]
+
+    routing_mode = getattr(settings, "llm_routing_mode", "smart_round_robin")
+    if routing_mode == "smart_round_robin" and len(healthy) > 1:
+        provider_groups: list[list[ResolvedLLMAccount]] = []
+        by_provider: dict[str, list[ResolvedLLMAccount]] = {}
+        for acc in healthy:
+            p = acc.provider.lower()
+            if p not in by_provider:
+                by_provider[p] = []
+                provider_groups.append(by_provider[p])
+            by_provider[p].append(acc)
+        rotated: list[ResolvedLLMAccount] = []
+        for grp in provider_groups:
+            if len(grp) > 1:
+                offset = _RR_CURSOR % len(grp)
+                rotated.extend(grp[offset:] + grp[:offset])
+            else:
+                rotated.extend(grp)
+        healthy = rotated
+
+    out: list[dict[str, Any]] = []
+    for a in healthy:
+        out.append({"id": a.id, "label": a.label, "provider": a.provider, "model": a.model, "state": "ready"})
+    for a in low_quota:
+        out.append({"id": a.id, "label": a.label, "provider": a.provider, "model": a.model, "state": "low_quota"})
+    for a in cooling:
+        cd = get_account_cooldown(a.id)
+        out.append({
+            "id": a.id,
+            "label": a.label,
+            "provider": a.provider,
+            "model": a.model,
+            "state": "cooldown",
+            "cooldown_seconds_left": cd["cooldown_seconds_left"],
+        })
+    return out
+
+
 async def record_llm_event(
     resources: Any,
     *,
@@ -377,10 +424,29 @@ async def probe_llm_account(cand: ResolvedLLMAccount, settings: Settings) -> dic
                 )
                 if kr.status_code == 200:
                     data = kr.json().get("data") or {}
+                    rem = data.get("limit_remaining")
+                    usage_val = data.get("usage")
+                    limit_val = data.get("limit")
+                    if rem is None:
+                        try:
+                            cr = await client.get(
+                                "https://openrouter.ai/api/v1/credits",
+                                headers={"Authorization": f"Bearer {cand.api_key}"},
+                            )
+                            if cr.status_code == 200:
+                                cdata = cr.json().get("data") or {}
+                                tc = cdata.get("total_credits")
+                                tu = cdata.get("total_usage")
+                                if tc is not None and tu is not None:
+                                    rem = max(0.0, float(tc) - float(tu))
+                                    limit_val = float(tc)
+                                    usage_val = float(tu)
+                        except Exception:
+                            pass
                     openrouter_info = {
-                        "openrouter_usage": data.get("usage"),
-                        "openrouter_limit": data.get("limit"),
-                        "openrouter_limit_remaining": data.get("limit_remaining"),
+                        "openrouter_usage": usage_val,
+                        "openrouter_limit": limit_val,
+                        "openrouter_limit_remaining": rem,
                         "openrouter_is_free_tier": data.get("is_free_tier"),
                     }
             except Exception:

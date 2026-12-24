@@ -362,7 +362,15 @@ async def private_generate(
         )
         if wants_image:
             image_task = asyncio.create_task(
-                generate_chat_image(image_prompt, settings, target_conv_id, aspect_ratio=aspect_ratio)
+                generate_chat_image(
+                    image_prompt,
+                    settings,
+                    target_conv_id,
+                    aspect_ratio=aspect_ratio,
+                    user_id=getattr(snapshot, "owner_id", None),
+                    resources=resources,
+                    credits_charged=int(getattr(settings, "image_request_cost", 0) or 0),
+                )
             )
 
     assembly = engine.assemble(snapshot, settings, model=capabilities[0])

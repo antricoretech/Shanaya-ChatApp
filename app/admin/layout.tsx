@@ -29,7 +29,8 @@ import {
   FileText,
   KeyRound,
   Mail,
-  Cpu
+  Cpu,
+  Camera
 } from 'lucide-react';
 import { adminFetch, AdminUser } from '../../lib/admin-client';
 
@@ -70,6 +71,7 @@ const NAV_GROUPS = [
     title: 'Platform & Operations',
     items: [
       { href: '/admin/ai-providers', label: 'AI Providers Monitor', icon: Cpu },
+      { href: '/admin/image-monitor', label: 'Image & PixVerse', icon: Camera },
       { href: '/admin/email', label: 'Email & Templates', icon: Mail },
       { href: '/admin/seo', label: 'SEO & Metadata', icon: Globe },
       { href: '/admin/legal', label: 'Legal & Policies', icon: FileText },
