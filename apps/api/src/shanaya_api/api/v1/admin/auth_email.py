@@ -815,6 +815,8 @@ async def admin_send_smtp_test(
             template_key="security_alert",
             variables={
                 "display_name": "Admin Verification",
+                "event_title": "SMTP Diagnostic Test",
+                "event_detail": f"SMTP test dispatched successfully via {s.smtp_host}:{s.smtp_port} ({s.smtp_encryption}).",
                 "alert_title": "SMTP Diagnostic Test",
                 "alert_message": f"SMTP test dispatched successfully via {s.smtp_host}:{s.smtp_port} ({s.smtp_encryption}).",
             },
@@ -948,6 +950,8 @@ async def preview_email_template(
         "expiry_minutes": "5",
         "changed_at": utcnow().strftime("%d %b %Y, %H:%M UTC"),
         "new_email": "aarav.new@example.com",
+        "event_title": "Security Notice",
+        "event_detail": "This is a sample security notification preview.",
         "alert_title": "Security Notice",
         "alert_message": "This is a sample security notification preview.",
         **body.variables,
@@ -977,6 +981,8 @@ async def send_test_email_template(
         "expiry_minutes": "5",
         "changed_at": utcnow().strftime("%d %b %Y, %H:%M UTC"),
         "new_email": str(body.recipient),
+        "event_title": "Template Test Email",
+        "event_detail": "This test email was sent from the Shanaya Admin Email Templates manager.",
         "alert_title": "Template Test Email",
         "alert_message": "This test email was sent from the Shanaya Admin Email Templates manager.",
     }
