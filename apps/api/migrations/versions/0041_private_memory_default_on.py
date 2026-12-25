@@ -29,6 +29,7 @@ def upgrade() -> None:
         """
         INSERT INTO user_preferences (
             user_id,
+            release_notifications,
             private_memory_enabled,
             private_memory_consent_at,
             private_memory_consent_version,
@@ -36,6 +37,7 @@ def upgrade() -> None:
         )
         SELECT
             u.id,
+            false,
             true,
             NOW(),
             'default-on-v1',
