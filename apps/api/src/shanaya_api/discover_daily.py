@@ -14,7 +14,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from shanaya_api.core.errors import ApiError
 from shanaya_api.core.settings import Settings
 from shanaya_api.db.models import AppRuntimeSetting, utcnow
-from shanaya_api.discover_feed import load_discover_posts, new_post_id, now_iso, save_discover_posts, upload_dir
+from shanaya_api.discover_feed import (
+    load_discover_posts,
+    new_post_id,
+    now_iso,
+    pick_curated_discover_audio,
+    save_discover_posts,
+    upload_dir,
+)
 from shanaya_api.inference.image_gen import generate_chat_image
 from shanaya_api.runtime_settings import build_effective_settings, decrypt_secret
 
@@ -452,14 +459,16 @@ async def generate_and_save_daily_discover_post(
     title = (custom_title or "").strip()[:90] or scene["title"]
     caption = (custom_caption or "").strip()[:400] or scene["caption"]
     initial_likes = initial_discover_likes(effective) if status == "published" else 0
+    post_id = new_post_id()
+    audio_url, audio_label = pick_curated_discover_audio(title, caption, post_id)
     post = {
-        "id": new_post_id(),
+        "id": post_id,
         "title": title,
         "caption": caption,
         "kind": "photo",
         "media_urls": [f"/api/v1/discover/media/{out_filename}"],
-        "audio_url": None,
-        "audio_label": scene["audio_label"],
+        "audio_url": audio_url,
+        "audio_label": audio_label,
         "chat_prompt": scene["chat_prompt"],
         "likes": initial_likes,
         "status": status,

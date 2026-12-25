@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 const STATIC_OR_EXEMPT_PREFIXES = [
   '/_next/',
   '/api/v1/',
+  '/audio/',
   '/admin',
   '/icon-',
 ];

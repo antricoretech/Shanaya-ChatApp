@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import fcntl
+import hashlib
 import json
 import os
 from contextlib import contextmanager
@@ -215,17 +216,99 @@ def sort_discover_posts_newest_first(posts: list[dict[str, Any]]) -> list[dict[s
     return [item for _, item in indexed]
 
 
+    return sort_discover_posts_newest_first([dict(item) for item in DEFAULT_DISCOVER_POSTS])
+
+
+CURATED_DISCOVER_AUDIO_TRACKS: tuple[dict[str, Any], ...] = (
+    {
+        "url": "/audio/discover/morning_sunlight.mp3",
+        "label": "Sunlit Morning · Chill Keys",
+        "keywords": ("morning", "sunlit", "sunrise", "chai", "tea", "breakfast", "balcony"),
+    },
+    {
+        "url": "/audio/discover/cafe_afternoon.mp3",
+        "label": "South Delhi Café · Jazz Lounge",
+        "keywords": ("cafe", "café", "coffee", "afternoon", "brunch", "hauz khas", "terrace", "butter"),
+    },
+    {
+        "url": "/audio/discover/studio_sketching.mp3",
+        "label": "Delhi Studio · Brushstrokes",
+        "keywords": ("studio", "sketch", "silk", "moodboard", "design", "pottery", "atelier"),
+    },
+    {
+        "url": "/audio/discover/golden_hour.mp3",
+        "label": "Golden Hour · Windowlight",
+        "keywords": ("golden", "sunset", "resort", "pool", "beach", "swim", "sun", "summer", "warm"),
+    },
+    {
+        "url": "/audio/discover/evening_rose.mp3",
+        "label": "Velvet Evening · Soft Jazz",
+        "keywords": ("evening", "candle", "dinner", "rose", "wine", "blush", "satin"),
+    },
+    {
+        "url": "/audio/discover/rainy_window.mp3",
+        "label": "Monsoon Mood · Rain Lo-Fi",
+        "keywords": ("rain", "monsoon", "cozy", "window", "clouds", "drizzle"),
+    },
+    {
+        "url": "/audio/discover/midnight_muse.mp3",
+        "label": "Midnight Muse · Slow R&B",
+        "keywords": ("midnight", "night", "pearl", "velvet", "glam", "city lights", "black"),
+    },
+    {
+        "url": "/audio/discover/after_hours.mp3",
+        "label": "After Hours · Deep Rhodes",
+        "keywords": ("late", "after", "quiet", "dream", "intimate", "moon", "glow"),
+    },
+)
+
+
+def pick_curated_discover_audio(title: str = "", caption: str = "", post_id: str = "") -> tuple[str, str]:
+    """Deterministically match a royalty-free CC0 background track to a Discover post's mood."""
+    haystack = f"{title} {caption}".lower()
+    best_idx = -1
+    best_score = 0
+    for idx, track in enumerate(CURATED_DISCOVER_AUDIO_TRACKS):
+        score = sum(1 for kw in track["keywords"] if kw in haystack)
+        if score > best_score:
+            best_score = score
+            best_idx = idx
+    if best_idx < 0:
+        digest = hashlib.sha256(f"{post_id}:{title}".encode("utf-8")).digest()
+        best_idx = digest[0] % len(CURATED_DISCOVER_AUDIO_TRACKS)
+    chosen = CURATED_DISCOVER_AUDIO_TRACKS[best_idx]
+    return chosen["url"], chosen["label"]
+
+
+def _attach_default_audio(posts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Populate curated CC0 background music on photo/carousel posts that have no custom audio."""
+    for item in posts:
+        if item.get("kind") == "reel":
+            continue
+        if not item.get("audio_url"):
+            url, label = pick_curated_discover_audio(
+                str(item.get("title") or ""),
+                str(item.get("caption") or ""),
+                str(item.get("id") or ""),
+            )
+            item["audio_url"] = url
+            existing_label = str(item.get("audio_label") or "").strip()
+            if not existing_label or existing_label == "Original audio · Shanaya Mehra":
+                item["audio_label"] = label
+    return posts
+
+
 def load_discover_posts(media_root: Path) -> list[dict[str, Any]]:
     path = _store_path(media_root)
     if not path.is_file():
-        return sort_discover_posts_newest_first([dict(item) for item in DEFAULT_DISCOVER_POSTS])
+        return _attach_default_audio(sort_discover_posts_newest_first([dict(item) for item in DEFAULT_DISCOVER_POSTS]))
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(data, list):
-            return sort_discover_posts_newest_first(data)
+            return _attach_default_audio(sort_discover_posts_newest_first(data))
     except Exception:
         pass
-    return sort_discover_posts_newest_first([dict(item) for item in DEFAULT_DISCOVER_POSTS])
+    return _attach_default_audio(sort_discover_posts_newest_first([dict(item) for item in DEFAULT_DISCOVER_POSTS]))
 
 
 def _lock_path(media_root: Path) -> Path:
