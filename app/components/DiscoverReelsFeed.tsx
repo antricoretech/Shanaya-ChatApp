@@ -539,6 +539,7 @@ export function DiscoverReelsFeed({
   const [pendingSaves, setPendingSaves] = useState<Record<string, boolean>>({});
   const feedRef = useRef<HTMLDivElement | null>(null);
   const restoredPositionRef = useRef(false);
+  const loopResetTimerRef = useRef<number | null>(null);
 
   const fetchFeed = useCallback(async () => {
     setLoadError(null);
@@ -622,9 +623,23 @@ export function DiscoverReelsFeed({
     }
   }, [activePost?.id]);
 
+  const canLoop = filtered.length > 1;
+
   const jumpToSlide = (targetIndex: number) => {
     const el = feedRef.current;
     if (!el || filtered.length === 0) return;
+    if (canLoop && targetIndex >= filtered.length) {
+      // Scroll smoothly onto the cloned head slide; onScroll will silently reset scrollTop to 0
+      setActiveSlide(0);
+      el.scrollTo({ top: filtered.length * el.clientHeight, behavior: 'smooth' });
+      return;
+    }
+    if (canLoop && targetIndex < 0) {
+      const last = filtered.length - 1;
+      setActiveSlide(last);
+      el.scrollTo({ top: last * el.clientHeight, behavior: 'smooth' });
+      return;
+    }
     const clamped = Math.max(0, Math.min(filtered.length - 1, targetIndex));
     setActiveSlide(clamped);
     el.scrollTo({ top: clamped * el.clientHeight, behavior: 'smooth' });
@@ -792,7 +807,26 @@ export function DiscoverReelsFeed({
             onScroll={(e) => {
               const el = e.currentTarget;
               if (el.clientHeight > 0) {
-                setActiveSlide(Math.round(el.scrollTop / el.clientHeight));
+                const rawSlide = Math.round(el.scrollTop / el.clientHeight);
+                const normalized =
+                  canLoop && rawSlide >= filtered.length
+                    ? 0
+                    : Math.max(0, Math.min(Math.max(0, filtered.length - 1), rawSlide));
+                setActiveSlide(normalized);
+                if (loopResetTimerRef.current !== null) {
+                  window.clearTimeout(loopResetTimerRef.current);
+                  loopResetTimerRef.current = null;
+                }
+                if (canLoop && rawSlide >= filtered.length) {
+                  loopResetTimerRef.current = window.setTimeout(() => {
+                    const current = feedRef.current;
+                    if (!current || current.clientHeight <= 0) return;
+                    if (Math.round(current.scrollTop / current.clientHeight) >= filtered.length) {
+                      current.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                      setActiveSlide(0);
+                    }
+                  }, 180);
+                }
               }
             }}
             className="no-scrollbar touch-pan-y h-[calc(100dvh-13.5rem)] min-h-[440px] max-h-[760px] w-full max-w-[430px] snap-y snap-mandatory space-y-4 overflow-y-auto rounded-[24px] md:h-[calc(100dvh-12rem)]"
@@ -815,20 +849,36 @@ export function DiscoverReelsFeed({
                 </button>
               </div>
             ) : filtered.length > 0 ? (
-              filtered.map((post, idx) => (
-                <DiscoverCard
-                  key={post.id}
-                  post={post}
-                  isActive={idx === activeSlide}
-                  isAdjacent={Math.abs(idx - activeSlide) <= 1}
-                  muted={muted}
-                  onToggleMute={() => setMuted((m) => !m)}
-                  onLike={() => void handleLike(post)}
-                  onSave={() => void handleSave(post)}
-                  pendingLike={Boolean(pendingLikes[post.id])}
-                  pendingSave={Boolean(pendingSaves[post.id])}
-                />
-              ))
+              <>
+                {filtered.map((post, idx) => (
+                  <DiscoverCard
+                    key={post.id}
+                    post={post}
+                    isActive={idx === activeSlide}
+                    isAdjacent={Math.abs(idx - activeSlide) <= 1}
+                    muted={muted}
+                    onToggleMute={() => setMuted((m) => !m)}
+                    onLike={() => void handleLike(post)}
+                    onSave={() => void handleSave(post)}
+                    pendingLike={Boolean(pendingLikes[post.id])}
+                    pendingSave={Boolean(pendingSaves[post.id])}
+                  />
+                ))}
+                {canLoop && (
+                  <DiscoverCard
+                    key={`loop-head-${filtered[0].id}`}
+                    post={filtered[0]}
+                    isActive={activeSlide === 0}
+                    isAdjacent={activeSlide === filtered.length - 1 || activeSlide === 0}
+                    muted={muted}
+                    onToggleMute={() => setMuted((m) => !m)}
+                    onLike={() => void handleLike(filtered[0])}
+                    onSave={() => void handleSave(filtered[0])}
+                    pendingLike={Boolean(pendingLikes[filtered[0].id])}
+                    pendingSave={Boolean(pendingSaves[filtered[0].id])}
+                  />
+                )}
+              </>
             ) : (
               <div className="flex h-full flex-col items-center justify-center rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
                 <p className="text-sm text-[var(--muted)]">
@@ -854,18 +904,16 @@ export function DiscoverReelsFeed({
               <button
                 type="button"
                 aria-label="Previous post"
-                disabled={activeSlide <= 0}
                 onClick={() => scrollByStep(-1)}
-                className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-sm transition hover:border-[var(--accent)] disabled:opacity-30"
+                className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-sm transition hover:border-[var(--accent)]"
               >
                 <ChevronUp size={18} />
               </button>
               <button
                 type="button"
                 aria-label="Next post"
-                disabled={activeSlide >= filtered.length - 1}
                 onClick={() => scrollByStep(1)}
-                className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-sm transition hover:border-[var(--accent)] disabled:opacity-30"
+                className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-sm transition hover:border-[var(--accent)]"
               >
                 <ChevronDown size={18} />
               </button>
