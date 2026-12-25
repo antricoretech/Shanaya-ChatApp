@@ -55,6 +55,13 @@ interface DiscoverPost {
   created_at: string;
 }
 
+function toAdminDiscoverMediaUrl(url?: string | null): string | undefined {
+  if (!url) return undefined;
+  return url.startsWith('/api/v1/discover/media/')
+    ? url.replace('/api/v1/discover/media/', '/api/v1/admin/discover/media/')
+    : url;
+}
+
 export default function AdminDiscoverPage() {
   const [releases, setReleases] = useState<ReleaseItem[]>([]);
   const [posts, setPosts] = useState<DiscoverPost[]>([]);
@@ -650,7 +657,10 @@ export default function AdminDiscoverPage() {
                   posts.map((p) => {
                     const isPub = p.status === 'published';
                     const KindIcon = p.kind === 'reel' ? Film : p.kind === 'carousel' ? Images : ImageIcon;
-                    const thumb = p.media_urls?.[0];
+                    const thumb = toAdminDiscoverMediaUrl(
+                      p.kind === 'reel' ? (p.poster_url || p.media_urls?.[0]) : p.media_urls?.[0]
+                    );
+                    const isVideoThumb = p.kind === 'reel' && !p.poster_url && Boolean(thumb);
                     return (
                       <tr key={p.id} className="hover:bg-white/5 transition-colors">
                         <td className="p-4">
@@ -662,12 +672,32 @@ export default function AdminDiscoverPage() {
                               title="Click to preview"
                               className="group relative shrink-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-champagne/60 cursor-pointer"
                             >
-                              {thumb && p.kind !== 'reel' ? (
-                                <img
-                                  src={thumb}
-                                  alt={p.title}
-                                  className="h-12 w-9 rounded-lg object-cover border border-white/10 group-hover:border-champagne/60 transition-colors"
-                                />
+                              {isVideoThumb && thumb ? (
+                                <div className="relative h-12 w-9 overflow-hidden rounded-lg border border-white/10 group-hover:border-champagne/60 transition-colors bg-[#130f1a]">
+                                  <video
+                                    src={`${thumb}#t=0.1`}
+                                    muted
+                                    playsInline
+                                    preload="metadata"
+                                    className="h-full w-full object-cover"
+                                  />
+                                  <span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 p-0.5 text-blush">
+                                    <Film size={9} />
+                                  </span>
+                                </div>
+                              ) : thumb ? (
+                                <div className="relative h-12 w-9 overflow-hidden rounded-lg border border-white/10 group-hover:border-champagne/60 transition-colors bg-[#130f1a]">
+                                  <img
+                                    src={thumb}
+                                    alt={p.title}
+                                    className="h-full w-full object-cover"
+                                  />
+                                  {p.kind === 'reel' && (
+                                    <span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 p-0.5 text-blush">
+                                      <Film size={9} />
+                                    </span>
+                                  )}
+                                </div>
                               ) : (
                                 <div className="grid h-12 w-9 place-items-center rounded-lg bg-[#130f1a] border border-white/10 text-blush group-hover:border-champagne/60 transition-colors">
                                   <KindIcon size={16} />
@@ -1079,15 +1109,15 @@ export default function AdminDiscoverPage() {
             <div className="aspect-[9/14] max-h-[60vh] w-full bg-black relative">
               {previewPost.kind === 'reel' ? (
                 <video
-                  src={previewPost.media_urls?.[0]}
-                  poster={previewPost.poster_url || undefined}
+                  src={toAdminDiscoverMediaUrl(previewPost.media_urls?.[0])}
+                  poster={toAdminDiscoverMediaUrl(previewPost.poster_url)}
                   controls
                   playsInline
                   className="h-full w-full object-cover"
                 />
               ) : (
                 <img
-                  src={previewPost.media_urls?.[0]}
+                  src={toAdminDiscoverMediaUrl(previewPost.media_urls?.[0])}
                   alt={previewPost.alt_text || previewPost.title}
                   className="h-full w-full object-cover"
                 />

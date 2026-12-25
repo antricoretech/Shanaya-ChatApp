@@ -24,12 +24,12 @@ async function fetchLaunchStatus(): Promise<LaunchStatusPayload | null> {
 export async function generateMetadata(): Promise<Metadata> {
   const status = await fetchLaunchStatus();
   if (status && !status.publicAvailable) {
-    const title = status.headline || 'Going Live Today at 6:00 PM IST';
+    const title = status.headline || status.launchTimeLabel || 'Going Live Today';
     const description =
       status.subtitle ||
       "Shanaya Mehra's private world is launching soon. Step inside for late-night Hinglish chat, exclusive Moments, and luxury resort lookbooks.";
     return {
-      title: 'Going Live Today at 6:00 PM IST',
+      title: status.launchTimeLabel || 'Going Live Today',
       description,
       openGraph: {
         title: `${title} | Shanaya`,

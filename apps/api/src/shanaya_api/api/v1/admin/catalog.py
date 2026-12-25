@@ -9,11 +9,12 @@ from datetime import datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Body, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import case, delete, func, select
 
+from shanaya_api.api.v1.catalog import _get_or_create_webp_thumb
 from shanaya_api.auth.admin_security import AdminIdentity, log_admin_action, require_admin
 from shanaya_api.core.errors import ApiError
 from shanaya_api.db.models import (CatalogMedia, DiscoverUserInteraction, MomentCollection,
@@ -1654,3 +1655,32 @@ async def delete_admin_discover_post(post_id: str, request: Request, admin: Admi
     async with request.app.state.resources.sessions() as db, db.begin():
         await log_admin_action(db, admin, "discover_post_delete", "discover_post", post_id, {}, request)
     return {"status": "deleted", "id": post_id}
+
+
+@router.get("/discover/media/{filename}")
+async def preview_admin_discover_media_file(
+    filename: str,
+    request: Request,
+    variant: str = Query(default="full", pattern="^(preview|full)$"),
+    admin: AdminIdentity = Depends(require_admin("discover:read")),
+):
+    """Serve any Discover media file (including draft/scheduled/archived) to authenticated admins, bypassing public prelaunch gate."""
+    safe_name = Path(filename).name
+    if safe_name != filename:
+        raise ApiError(400, "invalid_filename", "Invalid filename.")
+    media_root = request.app.state.settings.media_storage_dir.resolve()
+    root = upload_dir(media_root).resolve()
+    target = (root / safe_name).resolve()
+    if root not in target.parents or not target.is_file():
+        raise ApiError(404, "not_found", "Discover media file not found.")
+    if variant == "preview":
+        target = _get_or_create_webp_thumb(media_root, f"discover_{Path(safe_name).stem}", target)
+    guessed, _ = mimetypes.guess_type(target.name)
+    return FileResponse(
+        target,
+        media_type=guessed or "application/octet-stream",
+        headers={
+            "Cache-Control": "private, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

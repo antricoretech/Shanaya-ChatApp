@@ -114,7 +114,10 @@ export function LaunchExperience({
           router.replace(dest);
           // Fallback hard navigation if App Router transition is delayed
           setTimeout(() => {
-            if (typeof window !== 'undefined' && window.location.pathname === '/launch') {
+            if (
+              typeof window !== 'undefined' &&
+              (window.location.pathname === '/launch' || window.location.pathname === '/')
+            ) {
               window.location.assign(dest);
             }
           }, 1200);

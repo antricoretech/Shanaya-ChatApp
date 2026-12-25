@@ -315,3 +315,54 @@ def test_launch_image_upload_optimization_and_validation(launch_client):
     rem = client.delete("/v1/admin/launch/image")
     assert rem.status_code == 200
     assert rem.json()["draft"]["image_storage_key"] is None
+
+
+def test_admin_discover_media_preview_bypasses_prelaunch_gate(launch_client):
+    from shanaya_api.discover_feed import upload_dir
+
+    client, _, _, media_dir, _ = launch_client
+
+    # Enable and publish launch gate so publicAvailable == False
+    draft_res = client.put(
+        "/v1/admin/launch/draft",
+        json={
+            "enabled": True,
+            "launch_date": "2026-12-25",
+            "launch_time": "18:00",
+            "display_timezone": "Asia/Kolkata",
+            "headline": "Coming soon",
+            "subtitle": "",
+            "secondary_text": "",
+            "countdown_enabled": True,
+            "automatic_launch_enabled": True,
+            "automatic_redirect_enabled": True,
+            "text_alignment": "center",
+            "overlay_opacity": 0.45,
+            "focal_point_x": 50,
+            "focal_point_y": 50,
+        },
+    )
+    assert draft_res.status_code == 200
+    pub_res = client.post("/v1/admin/launch/publish", json={"confirm_disable_prelaunch": False})
+    assert pub_res.status_code == 200
+    assert pub_res.json()["public_available"] is False
+
+    # Place a discover media file on disk (simulating photo or reel upload)
+    dest_dir = upload_dir(media_dir)
+    sample_bytes = _make_image_bytes("JPEG", (64, 64))
+    (dest_dir / "sample_preview.jpg").write_bytes(sample_bytes)
+
+    # Public discover media route remains gated during prelaunch
+    public_res = client.get("/v1/discover/media/sample_preview.jpg")
+    assert public_res.status_code == 503
+    assert public_res.json()["error"]["code"] == "prelaunch_gated"
+
+    # Admin discover media route bypasses prelaunch gate for authenticated admins
+    admin_res = client.get("/v1/admin/discover/media/sample_preview.jpg")
+    assert admin_res.status_code == 200
+    assert admin_res.content == sample_bytes
+
+    # Preview variant also works
+    thumb_res = client.get("/v1/admin/discover/media/sample_preview.jpg?variant=preview")
+    assert thumb_res.status_code == 200
+    assert thumb_res.headers["content-type"] == "image/webp"
