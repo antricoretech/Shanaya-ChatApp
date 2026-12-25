@@ -21,6 +21,7 @@ import { ThemeProvider } from '../lib/theme-context';
 import { AppShell } from './components/AppShell';
 import { ThemeBootstrap } from './components/ThemeBootstrap';
 import { GoogleAnalytics } from './components/GoogleAnalytics';
+import { MetaPixel } from './components/MetaPixel';
 import { fetchSeoConfig, getSiteUrl } from '../lib/seo';
 
 export const viewport: Viewport = {
@@ -176,6 +177,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <GoogleAnalytics />
+        <MetaPixel />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
