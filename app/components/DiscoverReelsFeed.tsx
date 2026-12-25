@@ -374,7 +374,7 @@ function DiscoverCard({
               }`}
             >
               <Heart size={19} fill={post.liked ? 'currentColor' : 'none'} />
-              <span>{post.likes}</span>
+              {post.likes > 0 && <span>{post.likes}</span>}
             </button>
 
             <button
