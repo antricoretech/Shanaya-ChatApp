@@ -14,6 +14,7 @@ _BYPASS_PREFIXES = (
     "/v1/admin",
     "/v1/public/launch-status",
     "/v1/public/launch-media",
+    "/v1/promotions/media",
     "/v1/seo",
 )
 
