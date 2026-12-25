@@ -12,15 +12,28 @@ declare global {
   }
 }
 
-const DEFAULT_META_PIXEL_ID = '2313814255845357';
+const DEFAULT_META_PIXEL_IDS = '2313814255845357,4736619909885611';
 
-function MetaPixelRouteTracker({ pixelId }: { pixelId: string }) {
+function parsePixelIds(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of raw.split(',')) {
+    const id = part.trim();
+    if (/^\d+$/.test(id) && !seen.has(id)) {
+      seen.add(id);
+      out.push(id);
+    }
+  }
+  return out;
+}
+
+function MetaPixelRouteTracker({ pixelIdsKey }: { pixelIdsKey: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const initializedRef = useRef(false);
 
   useEffect(() => {
-    if (!pathname || isAdminRoute(pathname)) return;
+    if (!pathname || isAdminRoute(pathname) || !pixelIdsKey) return;
     // Skip first mount because the bootstrap script fires the initial PageView
     if (!initializedRef.current) {
       initializedRef.current = true;
@@ -29,18 +42,24 @@ function MetaPixelRouteTracker({ pixelId }: { pixelId: string }) {
     if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
       window.fbq('track', 'PageView');
     }
-  }, [pathname, searchParams, pixelId]);
+  }, [pathname, searchParams, pixelIdsKey]);
 
   return null;
 }
 
 export function MetaPixel() {
   const pathname = usePathname();
-  const pixelId = (process.env.NEXT_PUBLIC_META_PIXEL_ID || DEFAULT_META_PIXEL_ID).trim();
+  const rawIds =
+    process.env.NEXT_PUBLIC_META_PIXEL_IDS ||
+    process.env.NEXT_PUBLIC_META_PIXEL_ID ||
+    DEFAULT_META_PIXEL_IDS;
+  const pixelIds = parsePixelIds(rawIds);
 
-  if (!pixelId || !/^\d+$/.test(pixelId) || isAdminRoute(pathname)) {
+  if (pixelIds.length === 0 || isAdminRoute(pathname)) {
     return null;
   }
+
+  const initCalls = pixelIds.map((id) => `fbq('init', '${id}');`).join('\n            ');
 
   return (
     <>
@@ -57,22 +76,25 @@ export function MetaPixel() {
             t.src=v;s=b.getElementsByTagName(e)[0];
             s.parentNode.insertBefore(t,s)}(window, document,'script',
             'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '${pixelId}');
+            ${initCalls}
             fbq('track', 'PageView');
           `,
         }}
       />
       <noscript>
-        <img
-          height="1"
-          width="1"
-          style={{ display: 'none' }}
-          src={`https://www.facebook.com/tr?id=${pixelId}&ev=PageView&noscript=1`}
-          alt=""
-        />
+        {pixelIds.map((id) => (
+          <img
+            key={id}
+            height="1"
+            width="1"
+            style={{ display: 'none' }}
+            src={`https://www.facebook.com/tr?id=${id}&ev=PageView&noscript=1`}
+            alt=""
+          />
+        ))}
       </noscript>
       <Suspense fallback={null}>
-        <MetaPixelRouteTracker pixelId={pixelId} />
+        <MetaPixelRouteTracker pixelIdsKey={pixelIds.join(',')} />
       </Suspense>
     </>
   );
