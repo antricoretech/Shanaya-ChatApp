@@ -294,8 +294,8 @@ class Settings(BaseSettings):
                 except ValueError:
                     raise ValueError("Task 002 requires loopback service hosts") from None
         if self.environment == Environment.PRODUCTION:
-            if self.billing_simulator_enabled or self.private_memory_enabled or self.private_memory_privacy_gate_approved:
-                raise ValueError("Local billing and private memory gates must never be enabled in production")
+            if self.billing_simulator_enabled:
+                raise ValueError("Local billing simulator must never be enabled in production")
             if not self.public_origin.startswith("https://") or any(not origin.startswith("https://") for origin in self.cors_origins):
                 raise ValueError("Production requires HTTPS origins")
             if (not self.smtp_start_tls and self.smtp_encryption not in {"ssl", "starttls"}) or self.smtp_sender.endswith(".local"):

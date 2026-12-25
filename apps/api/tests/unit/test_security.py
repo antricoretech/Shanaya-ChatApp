@@ -70,6 +70,22 @@ def test_private_memory_requires_owner_gate_and_separate_valid_key(settings):
     with pytest.raises(ValidationError, match="must be a Fernet key"):
         type(settings)(**{**base, 'private_memory_enabled': False,
             'memory_encryption_key': SecretStr('not-a-valid-fernet-key')})
+    # Production allows private_memory_enabled with privacy gate + Fernet key, while still blocking billing_simulator
+    prod_ok = type(settings)(**{
+        **base,
+        'environment': 'production',
+        'public_origin': 'https://shanaya.quietchat.in',
+        'cors_origins': ['https://shanaya.quietchat.in'],
+        'smtp_encryption': 'starttls',
+        'smtp_sender': 'noreply@shanaya.quietchat.in',
+        'private_memory_enabled': True,
+        'private_memory_privacy_gate_approved': True,
+        'memory_encryption_key': SecretStr(Fernet.generate_key().decode()),
+        'billing_simulator_enabled': False,
+    })
+    assert prod_ok.private_memory_enabled is True
+    with pytest.raises(ValidationError, match="Local billing simulator"):
+        type(settings)(**{**prod_ok.model_dump(), 'billing_simulator_enabled': True})
 
 
 def test_semantic_memory_is_off_by_default_and_requires_gates(settings):
