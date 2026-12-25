@@ -179,7 +179,7 @@ async def register(body: RegisterInput, request: Request, identity=Depends(csrf_
             email=pending.email,
             expires_in_seconds=int(settings.otp_expiry_seconds),
             resend_cooldown_seconds=int(settings.otp_resend_cooldown_seconds),
-            message="We sent a 6-digit verification code to your email.",
+            message="We sent a 6-digit verification code to your email. Please check your inbox and spam/junk folder.",
         )
 
 
@@ -400,7 +400,7 @@ async def register_resend_otp(body: EmailInput, request: Request, identity=Depen
             email=pending.email,
             expires_in_seconds=int(settings.otp_expiry_seconds),
             resend_cooldown_seconds=int(settings.otp_resend_cooldown_seconds),
-            message="A new 6-digit verification code has been sent.",
+            message="A new 6-digit verification code has been sent. Please check your inbox and spam/junk folder.",
         )
 
 
@@ -485,7 +485,7 @@ async def register_change_email(body: RegisterChangeEmailInput, request: Request
             email=pending.email,
             expires_in_seconds=int(settings.otp_expiry_seconds),
             resend_cooldown_seconds=int(settings.otp_resend_cooldown_seconds),
-            message="Updated email and sent a new 6-digit verification code.",
+            message="Updated email and sent a new 6-digit verification code. Please check your inbox and spam/junk folder.",
         )
 
 

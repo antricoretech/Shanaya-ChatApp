@@ -649,6 +649,9 @@ export function AuthForm({ screen }: { screen: AuthScreen }) {
                     <p className="mt-0.5 text-[var(--muted)]">
                       Sent to <strong className="text-[var(--text)]">{email}</strong> (expires in 5 min)
                     </p>
+                    <p className="mt-1 text-[11px] text-[var(--muted)]">
+                      If you don&apos;t see it in your inbox, please check your spam or junk folder.
+                    </p>
                   </div>
                   {screen === 'register' && (
                     <button
