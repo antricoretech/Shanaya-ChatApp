@@ -84,7 +84,7 @@ export default function AdminCreditsPage() {
   const [cpTitle, setCpTitle] = useState('');
   const [cpDesc, setCpDesc] = useState('');
   const [cpPrice, setCpPrice] = useState(25);
-  const [cpRequiredPlan, setCpRequiredPlan] = useState<'Free' | 'Premium' | 'Premium Plus'>('Free');
+  const [cpRequiredPlan, setCpRequiredPlan] = useState<'Free' | 'Shanaya Plus' | 'Premium' | 'Premium Plus'>('Free');
   const [cpActive, setCpActive] = useState(true);
 
   // Subscription plans
@@ -645,20 +645,34 @@ export default function AdminCreditsPage() {
                 </button>
               )}
             </div>
-            <input required placeholder="Content Pack Title" value={cpTitle} onChange={(e) => setCpTitle(e.target.value)} className="rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory" />
-            <input placeholder="Description" value={cpDesc} onChange={(e) => setCpDesc(e.target.value)} className="rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory sm:col-span-2" />
+            <div className="sm:col-span-4">
+              <label className="block text-[11px] text-lavender mb-1">Content Pack Title</label>
+              <input required placeholder="e.g. Rose Whispers" value={cpTitle} onChange={(e) => setCpTitle(e.target.value)} className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] text-lavender mb-1">Description</label>
+              <input placeholder="Short description of this collection" value={cpDesc} onChange={(e) => setCpDesc(e.target.value)} className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory" />
+            </div>
             <div>
+              <label className="block text-[11px] text-lavender mb-1">Credit Price (Credits)</label>
               <input type="number" min={0} required placeholder="Credits" value={cpPrice} onChange={(e) => setCpPrice(Number(e.target.value))} className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory" />
             </div>
-            <select
-              value={cpRequiredPlan}
-              onChange={(e) => setCpRequiredPlan(e.target.value as 'Free' | 'Premium' | 'Premium Plus')}
-              className="rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory"
-            >
-              <option value="Free">Plan: Free</option>
-              <option value="Premium">Plan: Premium</option>
-              <option value="Premium Plus">Plan: Premium Plus</option>
-            </select>
+            <div>
+              <label className="block text-[11px] text-lavender mb-1">Tier Badge (Display)</label>
+              <select
+                value={cpRequiredPlan}
+                onChange={(e) => setCpRequiredPlan(e.target.value as 'Free' | 'Shanaya Plus' | 'Premium' | 'Premium Plus')}
+                className="w-full rounded-xl bg-[#130f1a] border border-white/10 px-3 py-2 text-xs text-ivory"
+              >
+                <option value="Free">Free</option>
+                <option value="Shanaya Plus">Shanaya Plus</option>
+                <option value="Premium">Premium</option>
+                <option value="Premium Plus">Premium Plus</option>
+              </select>
+            </div>
+            <p className="sm:col-span-4 text-[11px] text-lavender/80">
+              Any user with wallet credits can unlock active Content Packs; Tier Badge indicates the suggested collection tier.
+            </p>
             <label className="flex items-center gap-2 text-xs text-ivory">
               <input type="checkbox" checked={cpActive} onChange={(e) => setCpActive(e.target.checked)} />
               Active
