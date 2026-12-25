@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { LaunchExperience, type LaunchStatusPayload } from '../components/launch/LaunchExperience';
 
@@ -40,6 +41,29 @@ async function fetchLaunchStatus(): Promise<LaunchStatusPayload> {
     // Fallback if backend is restarting
   }
   return FALLBACK_STATUS;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const status = await fetchLaunchStatus();
+  const title = status.headline || 'Going Live Today at 6:00 PM IST';
+  const description =
+    status.subtitle ||
+    "Shanaya Mehra's private world is launching soon. Step inside for late-night Hinglish chat, exclusive Moments, and luxury resort lookbooks.";
+  return {
+    title: 'Going Live Today at 6:00 PM IST',
+    description,
+    openGraph: {
+      title: `${title} | Shanaya`,
+      description,
+      images: status.imageUrl ? [{ url: status.imageUrl }] : undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} | Shanaya`,
+      description,
+      images: status.imageUrl ? [status.imageUrl] : undefined,
+    },
+  };
 }
 
 export default async function LaunchPage({

@@ -29,7 +29,7 @@ export interface SeoConfig {
 export const DEFAULT_SEO_BY_ROUTE: Record<string, SeoConfig> = {
   global: {
     route_key: 'global',
-    meta_title: 'Shanaya — Your Private World',
+    meta_title: 'Shanaya Mehra — Private World, Hinglish Chat & Resort Lookbooks',
     meta_description:
       'Meet Shanaya Mehra, a 22-year-old luxury bikini and resort wear designer based in Delhi, showcasing high-end aquatic fashion, natural Hinglish conversations, exclusive Moments, and Discover reels.',
     keywords: [
@@ -42,7 +42,7 @@ export const DEFAULT_SEO_BY_ROUTE: Record<string, SeoConfig> = {
       'exclusive moments',
       'private world',
     ],
-    og_title: 'Shanaya — Your Private World',
+    og_title: 'Shanaya Mehra — Private World, Hinglish Chat & Resort Lookbooks',
     og_description:
       'A safe space to unwind with a playful spark. Personal conversations, exclusive Moments, and curated Discover reels with Shanaya Mehra.',
     og_image_url: '/shanaya-portrait.jpg',
@@ -67,7 +67,7 @@ export const DEFAULT_SEO_BY_ROUTE: Record<string, SeoConfig> = {
   },
   home: {
     route_key: 'home',
-    meta_title: 'Home — Unwind with Shanaya Mehra',
+    meta_title: 'Step Inside Her Private World',
     meta_description:
       "Step into Shanaya Mehra's private world from Delhi. Explore high-end aquatic fashion, luxury bikini & resort wear moodboards, natural Hinglish conversations, and exclusive Moments.",
     keywords: [
@@ -78,7 +78,7 @@ export const DEFAULT_SEO_BY_ROUTE: Record<string, SeoConfig> = {
       'aquatic fashion',
       'Hinglish conversation',
     ],
-    og_title: 'Shanaya Mehra — Your Safe Space to Unwind',
+    og_title: 'Step Inside Her Private World | Shanaya',
     og_description:
       "Calm, grounded, and playfully teasing. Explore Shanaya's private conversations, featured Moments, and upcoming releases.",
     og_image_url: '/shanaya-portrait.jpg',
@@ -119,7 +119,7 @@ export const DEFAULT_SEO_BY_ROUTE: Record<string, SeoConfig> = {
   },
   chat: {
     route_key: 'chat',
-    meta_title: 'Chat with Shanaya — Late-Night Hinglish & Multilingual Conversations',
+    meta_title: 'Late-Night Hinglish Chat & Candid Selfies',
     meta_description:
       'Start a private one-on-one conversation with Shanaya Mehra. Enjoy thoughtful late-night talks, playful teasing, mood-matched styles, and candid selfies in 15+ languages.',
     keywords: [
@@ -130,7 +130,7 @@ export const DEFAULT_SEO_BY_ROUTE: Record<string, SeoConfig> = {
       'multilingual chat',
       'Delhi designer',
     ],
-    og_title: 'Talk to Shanaya — Private One-on-One Chat',
+    og_title: 'Late-Night Hinglish Chat & Candid Selfies | Shanaya',
     og_description:
       'Take a breath and relax your shoulders. Start a private conversation with Shanaya in English, Hinglish, Hindi, Gujarati, Marathi, Punjabi, and more.',
     og_image_url: '/shanaya-portrait.jpg',
@@ -166,7 +166,7 @@ export const DEFAULT_SEO_BY_ROUTE: Record<string, SeoConfig> = {
   },
   discover: {
     route_key: 'discover',
-    meta_title: 'Discover Reels, Photos & Upcoming Releases',
+    meta_title: 'Reels, Swimwear Stories & Drops',
     meta_description:
       "Swipe through Shanaya's full-screen vertical Reels, luxury resort-wear photo drops, ambient audio moments, and the upcoming release calendar.",
     keywords: [
@@ -177,7 +177,7 @@ export const DEFAULT_SEO_BY_ROUTE: Record<string, SeoConfig> = {
       'release calendar',
       'ambient audio',
     ],
-    og_title: "Discover — Shanaya's Reels & Photo Feed",
+    og_title: 'Reels, Swimwear Stories & Drops | Shanaya',
     og_description:
       'Swipe through vertical reels, candid photo stories, and upcoming collection drops from Shanaya Mehra.',
     og_image_url: '/shanaya-portrait.jpg',
@@ -206,7 +206,7 @@ export const DEFAULT_SEO_BY_ROUTE: Record<string, SeoConfig> = {
   },
   moments: {
     route_key: 'moments',
-    meta_title: 'Exclusive Moments — Curated Photo & Video Collections',
+    meta_title: 'Exclusive Moments & Private Vault',
     meta_description:
       "Browse and unlock Shanaya's exclusive photo sets and video diaries. Filter by photos, videos, favorites, or unlocked keepsakes with monthly membership credits.",
     keywords: [
@@ -216,7 +216,7 @@ export const DEFAULT_SEO_BY_ROUTE: Record<string, SeoConfig> = {
       'curated gallery',
       'keepsake vault',
     ],
-    og_title: "Exclusive Moments — Shanaya's Private Gallery",
+    og_title: 'Exclusive Moments & Private Vault | Shanaya',
     og_description: "Unlock high-resolution photo stories and video diaries from Shanaya's personal collection.",
     og_image_url: '/shanaya-portrait.jpg',
     canonical_path: '/moments',
@@ -245,11 +245,11 @@ export const DEFAULT_SEO_BY_ROUTE: Record<string, SeoConfig> = {
   },
   membership: {
     route_key: 'membership',
-    meta_title: 'Membership Plans — Free, Plus & VIP Access',
+    meta_title: 'VIP & Plus Membership — Unlock More',
     meta_description:
       'Compare Shanaya Free, Plus, and VIP membership plans. Unlock monthly photo and video credits, priority chat access, and exclusive scheduled drops.',
     keywords: ['Shanaya membership', 'Shanaya VIP', 'Plus plan', 'photo credits', 'video unlocks'],
-    og_title: 'Shanaya Membership — Choose Your Experience',
+    og_title: 'VIP & Plus Membership — Unlock More | Shanaya',
     og_description:
       'Explore Free, Plus, and VIP plans for monthly Moments unlocks, priority conversations, and early access to new releases.',
     og_image_url: '/shanaya-portrait.jpg',

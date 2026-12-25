@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Credits & Wallet — Shanaya',
+  title: 'Credits & Wallet',
   description:
     'Manage your Shanaya credit balance, non-expiring credit packs, content packs, and transaction history.',
   keywords: ['Shanaya credits', 'Shanaya wallet', 'credit packs', 'exclusive Moments', 'Shanaya Mehra'],
   alternates: { canonical: '/credits' },
   openGraph: {
-    title: 'Credits & Wallet — Shanaya',
+    title: 'Credits & Wallet | Shanaya',
     description:
       'Manage your Shanaya credit balance, non-expiring credit packs, content packs, and transaction history.',
     url: '/credits',
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Credits & Wallet — Shanaya',
+    title: 'Credits & Wallet | Shanaya',
     description:
       'Manage your Shanaya credit balance, non-expiring credit packs, and exclusive Moments.',
   },
