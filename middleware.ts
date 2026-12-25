@@ -26,6 +26,21 @@ function isSafeRelativePath(target: string | null): string | null {
   return target;
 }
 
+function buildPublicUrl(pathAndQuery: string, request: NextRequest): URL {
+  const configuredOrigin = process.env.SHANAYA_PUBLIC_ORIGIN?.trim();
+  if (configuredOrigin) {
+    return new URL(pathAndQuery, configuredOrigin);
+  }
+  const forwardedHost = request.headers.get('x-forwarded-host');
+  const forwardedProto = request.headers.get('x-forwarded-proto');
+  if (forwardedHost) {
+    const proto = (forwardedProto || 'https').split(',')[0].trim();
+    const host = forwardedHost.split(',')[0].trim();
+    return new URL(pathAndQuery, `${proto}://${host}`);
+  }
+  return new URL(pathAndQuery, request.nextUrl.origin);
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
@@ -55,31 +70,24 @@ export async function middleware(request: NextRequest) {
       }
     }
   } catch {
-    // If API is unreachable, do not lock out existing app unless explicitly gated
     publicAvailable = true;
   }
 
   if (!publicAvailable) {
-    if (pathname === '/') {
-      const res = NextResponse.rewrite(new URL('/launch', request.url));
-      res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
-      return res;
-    }
-    if (pathname === '/launch') {
+    if (pathname === '/' || pathname === '/launch') {
       const res = NextResponse.next();
       res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
       return res;
     }
     const intended = pathname + (search || '');
-    const targetUrl = new URL(`/?next=${encodeURIComponent(intended)}`, request.url);
-    const res = NextResponse.redirect(targetUrl, 307);
+    const res = NextResponse.redirect(buildPublicUrl(`/?next=${encodeURIComponent(intended)}`, request), 307);
     res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     return res;
   }
 
   if (pathname === '/launch') {
     const nextDest = isSafeRelativePath(request.nextUrl.searchParams.get('next')) || '/home';
-    const res = NextResponse.redirect(new URL(nextDest, request.url), 307);
+    const res = NextResponse.redirect(buildPublicUrl(nextDest, request), 307);
     res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     return res;
   }
