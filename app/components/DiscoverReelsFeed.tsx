@@ -607,12 +607,14 @@ export function DiscoverReelsFeed({
     }
   }, [posts, initialPostId]);
 
+  const hasReels = useMemo(() => posts.some((p) => p.kind === 'reel'), [posts]);
+
   const filtered = useMemo(() => {
     if (filter === 'all') return posts;
-    if (filter === 'reel') return posts.filter((p) => p.kind === 'reel');
+    if (filter === 'reel') return hasReels ? posts.filter((p) => p.kind === 'reel') : posts;
     if (filter === 'saved') return posts.filter((p) => Boolean(p.saved));
     return posts.filter((p) => p.kind === 'photo' || p.kind === 'carousel');
-  }, [filter, posts]);
+  }, [filter, hasReels, posts]);
 
   const activePost = filtered[Math.min(activeSlide, Math.max(0, filtered.length - 1))] ?? null;
   const savedPosts = useMemo(() => posts.filter((p) => Boolean(p.saved)), [posts]);
@@ -763,7 +765,7 @@ export function DiscoverReelsFeed({
         >
           {([
             ['all', 'All'],
-            ['reel', 'Reels'],
+            ...(hasReels ? ([['reel', 'Reels']] as const) : []),
             ['photo', 'Photos'],
             ['saved', `Saved${savedPosts.length ? ` (${savedPosts.length})` : ''}`],
           ] as const).map(([key, label]) => (
