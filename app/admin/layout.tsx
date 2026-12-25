@@ -32,7 +32,8 @@ import {
   Mail,
   Cpu,
   Camera,
-  Brain
+  Brain,
+  Rocket
 } from 'lucide-react';
 import { adminFetch, AdminUser } from '../../lib/admin-client';
 
@@ -41,6 +42,7 @@ const NAV_GROUPS = [
     title: 'Overview',
     items: [
       { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+      { href: '/admin/launch-management', label: 'Launch Management', icon: Rocket },
       { href: '/admin/analytics', label: 'Analytics & Outbox', icon: BarChart3 },
     ],
   },

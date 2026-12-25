@@ -1269,4 +1269,36 @@ class MonetizationReservation(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class LaunchConfig(Base):
+    __tablename__ = "launch_configs"
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    config_key: Mapped[str] = mapped_column(String(32), unique=True, default="default", server_default="default")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    status: Mapped[str] = mapped_column(String(32), default="draft", server_default="draft", index=True)
+    launch_datetime_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    display_timezone: Mapped[str] = mapped_column(String(64), default="Asia/Kolkata", server_default="Asia/Kolkata")
+    headline: Mapped[str] = mapped_column(String(200), default="Something special is coming… ♡")
+    subtitle: Mapped[str] = mapped_column(String(280), default="Bas thoda sa intezaar… 6 baje milte hain! ❤️")
+    secondary_text: Mapped[str] = mapped_column(String(280), default="Your private world is almost here.")
+    countdown_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    automatic_launch_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    automatic_redirect_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    text_alignment: Mapped[str] = mapped_column(String(16), default="center", server_default="center")
+    overlay_opacity: Mapped[float] = mapped_column(Float, default=0.45, server_default="0.45")
+    image_storage_key: Mapped[str | None] = mapped_column(String(240))
+    image_metadata: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    focal_point_x: Mapped[float] = mapped_column(Float, default=50.0, server_default="50.0")
+    focal_point_y: Mapped[float] = mapped_column(Float, default=50.0, server_default="50.0")
+    draft_config: Mapped[dict] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    draft_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    published_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    published_by: Mapped[str | None] = mapped_column(String(160))
+    launch_completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    emergency_closed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    emergency_reason: Mapped[str | None] = mapped_column(String(280))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_by: Mapped[str | None] = mapped_column(String(160))
+
+
 APP_TABLES = set(Base.metadata.tables)

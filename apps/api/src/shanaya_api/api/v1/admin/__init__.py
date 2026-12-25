@@ -15,6 +15,7 @@ from shanaya_api.api.v1.admin.image_monitor import router as image_monitor_route
 from shanaya_api.api.v1.admin.promotions import router as admin_promotions_router
 from shanaya_api.api.v1.admin.monetization import router as admin_monetization_router
 from shanaya_api.api.v1.admin.jobs import router as jobs_router
+from shanaya_api.api.v1.admin.launch import router as launch_router
 from shanaya_api.api.v1.admin.knowledge import router as knowledge_router
 from shanaya_api.api.v1.admin.legal import router as legal_router
 from shanaya_api.api.v1.admin.operators import router as operators_router
@@ -45,3 +46,4 @@ router.include_router(health_router)
 router.include_router(image_monitor_router)
 router.include_router(admin_promotions_router)
 router.include_router(admin_monetization_router)
+router.include_router(launch_router)

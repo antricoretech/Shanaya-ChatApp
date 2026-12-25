@@ -88,6 +88,10 @@ class Settings(BaseSettings):
     smtp_sender: str = Field(default="no-reply@shanaya.local", validation_alias=AliasChoices("SHANAYA_SMTP_SENDER", "SMTP_FROM_EMAIL", "SMTP_SENDER", "smtp_sender"))
     smtp_from_name: str = Field(default="Shanaya", validation_alias=AliasChoices("SHANAYA_SMTP_FROM_NAME", "SMTP_FROM_NAME", "smtp_from_name"))
     media_storage_dir: Path = Field(default_factory=lambda: Path.home() / "Library" / "Application Support" / "Shanaya" / "media")
+    launch_default_date: str = Field(default="2026-12-25", validation_alias=AliasChoices("SHANAYA_LAUNCH_DEFAULT_DATE", "LAUNCH_DEFAULT_DATE", "launch_default_date"))
+    launch_default_time: str = Field(default="18:00", validation_alias=AliasChoices("SHANAYA_LAUNCH_DEFAULT_TIME", "LAUNCH_DEFAULT_TIME", "launch_default_time"))
+    launch_default_timezone: str = Field(default="Asia/Kolkata", validation_alias=AliasChoices("SHANAYA_LAUNCH_DEFAULT_TIMEZONE", "LAUNCH_DEFAULT_TIMEZONE", "launch_default_timezone"))
+    launch_default_timestamp: str = Field(default="2026-12-25T18:00:00+05:30", validation_alias=AliasChoices("SHANAYA_LAUNCH_DEFAULT_TIMESTAMP", "LAUNCH_DEFAULT_TIMESTAMP", "launch_default_timestamp"))
     smtp_timeout: float = Field(default=10, gt=0, le=30, validation_alias=AliasChoices("SHANAYA_SMTP_TIMEOUT", "SMTP_TIMEOUT", "smtp_timeout"))
     policy_version: str = "development-v1"
     persona_release: Literal['baseline','instructions','compact','stabilization','grounded','romantic-noir','sensual-romance','all-modes'] = 'baseline'

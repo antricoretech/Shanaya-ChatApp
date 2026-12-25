@@ -110,12 +110,14 @@ def create_app(settings: Settings | None = None,
     from shanaya_api.api.v1.payments import router as payments_router
     from shanaya_api.api.v1.promotions import router as promotions_router
     from shanaya_api.api.v1.monetization import router as monetization_router
+    from shanaya_api.api.v1.launch import router as public_launch_router
     app.include_router(membership_router, prefix="/v1")
     app.include_router(credits_router, prefix="/v1")
     app.include_router(growth_router, prefix="/v1")
     app.include_router(payments_router, prefix="/v1")
     app.include_router(promotions_router, prefix="/v1")
     app.include_router(monetization_router, prefix="/v1")
+    app.include_router(public_launch_router, prefix="/v1")
     app.include_router(private_memory_router, prefix="/v1")
     app.include_router(seo_router, prefix="/v1")
     from shanaya_api.api.v1.admin.legal import public_router as public_legal_router
@@ -124,6 +126,8 @@ def create_app(settings: Settings | None = None,
     # Last added is outermost: safe failures pass through CORS and request IDs.
     app.add_middleware(SafeErrorMiddleware)
     from shanaya_api.auth.middleware import PrivateResponseMiddleware, BoundedBodyMiddleware
+    from shanaya_api.launch.middleware import LaunchGateMiddleware
+    app.add_middleware(LaunchGateMiddleware)
     app.add_middleware(BoundedBodyMiddleware)
     app.add_middleware(PrivateResponseMiddleware)
     app.add_middleware(JsonCORSMiddleware, allow_origins=settings.cors_origins,

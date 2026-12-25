@@ -57,6 +57,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       setAccountReminders(items => items.filter(item => item.release_id !== releaseId));
     } catch { setNoticeError('Reminder could not be removed.'); }
   };
+  if (pathname === '/' || pathname?.startsWith('/launch')) {
+    return <>{children}</>;
+  }
   if (pathname?.startsWith('/admin')) {
     return <div data-theme="atelier" className="admin-light min-h-screen bg-[#F8F5F1] text-[#221A24]">{children}<Toast/></div>;
   }

@@ -71,7 +71,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
     (request.headers.get('content-type') ?? '').toLowerCase().includes('multipart/form-data');
   const isMediaGet =
     request.method === 'GET' &&
-    (path[0] === 'media' || (path[0] === 'discover' && path[1] === 'media'));
+    (path[0] === 'media' || (path[0] === 'discover' && path[1] === 'media') || (path[0] === 'public' && path[1] === 'launch-media'));
   const isLongRunning =
     isMediaUpload ||
     isMediaGet ||
