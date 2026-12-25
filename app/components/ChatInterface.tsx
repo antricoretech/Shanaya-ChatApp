@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { ArrowUp, Camera, Lock, RotateCcw } from 'lucide-react';
 import { useShanaya } from '../../lib/app-context';
-import { usePersonaProfile } from '../../lib/use-persona-profile';
+import { usePersonaProfile, pickVariedOpeningLine } from '../../lib/use-persona-profile';
 import { getDynamicLiveStatus } from '../../lib/live-status';
 import { MessageBubble } from './MessageBubble';
 
@@ -56,7 +56,7 @@ export function ChatInterface() {
         <button
           title="Clear conversation"
           aria-label="Clear conversation"
-          onClick={() => { if (window.confirm('Clear this conversation?')) update({ messages: [{ id: 'welcome', who: 'shanaya', text: personaProfile.opening_line }] }); }}
+          onClick={() => { if (window.confirm('Clear this conversation?')) update({ messages: [{ id: 'welcome', who: 'shanaya', text: pickVariedOpeningLine(personaProfile.opening_line) }] }); }}
           className="rounded-xl border border-white/10 bg-white/5 p-2 text-lavender hover:text-ivory transition"
         >
           <RotateCcw size={16}/>

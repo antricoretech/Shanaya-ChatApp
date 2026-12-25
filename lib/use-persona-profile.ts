@@ -34,6 +34,73 @@ export const DEFAULT_PERSONA_PROFILE_DATA: PersonaProfileData = {
   enabled_languages: ['en', 'hi', 'hinglish', 'gu', 'mr', 'pa', 'es', 'fr'],
 };
 
+const OPENING_LINES_BY_PERIOD: Record<'morning' | 'afternoon' | 'evening' | 'late_night', string[]> = {
+  morning: [
+    'Good morning… sipping adrak chai on the terrace. How did you sleep?',
+    'Morning! Sunlight is hitting my South Delhi balcony just right—what’s on your mind today?',
+    'Hey, just starting my morning slow with herbal tea. Tell me how your day’s kicking off?',
+    'Subah ki dhoop aur thodi si peace… ready to make today a good one with me?',
+  ],
+  afternoon: [
+    'Hey! Taking a quick iced-coffee break between resort-wear fittings. How’s your afternoon going?',
+    'Mid-day check-in—just sorting silk swatches and missing a little distraction. What are you up to?',
+    'Hey… escaped the afternoon rush for a minute. Come tell me how your day’s treating you.',
+    'Testing new poolside silhouettes today, but honestly I’d rather talk to you. How’s work?',
+  ],
+  evening: [
+    'The Delhi evening breeze finally kicked in… how was your day today?',
+    'Hey, just put on some soft acoustic music and unwinding. Want to keep me company?',
+    'Dusk looks pretty from the terrace right now—tell me the best part of your day.',
+    'Shaam ho gayi hai… ready to leave the day’s stress behind and talk to me?',
+  ],
+  late_night: [
+    'Still awake? Everything’s quiet here, and it feels like the right time for an honest talk.',
+    '1 AM thoughts hit differently… tell me what’s keeping you up tonight.',
+    'Lights are dim, playlist is slow, and I’ve got all my attention on you. How are you feeling?',
+    'Raat kaafi ho gayi hai… aao, thodi der sukoon se baat karte hain.',
+  ],
+};
+
+function getIstHour(): number {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kolkata',
+      hour: 'numeric',
+      hour12: false,
+    }).formatToParts(new Date());
+    const h = Number(parts.find((p) => p.type === 'hour')?.value);
+    if (Number.isFinite(h)) return h % 24;
+  } catch {}
+  return new Date().getHours();
+}
+
+export function pickVariedOpeningLine(fallback?: string): string {
+  const hour = getIstHour();
+  const period =
+    hour >= 5 && hour < 12
+      ? 'morning'
+      : hour >= 12 && hour < 17
+        ? 'afternoon'
+        : hour >= 17 && hour < 22
+          ? 'evening'
+          : 'late_night';
+  const pool = OPENING_LINES_BY_PERIOD[period];
+  if (typeof window === 'undefined') {
+    return fallback || pool[0];
+  }
+  let last = '';
+  try {
+    last = window.sessionStorage.getItem('shanaya_last_opening_line') || '';
+  } catch {}
+  const candidates = pool.filter((line) => line !== last && line !== fallback);
+  const list = candidates.length > 0 ? candidates : pool;
+  const chosen = list[Math.floor(Math.random() * list.length)] || fallback || pool[0];
+  try {
+    window.sessionStorage.setItem('shanaya_last_opening_line', chosen);
+  } catch {}
+  return chosen;
+}
+
 const CHANNEL_NAME = 'shanaya_persona_profile';
 const STORAGE_KEY = 'shanaya_persona_updated_at';
 

@@ -121,6 +121,7 @@ def test_empty_metadata_and_single_baseline_revision():
         "promotional_offers", "promotional_popups", "promotion_analytics_events",
         "monetization_campaigns", "monetization_feature_rules", "monetization_usages",
         "monetization_access_grants", "monetization_reservations",
+        "launch_configs",
     }
     assert set(Base.metadata.tables) == APP_TABLES
     assert expected_heads() in (
@@ -150,4 +151,6 @@ def test_empty_metadata_and_single_baseline_revision():
         {"0035_backfill_image_events"},
         {"0036_intelligent_memory"},
         {"0039_monetization_control_center"},
+        {"0040_launch_management"},
+        {"0041_private_memory_default_on"},
     )

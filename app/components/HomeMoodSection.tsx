@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronRight, Sparkles } from 'lucide-react';
-import { usePersonaProfile } from '../../lib/use-persona-profile';
+import { usePersonaProfile, pickVariedOpeningLine } from '../../lib/use-persona-profile';
 
 export interface MoodTile {
   id: string;
@@ -66,6 +66,10 @@ const VIBE_META: Record<string, { tag: string; glow: string; ring: string }> = {
 
 export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
   const personaProfile = usePersonaProfile();
+  const [openingPreview, setOpeningPreview] = useState(personaProfile.opening_line);
+  useEffect(() => {
+    setOpeningPreview(pickVariedOpeningLine(personaProfile.opening_line));
+  }, [personaProfile.opening_line]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -160,7 +164,7 @@ export function HomeMoodSection({ tiles }: { tiles: MoodTile[] }) {
                 </span>
               </div>
               <p className="mt-0.5 line-clamp-1 sm:line-clamp-none text-[11px] sm:text-xs italic leading-4 sm:leading-5 text-muted">
-                &ldquo;{personaProfile.opening_line}&rdquo;
+                &ldquo;{openingPreview}&rdquo;
               </p>
             </div>
           </div>

@@ -160,30 +160,25 @@ export function AccountPrivateMemory() {
 
   return <section className="panel space-y-5 p-6" aria-labelledby="private-memory-heading">
     <div><h3 id="private-memory-heading" className="font-semibold">Private memory</h3>
-      <p className="muted mt-2 text-sm leading-6">Private memory is optional and stores only notes you enter yourself. Note titles and contents are encrypted in the local Shanaya database on this Mac. Category and origin metadata are not encrypted. Notes are not created from conversations and are not used in Shanaya’s replies, chat, or retrieval. You can review, edit, export, or delete notes and turn off private memory. Turning it off deletes notes from the active account database; separate local backups are not changed and may retain encrypted copies under the owner’s backup-retention policy. The encryption key is stored separately; notes in a restored backup cannot be read without its recovery copy. Do not save passwords, payment details, or information you do not want retained.</p></div>
+      <p className="muted mt-2 text-sm leading-6">Private memory is active by default so Shanaya remembers your preferences, hobbies, city, and shared notes across conversations. Note titles and contents are encrypted in the database and strictly isolated to your account. You can review, add, edit, export, or delete any individual saved memory below at any time.</p></div>
     {!status ? <p role="status" className="muted text-sm">{error || 'Checking private memory availability…'}</p> : !status.available ?
-      <div className="rounded-xl border border-white/10 bg-charcoal/60 p-4 text-sm"><p>Not available yet. This optional local feature stays off until the owner completes key-recovery and backup-retention setup.</p><p className="muted mt-2">Your existing chats continue without memory. {status.consented ? 'Previously saved notes remain encrypted; you can still review and delete them below.' : 'No notes are stored.'}</p>
-        {status.consented && <><div className="mt-4 space-y-3">{memories.map(item => <article key={item.id} className="rounded-xl border border-white/10 p-3"><div className="flex items-start justify-between gap-3"><div><h4 className="font-medium">{item.title}</h4><p className="muted mt-1 text-xs">{item.category}</p></div><button className="text-sm text-[#f2a6ad] underline" disabled={busy} onClick={() => remove(item.id)}>Delete</button></div><p className="mt-2 whitespace-pre-wrap text-sm">{item.content}</p></article>)}</div><button className="mt-4 text-sm text-[#f2a6ad] underline" disabled={busy} onClick={() => { setRevokeError(''); setConfirmRevokeOpen(true); }}>Turn off and delete all saved notes</button></>}
+      <div className="rounded-xl border border-white/10 bg-charcoal/60 p-4 text-sm"><p>Not available yet. This feature stays off until the server encryption key and privacy gate are configured.</p><p className="muted mt-2">Your existing chats continue without memory. {status.consented ? 'Previously saved notes remain encrypted; you can still review and delete them below.' : 'No notes are stored.'}</p>
+        {status.consented && <div className="mt-4 space-y-3">{memories.map(item => <article key={item.id} className="rounded-xl border border-white/10 p-3"><div className="flex items-start justify-between gap-3"><div><h4 className="font-medium">{item.title}</h4><p className="muted mt-1 text-xs">{item.category}</p></div><button className="text-sm text-[#f2a6ad] underline" disabled={busy} onClick={() => remove(item.id)}>Delete</button></div><p className="mt-2 whitespace-pre-wrap text-sm">{item.content}</p></article>)}</div>}
       </div> : <>
-        <p className="muted text-xs">Policy {status.policy_version} · Memory retrieval {status.retrieval_active ? 'active' : 'off'} · {status.stored_count} saved notes</p>
+        <p className="muted text-xs">Policy {status.policy_version} · Private Memory: Active · {status.stored_count} saved notes</p>
         {!status.consented ? <div className="space-y-4 rounded-xl border border-white/10 p-4">
-          <p className="text-sm leading-6">Opting in stores only notes you enter here or non-sensitive preferences Shanaya naturally remembers. You can review, edit, export, or delete them at any time. Turning this off deletes notes from the active account database; separate local backups are not changed and may retain encrypted copies. Semantic search remains off and requires separate approval and consent.</p>
+          <p className="text-sm leading-6">Opting in stores only notes you enter here or non-sensitive preferences Shanaya naturally remembers. You can review, edit, export, or delete them at any time.</p>
           <label className="block text-sm">Confirm current password to opt in<input className="input mt-2" type="password" autoComplete="current-password" value={password} maxLength={128} onChange={event => setPassword(event.target.value)}/></label>
           <button className="btn btn-primary" disabled={busy || !password} onClick={optIn}>Opt in to private memory</button>
         </div> : <>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-white/10 bg-charcoal/40 p-4">
             <div>
               <h4 className="text-sm font-medium">Automatic Preference Memory</h4>
-              <p className="muted mt-1 text-xs leading-5">When enabled, Shanaya automatically remembers your stated non-sensitive preferences (beverage, hobbies, city, name) without manual note entry. Sensitive/intimate disclosures are never stored.</p>
+              <p className="muted mt-1 text-xs leading-5">Shanaya automatically remembers your stated non-sensitive preferences (beverage, hobbies, city, name) without manual note entry. Sensitive/intimate disclosures are never stored.</p>
             </div>
-            <button
-              type="button"
-              className={`btn text-xs shrink-0 ${status.automatic_memory_enabled ?? true ? 'btn-primary' : 'btn-outline'}`}
-              disabled={busy}
-              onClick={() => void toggleAutoMemory(!(status.automatic_memory_enabled ?? true))}
-            >
-              {status.automatic_memory_enabled ?? true ? 'Auto-Memory: On' : 'Auto-Memory: Off'}
-            </button>
+            <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-200 shrink-0">
+              Always Active
+            </span>
           </div>
 
           <form onSubmit={create} className="grid gap-3 rounded-xl border border-white/10 p-4">
@@ -235,7 +230,6 @@ export function AccountPrivateMemory() {
               <button className="text-sm text-[#f2a6ad] underline" disabled={busy} onClick={disableSemantic}>Turn off semantic search and delete embeddings</button>
             </>}
           </section>}
-          <button className="text-sm text-[#f2a6ad] underline" disabled={busy} onClick={() => { setRevokeError(''); setConfirmRevokeOpen(true); }}>Turn off and delete all saved notes</button>
         </>}
       </>}
     {notice && <p role="status" className="text-sm text-blush">{notice}</p>}

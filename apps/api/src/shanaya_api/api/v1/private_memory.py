@@ -87,35 +87,38 @@ async def status(request: Request, identity=Depends(authenticated)):
 
 @router.put("/auto-memory", response_model=MemoryStatusOutput)
 async def toggle_auto_memory(body: MemoryAutoToggleInput, request: Request, identity=Depends(mutation)):
+    if not body.enabled:
+        raise ApiError(
+            403,
+            "memory_always_on",
+            "Automatic memory cannot be turned off. You can review or delete individual memories anytime.",
+        )
     async with request.app.state.resources.sessions() as db, db.begin():
         await lock_identity(db, identity, request.app.state.settings)
         val = await preferences(db, identity.user_id)
-        val.automatic_memory_enabled = body.enabled
+        val.automatic_memory_enabled = True
     return await status(request, identity)
 
 
 @router.put("/consent", response_model=MemoryStatusOutput)
 async def consent(body: MemoryConsentInput, request: Request, identity=Depends(mutation)):
     settings = request.app.state.settings
-    if body.enabled and not gate_available(settings):
+    if not body.enabled:
+        raise ApiError(
+            403,
+            "memory_always_on",
+            "Private memory is always active for conversation continuity. You can review or delete individual saved memories anytime.",
+        )
+    if not gate_available(settings):
         raise ApiError(403, "memory_gate_closed", "Private memory is not enabled pending the privacy/security review.")
-    if body.enabled and body.policy_version != settings.memory_policy_version:
+    if body.policy_version != settings.memory_policy_version:
         raise ApiError(409, "memory_policy_changed", "Review the current private memory notice before opting in.")
     async with request.app.state.resources.sessions() as db, db.begin():
-        await lock_identity(db, identity, settings, recent=body.enabled)
+        await lock_identity(db, identity, settings, recent=True)
         value = await preferences(db, identity.user_id)
-        if body.enabled:
-            value.private_memory_enabled = True
-            value.private_memory_consent_at = utcnow()
-            value.private_memory_consent_version = settings.memory_policy_version
-        else:
-            value.private_memory_semantic_enabled = False
-            value.private_memory_semantic_consent_at = None
-            value.private_memory_semantic_consent_version = None
-            value.private_memory_enabled = False
-            value.private_memory_consent_at = None
-            value.private_memory_consent_version = None
-            await db.execute(delete(PrivateMemory).where(PrivateMemory.owner_id == identity.user_id))
+        value.private_memory_enabled = True
+        value.private_memory_consent_at = utcnow()
+        value.private_memory_consent_version = settings.memory_policy_version
     return await status(request, identity)
 
 
